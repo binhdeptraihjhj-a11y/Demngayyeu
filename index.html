@@ -126,14 +126,14 @@ canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
 <input id="memDate" type="date">
 <textarea id="memNote" placeholder="Ghi chú..."></textarea>
 <button class="btn-pink" onclick="addMemory()">Thêm kỷ niệm</button>
-<div id="memList"></div>
+<div id="memList"><p>Chưa có kỷ niệm</p></div>
 </div>
 
 <div class="card">
 <h3 style="margin:0">📝 Lời nhắn moi ngay</h3>
 <input id="noteInput" placeholder="Viết 1 câu yêu thương...">
 <button class="btn-pink" onclick="addNote()">Lưu lời nhắn</button>
-<div id="noteList"></div>
+<div id="noteList"><p>Chưa có lời nhắn</p></div>
 </div>
 
 
@@ -324,12 +324,31 @@ async function loadData(){
   const r=await fetch(SUPABASE_URL+"/rest/v1/love_data?id=eq.1&select=data",{headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY}});
   if(!r.ok){ if(r.status===404||r.status===400){document.getElementById('sqlCard').style.display='block'; setStatus("Chưa có bảng love_data - cần tạo bảng trong Supabase"); return;} throw new Error("HTTP "+r.status); }
   const j=await r.json();
-  if(j && j.length>0 && j[0].data){ state={...state,...j[0].data}; setStatus("Đã đồng bộ Supabase • "+new Date().toLocaleTimeString()); }
+  try{ const local=JSON.parse(localStorage.getItem('love_data_local')||'null'); if(local && (!j || !j.length)){ state={...state,...local}; setStatus('Dùng dữ liệu lưu trên máy • '+new Date().toLocaleTimeString()); render(); return; } }catch(e){}
+  if(j && j.length>0 && j[0].data){ state={...state,...j[0].data}; saveLocal(); setStatus("Đã đồng bộ Supabase • "+new Date().toLocaleTimeString()); }
   else { setStatus("Chưa có dữ liệu - hãy cài đặt lần đầu"); }
  }catch(e){ setStatus("Lỗi đồng bộ Supabase: "+e.message+" - Bam Đồng bộ ngay de thu lai"); }
  render();
 }
-async function saveData(){
+
+// ===== FIX: Thêm kỷ niệm / lời nhắn không được - lưu ngay, hiện ngay, đồng bộ nền =====
+function saveLocal(){ try{ localStorage.setItem('love_data_local', JSON.stringify(state)); }catch(e){} }
+function renderMemoriesNotes(){
+  try{
+    const memEl=document.getElementById('memList'); if(memEl) memEl.innerHTML=(state.memories||[]).map((m,i)=>`<div class="mem"><b>${m.title}</b> - ${m.date||''}<div>${m.note||''}</div><button class="btn-small" onclick="delMem(${i})">Xóa</button></div>`).join('')||'<p>Chưa có kỷ niệm</p>';
+    const noteEl=document.getElementById('noteList'); if(noteEl) noteEl.innerHTML=(state.notes||[]).map((n,i)=>`<div class="mem">${n}<button class="btn-small" onclick="delNote(${i})">Xóa</button></div>`).join('')||'<p>Chưa có lời nhắn</p>';
+  }catch(e){ console.log('renderMemoriesNotes',e); }
+}
+function saveData(){ return saveDataBackground(); }
+function saveDataBackground(){
+  // Không await, không chặn UI - lưu local trước rồi mới đẩy Supabase
+  saveLocal();
+  // gọi saveData gốc nhưng không để nó làm kẹt render: saveData gốc đã có render() ở cuối, giữ nguyên
+  try{ const pr=saveDataOriginal(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){}
+}
+
+async function saveDataOriginal(){
+ saveLocal();
  setStatus("Đang đồng bộ Supabase...");
  try{
   let r=await fetch(SUPABASE_URL+"/rest/v1/love_data",{method:"POST",headers:{...headers(),"Prefer":"resolution=merge-duplicates,return=representation"},body:JSON.stringify({id:1,data:state})});
@@ -351,7 +370,7 @@ function render(){
  const has=state.boy && state.startDate;
  document.getElementById('setupCard').style.display=has?'none':'block';
  document.getElementById('mainCard').style.display=has?'block':'none';
- if(!has) return;
+ if(!has){ renderMemoriesNotes(); return; }
  document.getElementById('boyName').textContent=state.boy; document.getElementById('girlName').textContent=state.girl||"";
  document.getElementById('avaBoy').textContent=(state.boy||"B").charAt(0).toUpperCase(); document.getElementById('avaGirl').textContent=(state.girl||"L").charAt(0).toUpperCase();
  document.getElementById('startText').textContent="Bắt đầu từ: "+state.startDate;
@@ -363,10 +382,9 @@ function render(){
  document.getElementById('milestoneText').textContent="Còn "+(next-days)+" ngày nữa là tới mốc "+next+" ngay!";
  const prev=milestones.filter(m=>m<=days).pop()||0; document.getElementById('progressBar').style.width=Math.min(100,((days-prev)/(next-prev)*100))+"%";
  if(state.fireworks!==false && milestones.includes(days)){ firework(); }
- renderBaby();
- // memories
- document.getElementById('memList').innerHTML=(state.memories||[]).map((m,i)=>`<div class="mem"><b>${m.title}</b> - ${m.date}<div>${m.note||""}</div><button class="btn-small" onclick="delMem(${i})">Xóa</button></div>`).join("")||"<p>Chưa có kỷ niệm</p>";
- document.getElementById('noteList').innerHTML=(state.notes||[]).map((n,i)=>`<div class="mem">${n}<button class="btn-small" onclick="delNote(${i})">Xóa</button></div>`).join("")||"<p>Chưa có lời nhắn</p>";
+ try{ renderPet(); }catch(e){} renderMemoriesNotes();
+ // memories (đã vẽ ở trên)
+ renderMemoriesNotes();
 }
 function saveSetup(){ const b=document.getElementById('boyInput').value.trim(); const g=document.getElementById('girlInput').value.trim(); const d=document.getElementById('dateInput').value; const m=document.getElementById('msgInput').value.trim(); if(!b||!d){alert("Nhập tên và ngày bắt đầu"); return;} state.boy=b; state.girl=g; state.startDate=d; state.message=m; saveData(); }
 function showSetup(){ document.getElementById('boyInput').value=state.boy; document.getElementById('girlInput').value=state.girl; document.getElementById('dateInput').value=state.startDate; document.getElementById('msgInput').value=state.message; document.getElementById('setupCard').style.display='block'; window.scrollTo({top:0,behavior:'smooth'}); }

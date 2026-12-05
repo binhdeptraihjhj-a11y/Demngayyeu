@@ -57,11 +57,11 @@ canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
 <div class="bg" id="bg" style="opacity: 0.96;"></div><div class="overlay" id="overlay" style="background: none;"></div>
 <canvas id="fw"></canvas>
 <div class="wrap">
-<div class="topbar"><span>💖 Đếm Ngày Yêu</span><div style="display:flex;gap:6px"><button class="btn-small" id="musicBtn">🎵 Nhạc: Bật</button><button class="btn-small" id="fireBtn">🎆 Thử pháo</button></div></div>
+<div class="topbar"><span>💖 Đếm Ngày Yêu</span><div style="display:flex;gap:6px"><button class="btn-small" id="musicBtn">🎵 Nhạc: Tắt</button><button class="btn-small" id="fireBtn">🎆 Thử pháo</button></div></div>
 <h1>Đếm Ngày Yêu</h1><p class="sub" id="subTitle">Yêu nhau là điều tuyệt vời nhất</p>
 <div class="status" id="syncStatus">Bấm nút Nhạc 1 lần nữa để trình duyệt cho phép phát nhạc</div>
 
-<div class="card" id="setupCard" style="display: none;">
+<div class="card" id="setupCard" style="display: block;">
 <h2 style="margin:0 0 6px">Cài đặt lần đầu</h2>
 <label>Tên bạn nam</label><input id="boyInput" placeholder="Ví dụ: Bình">
 <label>Tên bạn nữ</label><input id="girlInput" placeholder="Ví dụ: Linh">
@@ -80,13 +80,13 @@ canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
 <p style="font-size:12px;color:#666">Dữ liệu sẽ lưu vao Supabase project thgmbvsglcndurkduqqp - bang love_data</p>
 </div>
 
-<div class="card" id="mainCard" style="display: block;">
-<div class="names"><div style="text-align:center"><div class="ava" id="avaBoy">J</div><b id="boyName">Jejej</b></div><div class="heart">❤️</div><div style="text-align:center"><div class="ava" id="avaGirl" style="background:#8b5cf6">D</div><b id="girlName">Djejj</b></div></div>
-<div class="small" id="startText">Bắt đầu từ: 2026-12-01</div>
-<div class="big" id="daysBig">4</div><div class="small">NGÀY YÊU NHAU</div>
-<div class="timer" id="liveTimer">16 : 46 : 19</div>
-<div style="margin-top:12px;background:#ffe4ec;border-radius:12px;padding:12px"><b>🎯 Mốc tiếp theo: <span id="nextMilestone">100 ngay</span></b><div id="milestoneText" style="font-size:14px;margin-top:4px">Còn 96 ngày nữa là tới mốc 100 ngay!</div><div style="height:10px;background:#fff;border-radius:999px;overflow:hidden;margin-top:8px"><div id="progressBar" style="height: 100%; background: rgb(225, 29, 72); width: 4%;"></div></div></div>
-<p style="text-align:center;font-style:italic" id="loveMsg">""</p>
+<div class="card" id="mainCard" style="display:none">
+<div class="names"><div style="text-align:center"><div class="ava" id="avaBoy">B</div><b id="boyName"></b></div><div class="heart">❤️</div><div style="text-align:center"><div class="ava" id="avaGirl" style="background:#8b5cf6">L</div><b id="girlName"></b></div></div>
+<div class="small" id="startText"></div>
+<div class="big" id="daysBig">0</div><div class="small">NGÀY YÊU NHAU</div>
+<div class="timer" id="liveTimer">00 : 00 : 00</div>
+<div style="margin-top:12px;background:#ffe4ec;border-radius:12px;padding:12px"><b>🎯 Mốc tiếp theo: <span id="nextMilestone"></span></b><div id="milestoneText" style="font-size:14px;margin-top:4px"></div><div style="height:10px;background:#fff;border-radius:999px;overflow:hidden;margin-top:8px"><div id="progressBar" style="height:100%;background:#e11d48;width:0%"></div></div></div>
+<p style="text-align:center;font-style:italic" id="loveMsg"></p>
 <div class="row"><button class="btn-pink" onclick="syncNow()">Đồng bộ ngay</button><button class="btn-ghost" onclick="showSetup()">Chỉnh sửa</button></div>
 </div>
 
@@ -105,14 +105,14 @@ canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
 <input id="memDate" type="date">
 <textarea id="memNote" placeholder="Ghi chú..."></textarea>
 <button class="btn-pink" onclick="addMemory()">Thêm kỷ niệm</button>
-<div id="memList"><p>Chưa có kỷ niệm</p></div>
+<div id="memList"></div>
 </div>
 
 <div class="card">
 <h3 style="margin:0">📝 Lời nhắn moi ngay</h3>
 <input id="noteInput" placeholder="Viết 1 câu yêu thương...">
 <button class="btn-pink" onclick="addNote()">Lưu lời nhắn</button>
-<div id="noteList"><p>Chưa có lời nhắn</p></div>
+<div id="noteList"></div>
 </div>
 
 
@@ -120,10 +120,10 @@ canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
 <h3 style="margin:0">👶 Nuôi con lớn từng ngày</h3>
 <p style="font-size:13px;color:#666">Còn lớn theo số ngày yêu của 2 bạn + số lần bạn chăm con. Cho con ăn, chơi với con mỗi ngày để con mau lớn nhé!</p>
 <div style="text-align:center">
-<div id="babyEmoji" style="font-size: 64.5px; line-height: 1; margin: 8px 0px;">👶</div>
+<div id="babyEmoji" style="font-size:72px;line-height:1;margin:8px 0">👶</div>
 <div><b id="babyName">Bé Yêu</b> • <span id="babyStage">Sơ sinh</span></div>
-<div style="font-size:13px">Tuổi: <b id="babyAge">4</b> ngày • Điểm lớn: <b id="babyGrowth">2</b></div>
-<div style="height:12px;background:#eee;border-radius:999px;overflow:hidden;margin:10px 0"><div id="babyBar" style="height: 100%; background: rgb(34, 197, 94); width: 1%;"></div></div>
+<div style="font-size:13px">Tuổi: <b id="babyAge">0</b> ngày • Điểm lớn: <b id="babyGrowth">0</b></div>
+<div style="height:12px;background:#eee;border-radius:999px;overflow:hidden;margin:10px 0"><div id="babyBar" style="height:100%;background:#22c55e;width:0%"></div></div>
 <div style="display:flex;gap:8px;font-size:13px"><span>🍽️ No: <b id="babyHunger">80</b></span><span>😊 Vui: <b id="babyHappy">80</b></span><span>⚡ Năng lượng: <b id="babyEnergy">80</b></span></div>
 </div>
 <input id="babyNameInput" placeholder="Đặt tên cho con...">
@@ -138,7 +138,7 @@ canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
 </div>
 <p id="babyMsg" style="text-align:center;font-style:italic;color:#be123c"></p>
 </div>
-<div class="card" id="sqlCard" style="display: block;">
+<div class="card" id="sqlCard" style="display:none">
 <h3>⚠️ Chưa có bảng love_data</h3><p style="font-size:14px">Bạn hãy vào Supabase &gt; SQL Editor &gt; New query, chạy đoạn này rồi bấm Thử lại:</p>
 <pre style="background:#111;color:#0f0;padding:10px;border-radius:10px;white-space:pre-wrap;font-size:12px">create table if not exists love_data (id int primary key default 1, data jsonb not null, updated_at timestamptz default now());
 alter table love_data enable row level security;
@@ -215,7 +215,7 @@ async function saveData(){
   if(!r.ok) throw new Error("HTTP "+r.status);
   setStatus("Đã đồng bộ Supabase • "+new Date().toLocaleTimeString());
   document.getElementById('sqlCard').style.display='none';
- }catch(e){ setStatus("Lỗi đồng bộ, bam de thu lai: "+e.message); document.getElementById('sqlCard').style.display='block'; }
+ }catch(e){ const msg=String(e.message||e); setStatus("Lỗi đồng bộ: "+msg+" - Chụp dòng này gửi mình"); if(msg.includes("404")||msg.includes("400")){ document.getElementById('sqlCard').style.display='block'; } else { document.getElementById('sqlCard').style.display='none'; } }
  render();
 }
 function render(){

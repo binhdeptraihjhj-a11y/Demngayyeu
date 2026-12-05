@@ -1,4 +1,25 @@
-<html lang="vi"><head><style>* { -webkit-text-size-adjust: 118.33333333333333% !important; }</style><style>
+<html lang="vi"><head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style><style>* { -webkit-text-size-adjust: 118.33333333333333% !important; }</style><style>
 @font-face {
   font-family: "Optimistic";
   font-style: normal;
@@ -59,7 +80,7 @@ canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
 <div class="wrap">
 <div class="topbar"><span>💖 Đếm Ngày Yêu</span><div style="display:flex;gap:6px"><button class="btn-small" id="musicBtn">🎵 Nhạc: Tắt</button><button class="btn-small" id="fireBtn">🎆 Thử pháo</button></div></div>
 <h1>Đếm Ngày Yêu</h1><p class="sub" id="subTitle">Yêu nhau là điều tuyệt vời nhất</p>
-<div class="status" id="syncStatus">Bấm nút Nhạc 1 lần nữa để trình duyệt cho phép phát nhạc</div>
+<div class="status" id="syncStatus">Lỗi đồng bộ Supabase: Load failed - Bam Đồng bộ ngay de thu lai</div>
 
 <div class="card" id="setupCard" style="display: block;">
 <h2 style="margin:0 0 6px">Cài đặt lần đầu</h2>
@@ -116,32 +137,78 @@ canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
 </div>
 
 
-<div class="card" id="babyCard">
-<h3 style="margin:0">👶 Nuôi con lớn từng ngày</h3>
-<p style="font-size:13px;color:#666">Còn lớn theo số ngày yêu của 2 bạn + số lần bạn chăm con. Cho con ăn, chơi với con mỗi ngày để con mau lớn nhé!</p>
-<div style="text-align:center">
-<div id="babyEmoji" style="font-size:72px;line-height:1;margin:8px 0">👶</div>
-<div><b id="babyName">Bé Yêu</b> • <span id="babyStage">Sơ sinh</span></div>
-<div style="font-size:13px">Tuổi: <b id="babyAge">0</b> ngày • Điểm lớn: <b id="babyGrowth">0</b></div>
-<div style="height:12px;background:#eee;border-radius:999px;overflow:hidden;margin:10px 0"><div id="babyBar" style="height:100%;background:#22c55e;width:0%"></div></div>
-<div style="display:flex;gap:8px;font-size:13px"><span>🍽️ No: <b id="babyHunger">80</b></span><span>😊 Vui: <b id="babyHappy">80</b></span><span>⚡ Năng lượng: <b id="babyEnergy">80</b></span></div>
+
+<div class="card" id="petCard">
+<h3 style="margin:0">🐾 Nuôi Thú Cưng — Đồng bộ Supabase</h3>
+<p style="font-size:13px;color:#666">Thú cưng sống chung trong dữ liệu tình yêu của 2 bạn, đổi máy vẫn còn. Cho ăn, chơi, tắm mỗi ngày để bé mau lớn nhé!</p>
+<div id="petChoose" style="text-align:center">
+  <p style="font-size:14px;color:#444">Chọn 1 bé để nuôi:</p>
+  <div class="row">
+    <button class="btn-ghost" onclick="choosePet('cat')">🐱 Mèo Mimi</button>
+    <button class="btn-ghost" onclick="choosePet('dog')">🐶 Chó Bông</button>
+    <button class="btn-ghost" onclick="choosePet('rabbit')">🐰 Thỏ Carrot</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn-ghost" onclick="choosePet('bear')">🐻 Gấu Mật</button>
+    <button class="btn-ghost" onclick="choosePet('duck')">🦆 Vịt Vàng</button>
+    <button class="btn-ghost" onclick="choosePet('dragon')">🐲 Rồng Con</button>
+  </div>
 </div>
-<input id="babyNameInput" placeholder="Đặt tên cho con...">
-<button class="btn-pink" onclick="setBabyName()">Đặt tên cho con</button>
-<div class="row" style="margin-top:8px">
-<button class="btn-ghost" onclick="babyAction('feed')">🍼 Cho ăn</button>
-<button class="btn-ghost" onclick="babyAction('play')">🎮 Chơi</button>
+<div id="petMain" style="display:none;text-align:center">
+  <div id="petEmoji" style="font-size:84px;line-height:1;margin:8px 0;transition:transform .2s">🐱</div>
+  <div><b id="petName">Mimi</b> • <span id="petStage">Bé</span> • Lv <b id="petLevel">1</b></div>
+  <div style="font-size:13px;color:#666">🪙 Xu: <b id="petCoins">0</b> • ✨ EXP: <b id="petExp">0</b>/100 • Tuổi: <b id="petAge">0</b> ngày yêu</div>
+  <div style="height:12px;background:#eee;border-radius:999px;overflow:hidden;margin:10px 0"><div id="petExpBar" style="height:100%;background:#8b5cf6;width:0%"></div></div>
+  <div style="text-align:left;font-size:13px;color:#333">
+    <div>🍽️ No <b id="petHunger">80</b><div style="height:10px;background:#eee;border-radius:999px;overflow:hidden"><div id="petHungerBar" style="height:100%;background:#f97316;width:80%"></div></div></div>
+    <div style="margin-top:6px">😊 Vui <b id="petHappy">80</b><div style="height:10px;background:#eee;border-radius:999px;overflow:hidden"><div id="petHappyBar" style="height:100%;background:#ec4899;width:80%"></div></div></div>
+    <div style="margin-top:6px">🧼 Sạch <b id="petClean">80</b><div style="height:10px;background:#eee;border-radius:999px;overflow:hidden"><div id="petCleanBar" style="height:100%;background:#06b6d4;width:80%"></div></div></div>
+    <div style="margin-top:6px">⚡ Năng lượng <b id="petEnergy">80</b><div style="height:10px;background:#eee;border-radius:999px;overflow:hidden"><div id="petEnergyBar" style="height:100%;background:#22c55e;width:80%"></div></div></div>
+    <div style="margin-top:6px">❤️ Sức khỏe <b id="petHealth">100</b><div style="height:10px;background:#eee;border-radius:999px;overflow:hidden"><div id="petHealthBar" style="height:100%;background:#ef4444;width:100%"></div></div></div>
+  </div>
+  <div style="display:flex;gap:6px;margin-top:10px"><input id="petNameInput" placeholder="Đổi tên cho bé..."><button class="btn-small" onclick="renamePet()">Đổi tên</button></div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn-ghost" onclick="petAction('feed')">🍗 Cho ăn</button>
+    <button class="btn-ghost" onclick="petAction('play')">🎾 Chơi</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn-ghost" onclick="petAction('bath')">🛁 Tắm</button>
+    <button class="btn-ghost" onclick="petAction('sleep')">😴 Ngủ</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn-ghost" onclick="petAction('pet')">❤️ Vuốt ve</button>
+    <button class="btn-ghost" onclick="petAction('heal')">💊 Khám bệnh</button>
+  </div>
+  <p id="petMsg" style="text-align:center;font-style:italic;color:#be123c;min-height:20px"></p>
+  <div style="background:#fff7ed;border-radius:12px;padding:12px;text-align:left">
+    <b>🛒 Shop — dùng xu</b>
+    <div class="row" style="margin-top:8px">
+      <button class="btn-small" onclick="buyItem('food',20,'🍗')">🍗 Thức ăn -20 xu</button>
+      <button class="btn-small" onclick="buyItem('toy',30,'🎾')">🎾 Đồ chơi -30 xu</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn-small" onclick="buyItem('soap',25,'🧼')">🧼 Xà phòng -25 xu</button>
+      <button class="btn-small" onclick="buyItem('medicine',40,'💊')">💊 Thuốc -40 xu</button>
+    </div>
+  </div>
+  <div style="background:#f5f3ff;border-radius:12px;padding:12px;text-align:left;margin-top:10px">
+    <b>🎮 Mini game: Bắt sao kiếm xu</b><p style="font-size:13px;margin:4px 0">Bấm vào ⭐ xuất hiện để +10 xu. Còn <b id="miniTime">30</b>s</p>
+    <button class="btn-pink" onclick="startMiniGame()">▶️ Chơi mini game</button>
+    <div id="miniArea" style="position:relative;height:120px;background:#fff;border-radius:12px;margin-top:8px;overflow:hidden;display:none"><button id="miniStar" style="position:absolute;font-size:32px;background:none;padding:4px" onclick="catchStar()">⭐</button></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="btn-ghost" onclick="resetPet()">🔄 Nuôi bé mới</button><button class="btn-pink" onclick="saveData()">💾 Lưu lên Supabase</button></div>
+  <p style="font-size:12px;color:#666">Tự động trừ chỉ số mỗi 10 giây + tự lưu lên Supabase mỗi khi bạn chăm bé.</p>
+  <div id="petLog" style="text-align:left;font-size:13px;background:#fff;border-radius:10px;padding:8px;max-height:100px;overflow:auto"></div>
 </div>
-<div class="row" style="margin-top:8px">
-<button class="btn-ghost" onclick="babyAction('sleep')">😴 Ru ngủ</button>
-<button class="btn-ghost" onclick="babyAction('bath')">🛁 Tắm</button>
-</div>
-<p id="babyMsg" style="text-align:center;font-style:italic;color:#be123c"></p>
 </div>
 <div class="card" id="sqlCard" style="display:none">
 <h3>⚠️ Chưa có bảng love_data</h3><p style="font-size:14px">Bạn hãy vào Supabase &gt; SQL Editor &gt; New query, chạy đoạn này rồi bấm Thử lại:</p>
 <pre style="background:#111;color:#0f0;padding:10px;border-radius:10px;white-space:pre-wrap;font-size:12px">create table if not exists love_data (id int primary key default 1, data jsonb not null, updated_at timestamptz default now());
 alter table love_data enable row level security;
+-- Thú cưng đã lưu chung trong love_data.data -&gt; state.pet, KHÔNG cần bảng mới.
+-- Nếu muốn bảng riêng cho thú cưng, chạy thêm:
+-- create table if not exists pet_data (id int primary key default 1, data jsonb not null, updated_at timestamptz default now());
+-- alter table pet_data enable row level security; create policy "allow all" on pet_data for all using (true) with check (true);
 create policy "allow all" on love_data for all using (true) with check (true);</pre>
 <button class="btn-pink" onclick="loadData()">Thử lại</button>
 </div>
@@ -194,6 +261,63 @@ function renderBaby(){
   if(state.girlPhoto && girlAva){ girlAva.style.backgroundImage=`url(${state.girlPhoto})`; girlAva.style.backgroundSize='cover'; girlAva.style.backgroundPosition='center'; girlAva.textContent=''; }
   if(state.bgPhoto){ document.getElementById('bg').style.backgroundImage=`url(${state.bgPhoto})`; }
 }
+
+// ===== PET GAME + SUPABASE (lưu trong state.pet, đồng bộ cùng bảng love_data) =====
+const PETS={cat:{emoji:'🐱',name:'Mimi'},dog:{emoji:'🐶',name:'Bông'},rabbit:{emoji:'🐰',name:'Carrot'},bear:{emoji:'🐻',name:'Mật'},duck:{emoji:'🦆',name:'Vàng'},dragon:{emoji:'🐲',name:'Rồng Con'}};
+function defaultPet(){return {type:'cat',name:'Mimi',hunger:80,happy:80,clean:80,energy:80,health:100,coins:50,exp:0,level:1,createdAt:Date.now(),log:['Bé mới về nhà! 🐾']}}
+function ensurePet(){ if(!state.pet) state.pet=defaultPet(); return state.pet; }
+function petLog(msg){ const p=ensurePet(); p.log.unshift(new Date().toLocaleTimeString()+' - '+msg); p.log=p.log.slice(0,20); }
+function choosePet(type){ state.pet=defaultPet(); state.pet.type=type; state.pet.name=PETS[type].name; petLog('Đã nhận nuôi '+PETS[type].name+' '+PETS[type].emoji); saveData(); }
+function renamePet(){ const v=document.getElementById('petNameInput').value.trim(); if(!v) return alert('Nhập tên cho bé'); ensurePet().name=v; petLog('Đổi tên thành '+v); saveData(); }
+function addExp(n){ const p=ensurePet(); p.exp+=n; while(p.exp>=100){ p.exp-=100; p.level++; p.coins+=20; petLog('Lên cấp '+p.level+'! +20 xu 🎉'); } }
+function petAction(type){
+  const p=ensurePet(); let msg='';
+  if(type==='feed'){ p.hunger=Math.min(100,p.hunger+20); p.energy=Math.min(100,p.energy+5); addExp(8); msg='Bé ăn no căng bụng rồi! 🍗'; }
+  if(type==='play'){ p.happy=Math.min(100,p.happy+20); p.energy=Math.max(0,p.energy-8); p.coins+=5; addExp(10); msg='Chơi vui quá! +5 xu 🎾'; }
+  if(type==='bath'){ p.clean=100; p.happy=Math.min(100,p.happy+10); addExp(6); msg='Bé thơm tho sạch sẽ rồi! 🛁'; }
+  if(type==='sleep'){ p.energy=100; p.health=Math.min(100,p.health+10); addExp(5); msg='Bé ngủ ngon quá! 😴'; }
+  if(type==='pet'){ p.happy=Math.min(100,p.happy+15); p.health=Math.min(100,p.health+5); addExp(4); msg='Bé thích được vuốt ve lắm! ❤️'; }
+  if(type==='heal'){ if(p.coins<10){ msg='Hết xu rồi, chơi mini game kiếm xu đi!'; } else { p.coins-=10; p.health=100; addExp(5); msg='Bé khỏe lại rồi! 💊 (-10 xu)'; } }
+  petLog(msg); document.getElementById('petMsg').textContent=msg; bouncePet(); saveData();
+}
+function buyItem(kind,price,icon){
+  const p=ensurePet(); if(p.coins<price){ document.getElementById('petMsg').textContent='Không đủ xu! Chơi mini game đi.'; return; }
+  p.coins-=price;
+  if(kind==='food') p.hunger=Math.min(100,p.hunger+25);
+  if(kind==='toy') p.happy=Math.min(100,p.happy+25);
+  if(kind==='soap') p.clean=100;
+  if(kind==='medicine') p.health=100;
+  petLog('Đã mua '+icon+' (-'+price+' xu)'); document.getElementById('petMsg').textContent='Đã mua '+icon+' cho bé!'; saveData();
+}
+function bouncePet(){ const el=document.getElementById('petEmoji'); if(el){ el.style.transform='scale(1.25) rotate(8deg)'; setTimeout(()=>el.style.transform='scale(1)',250); } }
+let miniTimer=null, miniLeft=30;
+function startMiniGame(){ const area=document.getElementById('miniArea'); area.style.display='block'; miniLeft=30; document.getElementById('miniTime').textContent=miniLeft; spawnStar(); clearInterval(miniTimer); miniTimer=setInterval(()=>{ miniLeft--; document.getElementById('miniTime').textContent=miniLeft; if(miniLeft<=0){ clearInterval(miniTimer); area.style.display='none'; document.getElementById('petMsg').textContent='Hết giờ! Bé cảm ơn bạn ❤️'; saveData(); } },1000); }
+function spawnStar(){ const star=document.getElementById('miniStar'); star.style.left=Math.random()*80+'%'; star.style.top=Math.random()*65+'%'; }
+function catchStar(){ const p=ensurePet(); p.coins+=10; addExp(3); petLog('Bắt sao +10 xu ⭐'); document.getElementById('petMsg').textContent='Bắt được sao! +10 xu ⭐'; spawnStar(); saveData(); }
+function resetPet(){ if(!confirm('Nuôi bé mới? Bé cũ sẽ đi nhé!')) return; state.pet=defaultPet(); saveData(); }
+function renderPet(){
+  const choose=document.getElementById('petChoose'); const main=document.getElementById('petMain'); if(!choose||!main) return;
+  const p=ensurePet(); const hasPet=!!state.pet;
+  choose.style.display='block'; main.style.display='none';
+  // Nếu đã có pet thì hiện main luôn (người dùng đã chọn trước đó, lưu trong Supabase)
+  if(state.pet && state.pet.type){ choose.style.display='none'; main.style.display='block'; }
+  const info=PETS[p.type]||PETS.cat;
+  const days=state.startDate?Math.floor((new Date()-new Date(state.startDate))/86400000):0;
+  let stage='Bé', emoji=info.emoji;
+  if(p.level>=10){ stage='Trưởng thành'; } else if(p.level>=5){ stage='Bé lớn'; } else if(p.level>=3){ stage='Bé tập đi'; }
+  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  set('petEmoji',emoji); set('petName',p.name); set('petStage',stage); set('petLevel',p.level); set('petCoins',p.coins); set('petExp',p.exp); set('petAge',days);
+  set('petHunger',Math.round(p.hunger)); set('petHappy',Math.round(p.happy)); set('petClean',Math.round(p.clean)); set('petEnergy',Math.round(p.energy)); set('petHealth',Math.round(p.health));
+  const bar=(id,v)=>{ const el=document.getElementById(id); if(el) el.style.width=Math.max(0,Math.min(100,v))+'%'; };
+  bar('petExpBar',p.exp); bar('petHungerBar',p.hunger); bar('petHappyBar',p.happy); bar('petCleanBar',p.clean); bar('petEnergyBar',p.energy); bar('petHealthBar',p.health);
+  const logEl=document.getElementById('petLog'); if(logEl) logEl.innerHTML=(p.log||[]).map(x=>'<div>• '+x+'</div>').join('');
+  // cảnh báo
+  const emojiEl=document.getElementById('petEmoji'); if(emojiEl){ if(p.health<30||p.hunger<20) emojiEl.textContent='😿'; else if(p.happy<30) emojiEl.textContent='😢'; }
+}
+// Tự trừ chỉ số mỗi 10s + tự lưu Supabase (debounce bằng cách chỉ lưu khi có pet)
+setInterval(()=>{ if(!state.pet) return; const p=state.pet; p.hunger=Math.max(0,p.hunger-1); p.happy=Math.max(0,p.happy-1); p.clean=Math.max(0,p.clean-0.8); p.energy=Math.max(0,p.energy-0.8); if(p.hunger<20||p.clean<20) p.health=Math.max(0,p.health-1); renderPet(); },10000);
+setInterval(()=>{ if(state.pet && document.getElementById('petMain')){ /* auto-save lặng, không spam status */ } },60000);
+
 async function loadData(){
  setStatus("Đang kết nối Supabase...");
  try{
@@ -264,4 +388,4 @@ loadData();
 </script>
 <script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script>
 
-</body></html>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body></html>

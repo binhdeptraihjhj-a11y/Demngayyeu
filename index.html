@@ -180,6 +180,12 @@ label{font-size:13px;font-weight:700;color:#555}
 .alarm-switch.off::after{left:23px}
 .alarm-preset{flex:1}
 canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
+.dark-mode .card{background:#1e1e2f!important;color:#eee!important}
+.dark-mode body{background:#0f0f1a}
+.dark-mode input,.dark-mode textarea,.dark-mode select{background:#2a2a3d;color:#eee;border-color:#444}
+.dark-mode .mem{background:#2a2a3d}
+#randomQuote{transition:opacity .2s}
+
 .topbar{display:flex;justify-content:space-between;align-items:center}
 </style>
 </head>
@@ -350,6 +356,77 @@ canvas#fw{position:fixed;inset:0;pointer-events:none;z-index:9999;display:none}
   <div id="petLog" style="text-align:left;font-size:13px;background:#fff;border-radius:10px;padding:8px;max-height:100px;overflow:auto"></div>
 </div>
 </div>
+
+<!-- ===== CHỨC NĂNG MỚI ===== -->
+<div class="card" id="quoteCard">
+  <h3 style="margin:0">💌 Lời yêu thương ngẫu nhiên</h3>
+  <p id="randomQuote" style="font-style:italic;font-size:16px;text-align:center;min-height:48px;margin:14px 0;color:#be123c">Bấm nút để nhận lời yêu thương 💕</p>
+  <button class="btn-pink" onclick="showRandomQuote()">✨ Lấy lời yêu mới</button>
+</div>
+
+<div class="card" id="dailyQCard">
+  <h3 style="margin:0">❓ Câu hỏi tình yêu hôm nay</h3>
+  <p id="dailyQuestion" style="font-size:15px;text-align:center;margin:12px 0;font-weight:600">Đang tải...</p>
+  <textarea id="dailyAnswer" placeholder="Viết câu trả lời của bạn ở đây..." style="min-height:60px"></textarea>
+  <div class="row">
+    <button class="btn-pink" onclick="saveDailyAnswer()">💾 Lưu câu trả lời</button>
+    <button class="btn-ghost" onclick="nextDailyQuestion()">➡️ Câu tiếp</button>
+  </div>
+  <div id="dailyAnswersList" style="margin-top:10px;font-size:13px;text-align:left"></div>
+</div>
+
+<div class="card" id="dateIdeasCard">
+  <h3 style="margin:0">💡 Ý tưởng hẹn hò</h3>
+  <p style="font-size:13px;color:#666">Ghi lại những ý tưởng và đánh dấu khi đã làm</p>
+  <div class="row">
+    <input id="newIdeaInput" placeholder="Thêm ý tưởng mới...">
+    <button class="btn-small" onclick="addDateIdea()">➕</button>
+  </div>
+  <div id="dateIdeasList" style="margin-top:10px"></div>
+  <button class="btn-ghost" style="margin-top:8px" onclick="loadDefaultIdeas()">📥 Thêm gợi ý mặc định</button>
+</div>
+
+<div class="card" id="moodCard">
+  <h3 style="margin:0">😊 Tâm trạng hôm nay</h3>
+  <p style="font-size:13px;color:#666">Chọn emoji thể hiện cảm xúc của cặp đôi</p>
+  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0">
+    <button class="btn-small" style="font-size:24px;padding:8px 12px" onclick="setMood('😍')">😍</button>
+    <button class="btn-small" style="font-size:24px;padding:8px 12px" onclick="setMood('🥰')">🥰</button>
+    <button class="btn-small" style="font-size:24px;padding:8px 12px" onclick="setMood('😊')">😊</button>
+    <button class="btn-small" style="font-size:24px;padding:8px 12px" onclick="setMood('😌')">😌</button>
+    <button class="btn-small" style="font-size:24px;padding:8px 12px" onclick="setMood('😢')">😢</button>
+    <button class="btn-small" style="font-size:24px;padding:8px 12px" onclick="setMood('😤')">😤</button>
+    <button class="btn-small" style="font-size:24px;padding:8px 12px" onclick="setMood('😴')">😴</button>
+  </div>
+  <p style="text-align:center">Hôm nay: <span id="todayMood" style="font-size:28px">-</span></p>
+  <div id="moodHistory" style="font-size:13px;margin-top:8px;max-height:80px;overflow:auto"></div>
+</div>
+
+<div class="card" id="statsCard">
+  <h3 style="margin:0">📊 Thống kê tình yêu</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;text-align:center">
+    <div style="background:#fff1f5;border-radius:12px;padding:10px"><div style="font-size:22px;font-weight:900" id="statDays">0</div><div style="font-size:12px">Ngày yêu</div></div>
+    <div style="background:#f5f3ff;border-radius:12px;padding:10px"><div style="font-size:22px;font-weight:900" id="statMemories">0</div><div style="font-size:12px">Kỷ niệm</div></div>
+    <div style="background:#ecfdf5;border-radius:12px;padding:10px"><div style="font-size:22px;font-weight:900" id="statNotes">0</div><div style="font-size:12px">Lời nhắn</div></div>
+    <div style="background:#fef3c7;border-radius:12px;padding:10px"><div style="font-size:22px;font-weight:900" id="statIdeas">0</div><div style="font-size:12px">Ý tưởng hẹn</div></div>
+  </div>
+  <p style="margin-top:10px;font-size:13px">Cấp độ cặp đôi: <b id="coupleLevel">1</b> • XP: <b id="coupleXp">0</b></p>
+  <div style="height:10px;background:#eee;border-radius:999px;overflow:hidden"><div id="coupleXpBar" style="height:100%;background:linear-gradient(90deg,#e11d48,#8b5cf6);width:0%"></div></div>
+</div>
+
+<div class="card" id="toolsCard">
+  <h3 style="margin:0">🛠️ Công cụ</h3>
+  <div class="row">
+    <button class="btn-ghost" onclick="toggleDarkMode()">🌓 Chế độ tối / sáng</button>
+    <button class="btn-ghost" onclick="exportData()">📤 Xuất dữ liệu</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn-ghost" onclick="importData()">📥 Nhập dữ liệu</button>
+    <button class="btn-ghost" onclick="shareLove()">📲 Chia sẻ ngày yêu</button>
+  </div>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImportFile(event)">
+</div>
+
 <div class="card" id="sqlCard" style="display:none">
 <h3>⚠️ Chưa có bảng love_data</h3><p style="font-size:14px">Bạn hãy vào Supabase &gt; SQL Editor &gt; New query, chạy đoạn này rồi bấm Thử lại:</p>
 <pre style="background:#111;color:#0f0;padding:10px;border-radius:10px;white-space:pre-wrap;font-size:12px">create table if not exists love_data (id int primary key default 1, data jsonb not null, updated_at timestamptz default now());
@@ -365,7 +442,39 @@ create policy "allow all" on love_data for all using (true) with check (true);</
 <script>
 const SUPABASE_URL="https://thgmbvsglcndurkduqqp.supabase.co";
 const SUPABASE_KEY="sb_publishable_R3kAqYQUlmaFwsspfT6USg_wStNbBf5";
-let state={boy:"",girl:"",startDate:"",message:"",memories:[],notes:[],musicType:0,volume:50,bgClarity:96,fireworks:true};
+let state={boy:"",girl:"",startDate:"",message:"",memories:[],notes:[],musicType:0,volume:50,bgClarity:96,fireworks:true,dateIdeas:[],moods:{},darkMode:false,coupleXp:0,specialDates:[],dailyQIndex:0};
+const LOVE_QUOTES = [
+  "Yêu em không phải vì em hoàn hảo, mà vì em là của anh.",
+  "Mỗi ngày bên em là một món quà anh trân trọng.",
+  "Anh không cần cả thế giới, anh chỉ cần em.",
+  "Tình yêu không phải tìm kiếm, mà là nhận ra.",
+  "Em là lý do anh mỉm cười mỗi sáng.",
+  "Yêu là khi hai người cùng nhìn về một hướng.",
+  "Anh sẽ yêu em đến khi nào? Đến khi anh ngừng thở.",
+  "Có em, ngày nào cũng là ngày Valentine.",
+  "Em làm thế giới của anh trở nên đẹp hơn.",
+  "Tình yêu đích thực là khi anh chấp nhận cả những khuyết điểm của em."
+];
+const DATE_IDEAS_DEFAULT = [
+  "Đi cafe tối lãng mạn ☕",
+  "Xem phim tại nhà cùng nhau 🎬",
+  "Nấu ăn cho nhau 🍳",
+  "Đi dạo công viên / biển 🌊",
+  "Viết thư tay cho nhau 💌",
+  "Chụp ảnh couple 📸",
+  "Chơi board game 🎲",
+  "Nghe nhạc cùng nhau 🎵"
+];
+const DAILY_QUESTIONS = [
+  "Hôm nay em thích điều gì nhất ở anh/em?",
+  "Nếu được đi du lịch ngay bây giờ, em muốn đi đâu cùng anh?",
+  "Kỷ niệm nào của chúng ta làm em cười nhiều nhất?",
+  "Em muốn chúng ta thử điều gì mới tuần này?",
+  "Điều gì làm em cảm thấy được yêu thương nhất?",
+  "Nếu viết thư cho nhau trong tương lai 5 năm, em sẽ viết gì?",
+  "Món quà bất ngờ nào em muốn nhận từ anh?",
+  "Hôm nay em có muốn ôm anh bao lâu?"
+];
 let musicOn=false;
 function setStatus(t){document.getElementById('syncStatus').textContent=t;}
 function headers(){return {"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"}}
@@ -490,6 +599,181 @@ function renderPet(){
 setInterval(()=>{ if(!state.pet) return; const p=state.pet; p.hunger=Math.max(0,p.hunger-1); p.happy=Math.max(0,p.happy-1); p.clean=Math.max(0,p.clean-0.8); p.energy=Math.max(0,p.energy-0.8); if(p.hunger<20||p.clean<20) p.health=Math.max(0,p.health-1); renderPet(); },10000);
 setInterval(()=>{ if(state.pet && document.getElementById('petMain')){ /* auto-save lặng, không spam status */ } },60000);
 
+
+/* ===== CHỨC NĂNG MỚI ===== */
+function showRandomQuote(){
+  const q = LOVE_QUOTES[Math.floor(Math.random()*LOVE_QUOTES.length)];
+  const el = document.getElementById('randomQuote');
+  if(el){ el.style.opacity=0; setTimeout(()=>{ el.textContent='"'+q+'"'; el.style.opacity=1; }, 180); }
+  try{ heartBurst(window.innerWidth/2, window.innerHeight*0.4, 8); }catch(e){}
+  addCoupleXp(2);
+}
+
+function getTodayKey(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+function setMood(emoji){
+  if(!state.moods) state.moods={};
+  state.moods[getTodayKey()] = emoji;
+  saveData();
+  renderMood();
+  addCoupleXp(3);
+  try{ heartBurst(window.innerWidth/2, 200, 5); }catch(e){}
+}
+function renderMood(){
+  if(!state.moods) state.moods={};
+  const today = getTodayKey();
+  const el = document.getElementById('todayMood');
+  if(el) el.textContent = state.moods[today] || '-';
+  const hist = document.getElementById('moodHistory');
+  if(hist){
+    const keys = Object.keys(state.moods).sort().reverse().slice(0,7);
+    hist.innerHTML = keys.map(k => '<div>'+k+': <span style="font-size:18px">'+state.moods[k]+'</span></div>').join('') || '<p style="color:#888">Chưa có dữ liệu</p>';
+  }
+}
+
+function ensureDateIdeas(){ if(!state.dateIdeas) state.dateIdeas=[]; return state.dateIdeas; }
+function addDateIdea(){
+  const inp = document.getElementById('newIdeaInput');
+  const v = (inp && inp.value || '').trim();
+  if(!v) return alert('Nhập ý tưởng trước nha');
+  ensureDateIdeas().push({text:v, done:false, id:Date.now()});
+  if(inp) inp.value='';
+  saveData(); renderDateIdeas(); addCoupleXp(2);
+}
+function toggleIdea(id){
+  const ideas = ensureDateIdeas();
+  const it = ideas.find(x=>x.id===id);
+  if(it){ it.done = !it.done; if(it.done) addCoupleXp(5); saveData(); renderDateIdeas(); }
+}
+function delIdea(id){
+  state.dateIdeas = ensureDateIdeas().filter(x=>x.id!==id);
+  saveData(); renderDateIdeas();
+}
+function loadDefaultIdeas(){
+  ensureDateIdeas();
+  DATE_IDEAS_DEFAULT.forEach(t=>{
+    if(!state.dateIdeas.some(x=>x.text===t)) state.dateIdeas.push({text:t, done:false, id:Date.now()+Math.random()});
+  });
+  saveData(); renderDateIdeas();
+}
+function renderDateIdeas(){
+  const list = document.getElementById('dateIdeasList');
+  if(!list) return;
+  const ideas = ensureDateIdeas();
+  if(!ideas.length){ list.innerHTML = '<p style="font-size:13px;color:#888">Chưa có ý tưởng nào</p>'; return; }
+  list.innerHTML = ideas.map(it => `
+    <div class="mem" style="display:flex;align-items:center;gap:8px;${it.done?'opacity:0.6;text-decoration:line-through':''}">
+      <button class="btn-small" onclick="toggleIdea(${it.id})" style="min-width:36px">${it.done?'✅':'⬜'}</button>
+      <span style="flex:1">${it.text}</span>
+      <button class="btn-small" onclick="delIdea(${it.id})">🗑️</button>
+    </div>`).join('');
+}
+
+function renderDailyQuestion(){
+  if(typeof state.dailyQIndex !== 'number') state.dailyQIndex = 0;
+  const q = DAILY_QUESTIONS[state.dailyQIndex % DAILY_QUESTIONS.length];
+  const el = document.getElementById('dailyQuestion');
+  if(el) el.textContent = q;
+  // show previous answers
+  const list = document.getElementById('dailyAnswersList');
+  if(list && state.dailyAnswers){
+    const entries = Object.entries(state.dailyAnswers).slice(-5).reverse();
+    list.innerHTML = entries.map(([k,v]) => `<div class="mem"><b>${k}</b><div>${v}</div></div>`).join('') || '';
+  }
+}
+function nextDailyQuestion(){
+  state.dailyQIndex = (state.dailyQIndex || 0) + 1;
+  saveData();
+  renderDailyQuestion();
+}
+function saveDailyAnswer(){
+  const ans = (document.getElementById('dailyAnswer')||{}).value.trim();
+  if(!ans) return alert('Viết câu trả lời trước nha');
+  if(!state.dailyAnswers) state.dailyAnswers = {};
+  const q = DAILY_QUESTIONS[(state.dailyQIndex||0) % DAILY_QUESTIONS.length];
+  state.dailyAnswers[getTodayKey()] = q + ' → ' + ans;
+  document.getElementById('dailyAnswer').value = '';
+  saveData();
+  renderDailyQuestion();
+  addCoupleXp(5);
+  alert('Đã lưu câu trả lời 💖');
+}
+
+function addCoupleXp(n){
+  state.coupleXp = (state.coupleXp || 0) + n;
+  // level up every 50 xp
+  const level = Math.floor(state.coupleXp / 50) + 1;
+  state.coupleLevel = level;
+  renderStats();
+}
+function renderStats(){
+  const days = state.startDate ? Math.floor((new Date() - new Date(state.startDate))/86400000) : 0;
+  const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  set('statDays', days);
+  set('statMemories', (state.memories||[]).length);
+  set('statNotes', (state.notes||[]).length);
+  set('statIdeas', (state.dateIdeas||[]).length);
+  set('coupleLevel', state.coupleLevel || 1);
+  set('coupleXp', state.coupleXp || 0);
+  const bar = document.getElementById('coupleXpBar');
+  if(bar) bar.style.width = ((state.coupleXp || 0) % 50) * 2 + '%';
+}
+
+function toggleDarkMode(){
+  state.darkMode = !state.darkMode;
+  document.body.classList.toggle('dark-mode', state.darkMode);
+  saveData();
+  // apply basic styles
+  if(state.darkMode){
+    document.body.style.background = '#1a1a2e';
+    document.querySelectorAll('.card').forEach(c=>{ c.style.background='#16213e'; c.style.color='#eee'; });
+  } else {
+    document.body.style.background = '';
+    document.querySelectorAll('.card').forEach(c=>{ c.style.background=''; c.style.color=''; });
+  }
+}
+
+function exportData(){
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'dem-ngay-yeu-'+(state.boy||'love')+'-'+(state.girl||'')+'.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  alert('Đã xuất file dữ liệu ✅');
+}
+function importData(){
+  document.getElementById('importFile').click();
+}
+function handleImportFile(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      if(confirm('Nhập dữ liệu này sẽ ghi đè dữ liệu hiện tại. Tiếp tục?')){
+        state = {...state, ...data};
+        saveData();
+        render();
+        alert('Đã nhập dữ liệu thành công 💖');
+      }
+    }catch(err){ alert('File không hợp lệ'); }
+  };
+  reader.readAsText(f);
+}
+function shareLove(){
+  const days = state.startDate ? Math.floor((new Date() - new Date(state.startDate))/86400000) : 0;
+  const text = `Chúng mình đã yêu nhau ${days} ngày rồi 💖\n${state.boy||'Anh'} ❤️ ${state.girl||'Em'}\nTừ ngày ${state.startDate||'...'}`;
+  if(navigator.share){
+    navigator.share({title:'Đếm Ngày Yêu', text}).catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(text).then(()=>alert('Đã copy nội dung chia sẻ!')).catch(()=>alert(text));
+  }
+}
+
 async function loadData(){
  setStatus("Đang kết nối Supabase...");
  try{
@@ -557,14 +841,19 @@ function render(){
  try{ renderBaby(); }catch(e){} try{ renderPet(); }catch(e){} renderMemoriesNotes(); try{ renderAlarms(); }catch(e){}
  // memories (đã vẽ ở trên)
  renderMemoriesNotes();
+ try{ renderMood(); }catch(e){}
+ try{ renderDateIdeas(); }catch(e){}
+ try{ renderDailyQuestion(); }catch(e){}
+ try{ renderStats(); }catch(e){}
+ if(state.darkMode) document.body.classList.add('dark-mode');
 }
 function saveSetup(){ const b=document.getElementById('boyInput').value.trim(); const g=document.getElementById('girlInput').value.trim(); const d=document.getElementById('dateInput').value; const m=document.getElementById('msgInput').value.trim(); if(!b||!d){alert("Nhập tên và ngày bắt đầu"); return;} state.boy=b; state.girl=g; state.startDate=d; state.message=m; saveData(); }
 function showSetup(){ document.getElementById('boyInput').value=state.boy; document.getElementById('girlInput').value=state.girl; document.getElementById('dateInput').value=state.startDate; document.getElementById('msgInput').value=state.message; document.getElementById('setupCard').style.display='block'; window.scrollTo({top:0,behavior:'smooth'}); }
 function saveSettings(){ state.musicType=parseInt(document.getElementById('musicType').value); state.volume=parseInt(document.getElementById('volInput').value); state.bgClarity=parseInt(document.getElementById('bgInput').value); state.fireworks=document.getElementById('fwCheck').checked; if(musicOn){stopMusic(); startMusic();} saveData(); }
 function syncNow(){ saveData(); }
-function addMemory(){ const t=document.getElementById('memTitle').value.trim(); const d=document.getElementById('memDate').value; const n=document.getElementById('memNote').value.trim(); if(!t) return alert("Nhập tiêu đề"); state.memories.push({title:t,date:d,note:n}); document.getElementById('memTitle').value=""; saveData(); }
+function addMemory(){ const t=document.getElementById('memTitle').value.trim(); const d=document.getElementById('memDate').value; const n=document.getElementById('memNote').value.trim(); if(!t) return alert("Nhập tiêu đề"); state.memories.push({title:t,date:d,note:n}); document.getElementById('memTitle').value=""; addCoupleXp(8); saveData(); }
 function delMem(i){ state.memories.splice(i,1); saveData(); }
-function addNote(){ const v=document.getElementById('noteInput').value.trim(); if(!v) return; state.notes.unshift(v); document.getElementById('noteInput').value=""; saveData(); }
+function addNote(){ const v=document.getElementById('noteInput').value.trim(); if(!v) return; state.notes.unshift(v); document.getElementById('noteInput').value=""; addCoupleXp(4); saveData(); }
 function delNote(i){ state.notes.splice(i,1); saveData(); }
 setInterval(()=>{ if(!state.startDate) return; const start=new Date(state.startDate); const now=new Date(); const diff=now-start; const h=Math.floor(diff/3600000)%24; const m=Math.floor(diff/60000)%60; const s=Math.floor(diff/1000)%60; const el=document.getElementById('liveTimer'); if(el) el.textContent=String(h).padStart(2,'0')+" : "+String(m).padStart(2,'0')+" : "+String(s).padStart(2,'0'); },1000);
 function getMusicEl(){ return document.getElementById('bgMusic'); }

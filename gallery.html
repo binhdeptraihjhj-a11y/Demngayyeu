@@ -324,13 +324,14 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 23, 0.72);
+    background: rgba(2, 6, 23, 0.78);
     backdrop-filter: blur(4px);
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 16px;
     z-index: 100;
+    overflow-y: auto;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
@@ -339,8 +340,11 @@
     border-radius: 18px;
     width: 100%;
     max-width: 480px;
+    max-height: 92dvh;
+    overflow-y: auto;
     padding: 22px;
     box-shadow: 0 20px 45px rgba(0,0,0,0.4);
+    margin: auto;
   }
   .modal-header {
     display: flex;
@@ -392,12 +396,23 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 360px;
-    max-height: 75vh;
+    height: 62dvh;
+    max-height: 62dvh;
     overflow: hidden;
     position: relative;
+    touch-action: none;
+    user-select: none;
   }
-  .lightbox-img-wrap img { max-width: 100%; max-height: 75vh; object-fit: contain; }
+  .lightbox-img-wrap img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transform-origin: center center;
+    transition: transform 0.15s ease-out;
+    cursor: zoom-in;
+  }
+  .lightbox-img-wrap img.zoomed { cursor: grab; }
+  .lightbox-img-wrap img.dragging { transition: none; cursor: grabbing; }
   .lb-nav {
     position: absolute;
     top: 50%;
@@ -405,12 +420,43 @@
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    background: rgba(255,255,255,0.18);
+    background: rgba(15,23,42,0.55);
+    backdrop-filter: blur(4px);
     color: #fff;
-    font-size: 18px;
+    font-size: 20px;
+    z-index: 5;
   }
   .lb-prev { left: 10px; }
   .lb-next { right: 10px; }
+  .lb-zoom-bar {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(6px);
+    padding: 5px 10px;
+    border-radius: 99px;
+    z-index: 5;
+  }
+  .lb-zoom-bar button {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+  }
+  .lb-zoom-bar button:hover { background: rgba(255,255,255,0.18); }
+  .lb-zoom-level {
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 42px;
+    text-align: center;
+  }
   .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .tag-chip {
     background: var(--surface-2);
@@ -459,7 +505,17 @@
 
   @media (max-width: 900px) {
     .gallery-masonry { column-count: 2; }
-    .lightbox-modal { grid-template-columns: 1fr; }
+    .lightbox-modal {
+      grid-template-columns: 1fr;
+      padding: 12px;
+      gap: 14px;
+      max-height: 92dvh;
+    }
+    .lightbox-img-wrap {
+      height: 44dvh;
+      max-height: 44dvh;
+      min-height: 220px;
+    }
   }
   @media (max-width: 720px) {
     body { flex-direction: column; }
@@ -606,10 +662,16 @@
 <!-- Lightbox Modal -->
 <div class="modal-backdrop" id="lightboxModal">
   <div class="modal lightbox-modal">
-    <div class="lightbox-img-wrap">
-      <button class="lb-nav lb-prev" id="lbPrevBtn">‹</button>
+    <div class="lightbox-img-wrap" id="lbImgWrap">
+      <button class="lb-nav lb-prev" id="lbPrevBtn" title="Ảnh trước">‹</button>
       <img id="lbImage" src="" alt="">
-      <button class="lb-nav lb-next" id="lbNextBtn">›</button>
+      <button class="lb-nav lb-next" id="lbNextBtn" title="Ảnh tiếp">›</button>
+      <div class="lb-zoom-bar">
+        <button id="lbZoomOutBtn" title="Thu nhỏ">−</button>
+        <span class="lb-zoom-level" id="lbZoomLabel">100%</span>
+        <button id="lbZoomInBtn" title="Phóng to">+</button>
+        <button id="lbZoomResetBtn" title="Vừa khung">Vừa khung</button>
+      </div>
     </div>
     <div style="display:flex;flex-direction:column;justify-content:space-between">
       <div>
@@ -993,10 +1055,41 @@
     showToast("Đã xóa ảnh");
   }
 
+  let lbScale = 1, lbX = 0, lbY = 0;
+  let isDragging = false, dragStartX = 0, dragStartY = 0;
+  let pinchStartDist = 0, pinchStartScale = 1;
+
+  function applyZoomTransform() {
+    const img = $("lbImage");
+    if (lbScale <= 1) {
+      lbScale = 1;
+      lbX = 0;
+      lbY = 0;
+      img.classList.remove("zoomed");
+    } else {
+      img.classList.add("zoomed");
+    }
+    img.style.transform = `translate(${lbX}px, ${lbY}px) scale(${lbScale})`;
+    $("lbZoomLabel").textContent = Math.round(lbScale * 100) + "%";
+  }
+
+  function setZoom(nextScale) {
+    lbScale = Math.min(4, Math.max(1, nextScale));
+    applyZoomTransform();
+  }
+
+  function resetZoom() {
+    lbScale = 1;
+    lbX = 0;
+    lbY = 0;
+    applyZoomTransform();
+  }
+
   function openLightbox(id) {
     const photo = photos.find((p) => p.id === id);
     if (!photo) return;
     activePhotoId = id;
+    resetZoom();
     $("lbImage").src = getPhotoUrl(photo);
     $("lbNameInput").value = photo.name;
     $("lbAlbumSelect").value = photo.albumId || "";
@@ -1150,15 +1243,95 @@
       showToast("Đã cập nhật thông tin ảnh");
     });
 
-    $("lbPrevBtn").addEventListener("click", () => {
+    $("lbPrevBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
       const list = getFilteredPhotos();
       const idx = list.findIndex((p) => p.id === activePhotoId);
       if (idx > 0) openLightbox(list[idx - 1].id);
     });
-    $("lbNextBtn").addEventListener("click", () => {
+    $("lbNextBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
       const list = getFilteredPhotos();
       const idx = list.findIndex((p) => p.id === activePhotoId);
       if (idx >= 0 && idx < list.length - 1) openLightbox(list[idx + 1].id);
+    });
+
+    $("lbZoomInBtn").addEventListener("click", (e) => { e.stopPropagation(); setZoom(lbScale + 0.5); });
+    $("lbZoomOutBtn").addEventListener("click", (e) => { e.stopPropagation(); setZoom(lbScale - 0.5); });
+    $("lbZoomResetBtn").addEventListener("click", (e) => { e.stopPropagation(); resetZoom(); });
+
+    const lbImg = $("lbImage");
+    const lbWrap = $("lbImgWrap");
+
+    lbImg.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      setZoom(lbScale > 1 ? 1 : 2.2);
+    });
+
+    lbWrap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      setZoom(lbScale + (e.deltaY < 0 ? 0.3 : -0.3));
+    }, { passive: false });
+
+    lbImg.addEventListener("mousedown", (e) => {
+      if (lbScale <= 1) return;
+      e.preventDefault();
+      isDragging = true;
+      dragStartX = e.clientX - lbX;
+      dragStartY = e.clientY - lbY;
+      lbImg.classList.add("dragging");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      lbX = e.clientX - dragStartX;
+      lbY = e.clientY - dragStartY;
+      applyZoomTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (isDragging) {
+        isDragging = false;
+        lbImg.classList.remove("dragging");
+      }
+    });
+
+    lbWrap.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartScale = lbScale;
+      } else if (e.touches.length === 1 && lbScale > 1) {
+        isDragging = true;
+        dragStartX = e.touches[0].clientX - lbX;
+        dragStartY = e.touches[0].clientY - lbY;
+        lbImg.classList.add("dragging");
+      }
+    }, { passive: true });
+
+    lbWrap.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (pinchStartDist > 0) {
+          setZoom(pinchStartScale * (dist / pinchStartDist));
+        }
+      } else if (e.touches.length === 1 && isDragging && lbScale > 1) {
+        e.preventDefault();
+        lbX = e.touches[0].clientX - dragStartX;
+        lbY = e.touches[0].clientY - dragStartY;
+        applyZoomTransform();
+      }
+    }, { passive: false });
+
+    lbWrap.addEventListener("touchend", () => {
+      isDragging = false;
+      lbImg.classList.remove("dragging");
     });
 
     $("clearAllDataBtn").addEventListener("click", () => {

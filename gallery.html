@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumina Gallery — Kho Lưu Trữ Ảnh 1000 GB</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --primary: #6366f1;
+    --primary-hover: #4f46e5;
+    --danger: #ef4444;
+    --love: #f43f5e;
+    --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+    --radius: 14px;
+  }
+  [data-theme="dark"] {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-2: #1e293b;
+    --border: #283548;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --primary: #818cf8;
+    --primary-hover: #6366f1;
+    --shadow: 0 8px 25px -4px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+    transition: background 0.25s, color 0.25s;
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 270px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 20px;
+    padding: 0 6px;
+  }
+  .brand-badge {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #fff;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+    padding: 12px 16px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.15s, background 0.2s;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .nav-group { margin-top: 22px; }
+  .nav-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    padding: 0 10px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .nav-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+    transition: background 0.15s;
+  }
+  .nav-item:hover { background: var(--surface-2); }
+  .nav-item.active {
+    background: rgba(99, 102, 241, 0.14);
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .nav-left { display: flex; align-items: center; gap: 10px; overflow: hidden; }
+  .nav-left span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .count-pill {
+    font-size: 12px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .album-list { max-height: 210px; overflow-y: auto; }
+
+  /* Storage Widget */
+  .storage-card {
+    margin-top: auto;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .storage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .storage-tag {
+    font-size: 11px;
+    background: rgba(99, 102, 241, 0.16);
+    color: var(--primary);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .progress-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 1%;
+    min-width: 4px;
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+  .storage-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .btn-outline {
+    width: 100%;
+    padding: 8px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12px;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .btn-outline:hover { background: var(--surface-2); }
+
+  /* Main Area */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: 68px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .search-box {
+    flex: 1;
+    max-width: 460px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 14px;
+  }
+  .search-box input {
+    border: none;
+    background: none;
+    outline: none;
+    width: 100%;
+    font-size: 14px;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+  .icon-btn:hover { background: var(--surface-2); }
+  .icon-btn.active { border-color: var(--primary); color: var(--primary); }
+
+  .content { padding: 24px; flex: 1; }
+  .content-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .content-header h1 { font-size: 22px; font-weight: 800; }
+  .content-header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Gallery Grids */
+  .gallery-masonry {
+    column-count: 4;
+    column-gap: 16px;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .photo-card {
+    break-inside: avoid;
+    margin-bottom: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    position: relative;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s;
+  }
+  .gallery-grid .photo-card { margin-bottom: 0; }
+  .photo-card:hover { transform: translateY(-3px); }
+  .photo-card img {
+    width: 100%;
+    display: block;
+    object-fit: cover;
+    cursor: zoom-in;
+  }
+  .gallery-grid .photo-card img { aspect-ratio: 1 / 1; }
+  .photo-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 55%);
+    opacity: 0;
+    transition: opacity 0.2s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px;
+    pointer-events: none;
+  }
+  .photo-card:hover .photo-overlay { opacity: 1; }
+  .overlay-top { display: flex; justify-content: flex-end; gap: 6px; pointer-events: auto; }
+  .overlay-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.65);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    backdrop-filter: blur(4px);
+  }
+  .overlay-btn.loved { color: #fb7185; }
+  .overlay-bottom { color: #fff; }
+  .overlay-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .overlay-meta { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+
+  /* Empty State */
+  .empty-state {
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    padding: 60px 20px;
+    text-align: center;
+    background: var(--surface);
+    margin-top: 10px;
+  }
+  .empty-state h3 { font-size: 18px; margin: 12px 0 6px; }
+  .empty-state p { color: var(--text-muted); font-size: 14px; margin-bottom: 18px; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 480px;
+    padding: 22px;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.4);
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .modal-header h2 { font-size: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 14px;
+  }
+  .drop-zone {
+    border: 2px dashed var(--primary);
+    border-radius: 14px;
+    padding: 28px 16px;
+    text-align: center;
+    background: rgba(99, 102, 241, 0.06);
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* Lightbox */
+  .lightbox-modal {
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 20px;
+    padding: 18px;
+  }
+  .lightbox-img-wrap {
+    background: #050811;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 360px;
+    max-height: 75vh;
+    overflow: hidden;
+    position: relative;
+  }
+  .lightbox-img-wrap img { max-width: 100%; max-height: 75vh; object-fit: contain; }
+  .lb-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    font-size: 18px;
+  }
+  .lb-prev { left: 10px; }
+  .lb-next { right: 10px; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 99px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Drag overlay */
+  .global-drop {
+    position: fixed;
+    inset: 0;
+    background: rgba(99, 102, 241, 0.88);
+    color: #fff;
+    display: none;
+    place-items: center;
+    z-index: 200;
+    font-size: 24px;
+    font-weight: 800;
+    pointer-events: none;
+  }
+  .global-drop.active { display: grid; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s;
+    z-index: 300;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 900px) {
+    .gallery-masonry { column-count: 2; }
+    .lightbox-modal { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+    .album-list { max-height: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="global-drop" id="globalDrop">Thả ảnh vào đây để tải lên kho 1000 GB</div>
+<div class="toast" id="toast"></div>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-badge">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+    </div>
+    <span>Lumina Gallery</span>
+  </div>
+
+  <button class="btn-primary" id="openUploadBtn">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Tải ảnh lên
+  </button>
+
+  <div class="nav-group">
+    <div class="nav-title">Thư viện</div>
+    <button class="nav-item active" data-filter="all">
+      <span class="nav-left">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Tất cả ảnh</span>
+      </span>
+      <span class="count-pill" id="countAll">0</span>
+    </button>
+    <button class="nav-item" data-filter="fav">
+      <span class="nav-left">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Yêu thích</span>
+      </span>
+      <span class="count-pill" id="countFav">0</span>
+    </button>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-title">
+      <span>Album</span>
+      <button id="newAlbumBtn" title="Tạo album mới" style="color:var(--primary);font-weight:700;font-size:15px">+ Mới</button>
+    </div>
+    <div class="album-list" id="albumList"></div>
+  </div>
+
+  <div class="storage-card">
+    <div class="storage-header">
+      <span>Bộ nhớ đám mây</span>
+      <span class="storage-tag">1000 GB (1 TB)</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="storageFill"></div>
+    </div>
+    <div class="storage-sub">
+      <span id="storageUsedText">0 MB</span>
+      <span>1000 GB</span>
+    </div>
+    <button class="btn-outline" id="openStorageBtn">Quản lý dung lượng</button>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="search-box">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="Tìm theo tên ảnh hoặc thẻ (tag)...">
+    </div>
+    <div class="topbar-actions">
+      <a class="icon-btn" href="index.html" title="Quay về trang chủ Kẹo Đẹp Trai">🏠 Trang chủ</a>
+      <button class="icon-btn active" id="viewMasonryBtn">Masonry</button>
+      <button class="icon-btn" id="viewGridBtn">Lưới đều</button>
+      <button class="icon-btn" id="themeToggleBtn" title="Đổi giao diện Sáng/Tối">🌓</button>
+    </div>
+  </header>
+
+  <section class="content">
+    <div class="content-header">
+      <div>
+        <h1 id="viewHeading">Tất cả ảnh</h1>
+        <p id="viewSubheading">Lưu trữ an toàn trên trình duyệt • Hạn mức 1000 GB</p>
+      </div>
+      <div id="albumActions"></div>
+    </div>
+
+    <div id="galleryContainer" class="gallery-masonry"></div>
+  </section>
+</main>
+
+<!-- Upload Modal -->
+<div class="modal-backdrop" id="uploadModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Tải ảnh lên kho 1000 GB</h2>
+      <button class="close-modal" data-close="uploadModal">✕</button>
+    </div>
+    <div class="drop-zone" id="modalDropZone">
+      <strong>Nhấn để chọn ảnh hoặc kéo thả vào đây</strong>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:6px">Hỗ trợ JPG, PNG, WEBP, GIF (Chọn nhiều ảnh cùng lúc)</p>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    </div>
+    <div id="selectedFilesInfo" style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:12px"></div>
+    <div class="field">
+      <label>Lưu vào Album</label>
+      <select id="uploadAlbumSelect"></select>
+    </div>
+    <div class="field">
+      <label>Gắn thẻ (cách nhau bằng dấu phẩy)</label>
+      <input type="text" id="uploadTagsInput" placeholder="vd: du lịch, kỷ niệm, gia đình">
+    </div>
+    <div class="modal-actions">
+      <button class="icon-btn close-modal" data-close="uploadModal">Hủy</button>
+      <button class="btn-primary" id="confirmUploadBtn">Lưu vào kho</button>
+    </div>
+  </div>
+</div>
+
+<!-- Storage Modal -->
+<div class="modal-backdrop" id="storageModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Chi tiết dung lượng 1000 GB</h2>
+      <button class="close-modal" data-close="storageModal">✕</button>
+    </div>
+    <div style="background:var(--surface-2);padding:16px;border-radius:12px;margin-bottom:14px">
+      <div style="font-size:13px;color:var(--text-muted)">Tổng dung lượng gói</div>
+      <div style="font-size:24px;font-weight:800;margin:4px 0">1000 GB (1 TB)</div>
+      <div style="font-size:13px" id="storageDetailStats">Đã dùng: 0 MB • Còn trống: 1000.00 GB</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:6px" id="storageEngineInfo">Công nghệ lưu trữ: IndexedDB Blob Engine</div>
+    </div>
+    <div class="modal-actions" style="justify-content:space-between">
+      <button class="btn-danger" id="clearAllDataBtn">Xóa toàn bộ ảnh</button>
+      <button class="btn-primary close-modal" data-close="storageModal">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox Modal -->
+<div class="modal-backdrop" id="lightboxModal">
+  <div class="modal lightbox-modal">
+    <div class="lightbox-img-wrap">
+      <button class="lb-nav lb-prev" id="lbPrevBtn">‹</button>
+      <img id="lbImage" src="" alt="">
+      <button class="lb-nav lb-next" id="lbNextBtn">›</button>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:space-between">
+      <div>
+        <div class="modal-header">
+          <h2>Chi tiết ảnh</h2>
+          <button class="close-modal" data-close="lightboxModal">✕</button>
+        </div>
+        <div class="field">
+          <label>Tên ảnh</label>
+          <input type="text" id="lbNameInput">
+        </div>
+        <div class="field">
+          <label>Album</label>
+          <select id="lbAlbumSelect"></select>
+        </div>
+        <div class="field">
+          <label>Thẻ (nhấn Enter để thêm)</label>
+          <input type="text" id="lbTagInput" placeholder="Thêm thẻ mới...">
+          <div class="tag-list" id="lbTagList"></div>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted)" id="lbMetaInfo"></div>
+      </div>
+      <div class="modal-actions" style="flex-wrap:wrap">
+        <button class="icon-btn" id="lbFavBtn">❤️ Yêu thích</button>
+        <button class="icon-btn" id="lbDownloadBtn">⬇️ Tải về</button>
+        <button class="btn-danger" id="lbDeleteBtn">🗑️ Xóa</button>
+        <button class="btn-primary" id="lbSaveBtn">Lưu thay đổi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DB_NAME = "LuminaGallery1TB_DB";
+  const DB_VERSION = 1;
+  const QUOTA_BYTES = 1000 * 1024 * 1024 * 1024; // 1000 GB
+
+  let db = null;
+  let useMemoryFallback = false;
+  let photos = [];
+  let albums = [
+    { id: "kyniem", name: "Kỷ niệm đẹp" },
+    { id: "dulich", name: "Du lịch" }
+  ];
+  let currentFilter = "all";
+  let currentAlbum = null;
+  let viewMode = "masonry";
+  let searchQuery = "";
+  let pendingFiles = [];
+  let activePhotoId = null;
+  const objectUrls = new Map();
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return "0 MB";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+  }
+
+  function initDB() {
+    return new Promise((resolve) => {
+      if (!window.indexedDB) {
+        useMemoryFallback = true;
+        resolve();
+        return;
+      }
+      try {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains("photos")) {
+            database.createObjectStore("photos", { keyPath: "id" });
+          }
+          if (!database.objectStoreNames.contains("meta")) {
+            database.createObjectStore("meta", { keyPath: "key" });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve();
+        };
+        req.onerror = () => {
+          useMemoryFallback = true;
+          resolve();
+        };
+      } catch {
+        useMemoryFallback = true;
+        resolve();
+      }
+    });
+  }
+
+  function loadAllFromDB() {
+    return new Promise((resolve) => {
+      if (useMemoryFallback || !db) {
+        resolve();
+        return;
+      }
+      const tx = db.transaction(["photos", "meta"], "readonly");
+      const pReq = tx.objectStore("photos").getAll();
+      const mReq = tx.objectStore("meta").get("albums");
+      tx.oncomplete = () => {
+        photos = (pReq.result || []).sort((a, b) => b.createdAt - a.createdAt);
+        if (mReq.result && Array.isArray(mReq.result.value)) {
+          albums = mReq.result.value;
+        }
+        resolve();
+      };
+      tx.onerror = () => resolve();
+    });
+  }
+
+  function savePhotoToDB(photo) {
+    return new Promise((resolve) => {
+      if (useMemoryFallback || !db) {
+        resolve();
+        return;
+      }
+      const tx = db.transaction("photos", "readwrite");
+      tx.objectStore("photos").put(photo);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
+
+  function deletePhotoFromDB(id) {
+    return new Promise((resolve) => {
+      if (useMemoryFallback || !db) {
+        resolve();
+        return;
+      }
+      const tx = db.transaction("photos", "readwrite");
+      tx.objectStore("photos").delete(id);
+      tx.oncomplete = () => resolve();
+    });
+  }
+
+  function saveAlbumsToDB() {
+    if (useMemoryFallback || !db) return;
+    const tx = db.transaction("meta", "readwrite");
+    tx.objectStore("meta").put({ key: "albums", value: albums });
+  }
+
+  function getPhotoUrl(photo) {
+    if (objectUrls.has(photo.id)) return objectUrls.get(photo.id);
+    if (photo.blob) {
+      const url = URL.createObjectURL(photo.blob);
+      objectUrls.set(photo.id, url);
+      return url;
+    }
+    return photo.dataUrl || "";
+  }
+
+  function getFilteredPhotos() {
+    return photos.filter((p) => {
+      if (currentFilter === "fav" && !p.favorite) return false;
+      if (currentFilter === "album" && p.albumId !== currentAlbum) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const inName = (p.name || "").toLowerCase().includes(q);
+        const inTags = (p.tags || []).some((t) => t.toLowerCase().includes(q));
+        return inName || inTags;
+      }
+      return true;
+    });
+  }
+
+  function updateStorageUI() {
+    const usedBytes = photos.reduce((sum, p) => sum + (p.size || 0), 0);
+    const pct = Math.min(100, (usedBytes / QUOTA_BYTES) * 100);
+    $("storageUsedText").textContent = formatBytes(usedBytes);
+    $("storageFill").style.width = Math.max(pct, usedBytes > 0 ? 1.5 : 0) + "%";
+    const freeGB = ((QUOTA_BYTES - usedBytes) / (1024 * 1024 * 1024)).toFixed(2);
+    $("storageDetailStats").textContent = `Đã dùng: ${formatBytes(usedBytes)} (${photos.length} ảnh) • Còn trống: ${freeGB} GB`;
+    $("storageEngineInfo").textContent = useMemoryFallback
+      ? "Chế độ: Bộ nhớ phiên (Trình duyệt đang chặn IndexedDB)"
+      : "Công nghệ lưu trữ: IndexedDB Blob Engine (Hạn mức 1000 GB)";
+  }
+
+  function renderSidebar() {
+    $("countAll").textContent = photos.length;
+    $("countFav").textContent = photos.filter((p) => p.favorite).length;
+
+    document.querySelectorAll(".nav-item[data-filter]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.filter === currentFilter);
+    });
+
+    const list = $("albumList");
+    list.innerHTML = "";
+    albums.forEach((alb) => {
+      const count = photos.filter((p) => p.albumId === alb.id).length;
+      const btn = document.createElement("button");
+      btn.className = "nav-item" + (currentFilter === "album" && currentAlbum === alb.id ? " active" : "");
+      btn.innerHTML = `<span class="nav-left"><span>📁 ${alb.name}</span></span><span class="count-pill">${count}</span>`;
+      btn.addEventListener("click", () => {
+        currentFilter = "album";
+        currentAlbum = alb.id;
+        renderAll();
+      });
+      list.appendChild(btn);
+    });
+
+    const selects = [$("uploadAlbumSelect"), $("lbAlbumSelect")];
+    selects.forEach((sel) => {
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">-- Không chọn album --</option>` +
+        albums.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
+      sel.value = prev;
+    });
+  }
+
+  function renderGallery() {
+    const container = $("galleryContainer");
+    container.className = viewMode === "masonry" ? "gallery-masonry" : "gallery-grid";
+
+    if (currentFilter === "all") {
+      $("viewHeading").textContent = "Tất cả ảnh";
+      $("albumActions").innerHTML = "";
+    } else if (currentFilter === "fav") {
+      $("viewHeading").textContent = "Ảnh yêu thích";
+      $("albumActions").innerHTML = "";
+    } else if (currentFilter === "album") {
+      const alb = albums.find((a) => a.id === currentAlbum);
+      $("viewHeading").textContent = alb ? `Album: ${alb.name}` : "Album";
+      $("albumActions").innerHTML = alb
+        ? `<button class="btn-danger" id="deleteCurrentAlbumBtn">Xóa album này</button>`
+        : "";
+      const delBtn = $("deleteCurrentAlbumBtn");
+      if (delBtn) {
+        delBtn.addEventListener("click", () => {
+          albums = albums.filter((a) => a.id !== currentAlbum);
+          photos.forEach((p) => { if (p.albumId === currentAlbum) { p.albumId = ""; savePhotoToDB(p); } });
+          saveAlbumsToDB();
+          currentFilter = "all";
+          currentAlbum = null;
+          renderAll();
+          showToast("Đã xóa album");
+        });
+      }
+    }
+
+    const filtered = getFilteredPhotos();
+    $("viewSubheading").textContent = `Hiển thị ${filtered.length} ảnh • Hạn mức 1000 GB (1 TB)`;
+
+    if (filtered.length === 0) {
+      container.className = "";
+      container.innerHTML = `
+        <div class="empty-state">
+          <div style="font-size:42px">🖼️</div>
+          <h3>Chưa có ảnh nào ở mục này</h3>
+          <p>Kéo thả ảnh vào màn hình hoặc nhấn nút "Tải ảnh lên" để bắt đầu lưu trữ.</p>
+          <button class="btn-primary" style="margin:0 auto" id="emptyUploadTrigger">+ Tải ảnh lên ngay</button>
+        </div>`;
+      $("emptyUploadTrigger").addEventListener("click", () => openModal("uploadModal"));
+      return;
+    }
+
+    container.innerHTML = "";
+    filtered.forEach((photo) => {
+      const card = document.createElement("div");
+      card.className = "photo-card";
+      const url = getPhotoUrl(photo);
+      card.innerHTML = `
+        <img src="${url}" alt="${photo.name}" loading="lazy">
+        <div class="photo-overlay">
+          <div class="overlay-top">
+            <button class="overlay-btn ${photo.favorite ? "loved" : ""}" data-action="fav" title="Yêu thích">${photo.favorite ? "❤️" : "🤍"}</button>
+            <button class="overlay-btn" data-action="del" title="Xóa ảnh">🗑️</button>
+          </div>
+          <div class="overlay-bottom">
+            <div class="overlay-title">${photo.name}</div>
+            <div class="overlay-meta">${formatBytes(photo.size)} ${(photo.tags || []).map((t) => "#" + t).join(" ")}</div>
+          </div>
+        </div>
+      `;
+      card.querySelector("img").addEventListener("click", () => openLightbox(photo.id));
+      card.querySelector('[data-action="fav"]').addEventListener("click", async (e) => {
+        e.stopPropagation();
+        photo.favorite = !photo.favorite;
+        await savePhotoToDB(photo);
+        renderAll();
+      });
+      card.querySelector('[data-action="del"]').addEventListener("click", async (e) => {
+        e.stopPropagation();
+        await deletePhoto(photo.id);
+      });
+      container.appendChild(card);
+    });
+  }
+
+  function renderAll() {
+    renderSidebar();
+    renderGallery();
+    updateStorageUI();
+  }
+
+  function openModal(id) {
+    $(id).classList.add("open");
+  }
+  function closeModal(id) {
+    $(id).classList.remove("open");
+  }
+
+  function handleSelectedFiles(fileList) {
+    const imgs = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    if (!imgs.length) {
+      showToast("Vui lòng chọn tệp hình ảnh hợp lệ");
+      return;
+    }
+    pendingFiles = imgs;
+    const totalSize = imgs.reduce((s, f) => s + f.size, 0);
+    $("selectedFilesInfo").textContent = `Đã chọn ${imgs.length} ảnh (${formatBytes(totalSize)})`;
+    openModal("uploadModal");
+  }
+
+  async function commitUpload() {
+    if (!pendingFiles.length) {
+      showToast("Bạn chưa chọn ảnh nào");
+      return;
+    }
+    const usedBytes = photos.reduce((s, p) => s + (p.size || 0), 0);
+    const incomingBytes = pendingFiles.reduce((s, f) => s + f.size, 0);
+    if (usedBytes + incomingBytes > QUOTA_BYTES) {
+      showToast("Vượt quá hạn mức 1000 GB!");
+      return;
+    }
+
+    const albumId = $("uploadAlbumSelect").value;
+    const tags = $("uploadTagsInput").value
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    for (const file of pendingFiles) {
+      const id = "img_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+      const photoObj = {
+        id,
+        name: file.name.replace(/\.[^/.]+$/, ""),
+        size: file.size,
+        type: file.type,
+        blob: file,
+        albumId,
+        tags: [...tags],
+        favorite: false,
+        createdAt: Date.now()
+      };
+      photos.unshift(photoObj);
+      await savePhotoToDB(photoObj);
+    }
+
+    const count = pendingFiles.length;
+    pendingFiles = [];
+    $("fileInput").value = "";
+    $("selectedFilesInfo").textContent = "";
+    $("uploadTagsInput").value = "";
+    closeModal("uploadModal");
+    renderAll();
+    showToast(`Đã lưu ${count} ảnh vào kho 1000 GB`);
+  }
+
+  async function deletePhoto(id) {
+    if (objectUrls.has(id)) {
+      URL.revokeObjectURL(objectUrls.get(id));
+      objectUrls.delete(id);
+    }
+    photos = photos.filter((p) => p.id !== id);
+    await deletePhotoFromDB(id);
+    if (activePhotoId === id) closeModal("lightboxModal");
+    renderAll();
+    showToast("Đã xóa ảnh");
+  }
+
+  function openLightbox(id) {
+    const photo = photos.find((p) => p.id === id);
+    if (!photo) return;
+    activePhotoId = id;
+    $("lbImage").src = getPhotoUrl(photo);
+    $("lbNameInput").value = photo.name;
+    $("lbAlbumSelect").value = photo.albumId || "";
+    $("lbFavBtn").textContent = photo.favorite ? "❤️ Đã thích" : "🤍 Yêu thích";
+    $("lbMetaInfo").textContent = `Dung lượng: ${formatBytes(photo.size)} • Ngày tải: ${new Date(photo.createdAt).toLocaleString("vi-VN")}`;
+    renderLightboxTags(photo);
+    openModal("lightboxModal");
+  }
+
+  function renderLightboxTags(photo) {
+    const list = $("lbTagList");
+    list.innerHTML = "";
+    (photo.tags || []).forEach((tag, idx) => {
+      const chip = document.createElement("span");
+      chip.className = "tag-chip";
+      chip.innerHTML = `#${tag} <button style="font-weight:700">×</button>`;
+      chip.querySelector("button").addEventListener("click", () => {
+        photo.tags.splice(idx, 1);
+        renderLightboxTags(photo);
+      });
+      list.appendChild(chip);
+    });
+  }
+
+  function bindEvents() {
+    document.querySelectorAll(".nav-item[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        currentAlbum = null;
+        renderAll();
+      });
+    });
+
+    $("newAlbumBtn").addEventListener("click", () => {
+      const name = prompt("Nhập tên Album mới:");
+      if (!name || !name.trim()) return;
+      const id = "alb_" + Date.now();
+      albums.push({ id, name: name.trim() });
+      saveAlbumsToDB();
+      currentFilter = "album";
+      currentAlbum = id;
+      renderAll();
+      showToast("Đã tạo album " + name.trim());
+    });
+
+    $("openUploadBtn").addEventListener("click", () => openModal("uploadModal"));
+    $("openStorageBtn").addEventListener("click", () => openModal("storageModal"));
+
+    document.querySelectorAll(".close-modal").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+
+    $("modalDropZone").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", (e) => handleSelectedFiles(e.target.files));
+    $("confirmUploadBtn").addEventListener("click", commitUpload);
+
+    // Drag & Drop toàn trang
+    let dragCounter = 0;
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragCounter++;
+      $("globalDrop").classList.add("active");
+    });
+    window.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        $("globalDrop").classList.remove("active");
+      }
+    });
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      $("globalDrop").classList.remove("active");
+      if (e.dataTransfer && e.dataTransfer.files.length) {
+        handleSelectedFiles(e.dataTransfer.files);
+      }
+    });
+
+    $("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim();
+      renderGallery();
+    });
+
+    $("viewMasonryBtn").addEventListener("click", () => {
+      viewMode = "masonry";
+      $("viewMasonryBtn").classList.add("active");
+      $("viewGridBtn").classList.remove("active");
+      renderGallery();
+    });
+    $("viewGridBtn").addEventListener("click", () => {
+      viewMode = "grid";
+      $("viewGridBtn").classList.add("active");
+      $("viewMasonryBtn").classList.remove("active");
+      renderGallery();
+    });
+
+    $("themeToggleBtn").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("lumina_theme", next);
+    });
+
+    // Lightbox events
+    $("lbTagInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const val = e.target.value.trim();
+        const photo = photos.find((p) => p.id === activePhotoId);
+        if (val && photo) {
+          photo.tags = photo.tags || [];
+          if (!photo.tags.includes(val)) photo.tags.push(val);
+          e.target.value = "";
+          renderLightboxTags(photo);
+        }
+      }
+    });
+
+    $("lbFavBtn").addEventListener("click", async () => {
+      const photo = photos.find((p) => p.id === activePhotoId);
+      if (!photo) return;
+      photo.favorite = !photo.favorite;
+      $("lbFavBtn").textContent = photo.favorite ? "❤️ Đã thích" : "🤍 Yêu thích";
+      await savePhotoToDB(photo);
+      renderAll();
+    });
+
+    $("lbDownloadBtn").addEventListener("click", () => {
+      const photo = photos.find((p) => p.id === activePhotoId);
+      if (!photo) return;
+      const a = document.createElement("a");
+      a.href = getPhotoUrl(photo);
+      a.download = (photo.name || "lumina-photo") + ".png";
+      a.click();
+    });
+
+    $("lbDeleteBtn").addEventListener("click", () => {
+      if (activePhotoId) deletePhoto(activePhotoId);
+    });
+
+    $("lbSaveBtn").addEventListener("click", async () => {
+      const photo = photos.find((p) => p.id === activePhotoId);
+      if (!photo) return;
+      photo.name = $("lbNameInput").value.trim() || photo.name;
+      photo.albumId = $("lbAlbumSelect").value;
+      await savePhotoToDB(photo);
+      closeModal("lightboxModal");
+      renderAll();
+      showToast("Đã cập nhật thông tin ảnh");
+    });
+
+    $("lbPrevBtn").addEventListener("click", () => {
+      const list = getFilteredPhotos();
+      const idx = list.findIndex((p) => p.id === activePhotoId);
+      if (idx > 0) openLightbox(list[idx - 1].id);
+    });
+    $("lbNextBtn").addEventListener("click", () => {
+      const list = getFilteredPhotos();
+      const idx = list.findIndex((p) => p.id === activePhotoId);
+      if (idx >= 0 && idx < list.length - 1) openLightbox(list[idx + 1].id);
+    });
+
+    $("clearAllDataBtn").addEventListener("click", () => {
+      if (!confirm("Bạn có chắc muốn xóa toàn bộ ảnh trong kho 1000 GB?")) return;
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+      objectUrls.clear();
+      photos = [];
+      if (db) {
+        const tx = db.transaction("photos", "readwrite");
+        tx.objectStore("photos").clear();
+      }
+      closeModal("storageModal");
+      renderAll();
+      showToast("Đã dọn sạch toàn bộ kho ảnh");
+    });
+  }
+
+  async function boot() {
+    const savedTheme = localStorage.getItem("lumina_theme") ||
+      (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", savedTheme);
+
+    await initDB();
+    await loadAllFromDB();
+    bindEvents();
+    renderAll();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

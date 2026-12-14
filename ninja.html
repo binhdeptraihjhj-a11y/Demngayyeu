@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ninja School Online Lv.130 - Hồi Ức Java</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #14100c;
+            font-family: 'Chakra Petch', sans-serif;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .nso-panel {
+            background: linear-gradient(180deg, #4b3219 0%, #2f1e0e 100%);
+            border: 2px solid #d9a05b;
+            box-shadow: inset 0 0 0 2px #1e1207, 0 4px 10px rgba(0, 0, 0, 0.78);
+        }
+        .nso-box {
+            background: #221509;
+            border: 1.5px solid #8c5d2b;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+        }
+        .nso-btn {
+            background: linear-gradient(180deg, #b87328 0%, #7c4711 100%);
+            border: 1.5px solid #f6c978;
+            color: #fff6dc;
+            text-shadow: 1px 1px 0 #261404;
+            box-shadow: 0 2px 0 #261404;
+            transition: transform 0.06s, filter 0.1s;
+        }
+        .nso-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 0 0 #261404;
+        }
+        .pad-btn {
+            background: rgba(34, 21, 9, 0.74);
+            border: 2px solid rgba(246, 201, 120, 0.68);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(2px);
+            transition: transform 0.05s, background 0.05s;
+        }
+        .pad-btn:active, .pad-btn.active {
+            background: rgba(217, 119, 6, 0.78);
+            border-color: #fde047;
+            transform: scale(0.92);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e1207; }
+        ::-webkit-scrollbar-thumb { background: #b87328; border-radius: 3px; }
+    </style>
+</head>
+<body class="relative w-full h-full text-amber-50">
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Màn hình Đăng Nhập / Tạo Nhân Vật -->
+    <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-[#1c130a]/95 p-3">
+        <div class="nso-panel w-full max-w-md rounded-xl p-5 text-center relative overflow-hidden">
+            <div class="text-xs font-bold tracking-widest text-amber-300/80 uppercase mb-1">Teamobi Classic • Phiên Bản Mở Rộng Lv.130</div>
+            <h1 class="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-600 drop-shadow">
+                NINJA SCHOOL ONLINE
+            </h1>
+            <p class="text-xs text-amber-200/85 mt-1 mb-3">15 Bản Đồ • 11 Tuyệt Kỹ Đến Lv.130 • Cường Hóa +16</p>
+
+            <div class="flex justify-center mb-3">
+                <div class="nso-box w-20 h-20 rounded-xl flex items-center justify-center relative">
+                    <canvas id="previewAvatar" width="64" height="64"></canvas>
+                </div>
+            </div>
+
+            <div class="text-left mb-4">
+                <label class="block text-xs font-bold text-amber-300 mb-1">Tên Nhẫn Giả:</label>
+                <input type="text" id="charNameInput" value="TieuPhong" maxlength="12"
+                    class="nso-box w-full rounded-lg px-3 py-2 text-yellow-200 font-bold text-base outline-none focus:border-yellow-400">
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button id="btnNewChar" class="nso-btn w-full py-2.5 px-4 rounded-lg font-bold text-base cursor-pointer">
+                    ⚔️ Vào Trường Hirosaki (Lv.1)
+                </button>
+                <button id="btnLoadChar" class="hidden nso-btn w-full py-2.5 px-4 rounded-lg font-bold text-base cursor-pointer" style="background: linear-gradient(180deg, #15803d 0%, #14532d 100%); border-color: #86efac;">
+                    📂 Chơi Tiếp Nhân Vật Cũ
+                </button>
+            </div>
+
+            <p class="text-[11px] text-amber-200/70 mt-3">
+                Gặp <b>Thầy Hiệu Trưởng</b> nhập học 6 hệ phái, gặp <b>Xa Phu</b> đi 15 map đến Lv.130!
+            </p>
+        </div>
+    </div>
+
+    <!-- HUD GIAO DIỆN CHÍNH CHUẨN NSO -->
+    <div id="hudLayer" class="hidden fixed inset-0 pointer-events-none z-10 flex flex-col justify-between p-1.5 sm:p-2.5">
+        
+        <!-- TOP BAR -->
+        <div class="flex justify-between items-start gap-1.5">
+            
+            <!-- GÓC TRÊN TRÁI: Avatar Chibi + HP/MP + Yên/Xu/Lượng -->
+            <div class="pointer-events-auto nso-panel rounded-lg p-1.5 sm:p-2 flex items-center gap-2 min-w-[205px] sm:min-w-[250px]">
+                <div class="nso-box w-12 h-12 sm:w-14 sm:h-14 rounded-md flex-shrink-0 relative overflow-hidden cursor-pointer" onclick="openMenuModal('stats')" title="Cộng Tiềm Năng">
+                    <canvas id="hudAvatarCanvas" width="56" height="56" class="w-full h-full"></canvas>
+                    <span id="hudLvBadge" class="absolute bottom-0 right-0 bg-amber-950/95 border-t border-l border-amber-400 text-[10px] font-bold text-yellow-300 px-1 leading-tight">Lv.1</span>
+                </div>
+
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-1">
+                        <span id="hudPlayerName" class="font-bold text-xs sm:text-sm text-yellow-200 truncate">TieuPhong</span>
+                        <span id="hudSchoolTag" class="text-[9px] font-bold px-1 rounded bg-amber-950 text-amber-300 border border-amber-600/50">Tân Thủ</span>
+                    </div>
+
+                    <!-- HP -->
+                    <div class="relative w-full h-3 bg-black/80 border border-red-900 rounded-sm mt-1 overflow-hidden">
+                        <div id="hudHpFill" class="h-full bg-gradient-to-r from-red-700 via-red-500 to-rose-400 transition-all duration-100" style="width: 100%"></div>
+                        <span id="hudHpVal" class="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white drop-shadow">180/180</span>
+                    </div>
+
+                    <!-- MP -->
+                    <div class="relative w-full h-2.5 bg-black/80 border border-blue-900 rounded-sm mt-0.5 overflow-hidden">
+                        <div id="hudMpFill" class="h-full bg-gradient-to-r from-blue-700 via-blue-500 to-cyan-400 transition-all duration-100" style="width: 100%"></div>
+                        <span id="hudMpVal" class="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-white drop-shadow">100/100</span>
+                    </div>
+
+                    <!-- Tiền tệ NSO -->
+                    <div class="flex items-center justify-between text-[10px] font-bold mt-1 pt-0.5 border-t border-amber-700/40">
+                        <span class="text-emerald-300" title="Yên">💴 <span id="hudYen">0</span></span>
+                        <span class="text-yellow-300" title="Xu">🪙 <span id="hudXu">0</span></span>
+                        <span class="text-cyan-300" title="Lượng">💎 <span id="hudLuong">0</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GIỮA TRÊN: Nhiệm vụ & Điểm cộng nhanh -->
+            <div class="hidden md:flex flex-col items-center gap-1 max-w-xs">
+                <div class="pointer-events-auto nso-panel rounded-lg px-3 py-1 text-center cursor-pointer" onclick="openMenuModal('quest')">
+                    <div class="text-[10px] font-bold text-yellow-300 uppercase">📜 Nhiệm Vụ Cốt Truyện</div>
+                    <div id="hudQuestShort" class="text-xs text-amber-100 truncate max-w-[260px]">Gặp Thầy Hiệu Trưởng nhập học</div>
+                </div>
+                <div id="hudPointAlert" class="hidden pointer-events-auto bg-emerald-900/90 border border-emerald-400 rounded px-2.5 py-0.5 text-[11px] font-bold text-emerald-200 cursor-pointer animate-pulse" onclick="openMenuModal('stats')">
+                    ✨ Có điểm Tiềm Năng / Kỹ Năng chưa cộng!
+                </div>
+            </div>
+
+            <!-- GÓC TRÊN PHẢI: Mini-Map Khu Vực + Nút Chức Năng -->
+            <div class="flex flex-col items-end gap-1.5">
+                <div class="pointer-events-auto nso-panel rounded-lg p-1.5 flex items-center gap-2 cursor-pointer" onclick="openMenuModal('map')" title="Mở Bản Đồ Thế Giới (15 Map)">
+                    <div class="text-right">
+                        <div id="hudMapTitle" class="text-[11px] sm:text-xs font-bold text-yellow-300 leading-tight">Trường Hirosaki</div>
+                        <div id="hudZoneLabel" class="text-[10px] text-emerald-300 font-semibold">Khu 1 • An Toàn</div>
+                    </div>
+                    <canvas id="miniMapCanvas" width="64" height="34" class="nso-box rounded border border-amber-500/60"></canvas>
+                </div>
+
+                <!-- Hàng nút chức năng nhanh -->
+                <div class="pointer-events-auto flex flex-wrap justify-end items-center gap-1">
+                    <button id="btnAutoTrain" onclick="toggleAutoTrain()" class="nso-btn px-2 py-1 rounded text-[11px] font-bold flex items-center gap-1 cursor-pointer">
+                        <span id="autoDot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+                        <span>Auto</span>
+                    </button>
+                    <button onclick="openMenuModal('stats')" class="nso-btn px-2 py-1 rounded text-[11px] font-bold cursor-pointer relative">
+                        <span>📊 Tiềm Năng</span>
+                        <span id="badgeStatDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 border border-white"></span>
+                    </button>
+                    <button onclick="openMenuModal('skill')" class="nso-btn px-2 py-1 rounded text-[11px] font-bold cursor-pointer relative">
+                        <span>⚡ Kỹ Năng</span>
+                        <span id="badgeSkillDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-cyan-400 border border-white"></span>
+                    </button>
+                    <button onclick="openMenuModal('bag')" class="nso-btn px-2 py-1 rounded text-[11px] font-bold cursor-pointer">
+                        🎒 Hành Trang
+                    </button>
+                    <button onclick="openMenuModal('map')" class="nso-btn px-2 py-1 rounded text-[11px] font-bold cursor-pointer">
+                        🗺️ Map
+                    </button>
+                    <button id="btnAudio" onclick="toggleAudio()" class="nso-btn px-1.5 py-1 rounded text-[11px] font-bold cursor-pointer">
+                        🔊
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thông báo nhiệm vụ trên Mobile -->
+        <div class="md:hidden flex justify-center mt-1">
+            <div class="pointer-events-auto nso-panel rounded px-2.5 py-0.5 text-[11px] text-yellow-200 truncate max-w-[94vw]" onclick="openMenuModal('quest')">
+                📜 <span id="hudQuestMobile">Gặp Thầy Hiệu Trưởng nhập học</span>
+            </div>
+        </div>
+
+        <!-- BOTTOM BAR: Phím Điều Khiển Cảm Ứng + 4 Ô Chiêu Thức + Thanh EXP -->
+        <div class="flex flex-col gap-1.5 mt-auto">
+            <div class="flex justify-between items-end px-1">
+                
+                <!-- Trái: Bình HP/MP nhanh + D-Pad -->
+                <div class="pointer-events-auto flex flex-col gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="useQuickPotion('hp')" class="nso-panel px-2 py-1 rounded-md flex items-center gap-1 text-xs font-bold text-rose-300 active:scale-95 cursor-pointer">
+                            🧪 <span id="hudHpPotCount">0</span>
+                        </button>
+                        <button onclick="useQuickPotion('mp')" class="nso-panel px-2 py-1 rounded-md flex items-center gap-1 text-xs font-bold text-sky-300 active:scale-95 cursor-pointer">
+                            💧 <span id="hudMpPotCount">0</span>
+                        </button>
+                        <button onclick="cycleTarget()" class="nso-panel px-2 py-1 rounded-md text-[11px] font-bold text-amber-300 active:scale-95 cursor-pointer">
+                            🎯 Mục Tiêu
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <button id="padLeft" class="pad-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-2xl font-bold text-amber-200">◀</button>
+                        <button id="padRight" class="pad-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-2xl font-bold text-amber-200">▶</button>
+                    </div>
+                </div>
+
+                <!-- Phải: 4 Ô Chiêu Thức (Gán tùy ý trong bảng Kỹ Năng) + Nhảy + Đánh -->
+                <div class="pointer-events-auto flex flex-col items-end gap-2">
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <button id="padSkill0" class="pad-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex flex-col items-center justify-center overflow-hidden">
+                            <span id="slotIcon0" class="text-base">🔥</span>
+                            <span id="slotLv0" class="text-[8px] font-bold text-amber-300">Lv.1</span>
+                            <div id="slotCd0" class="hidden absolute inset-0 bg-black/80 flex items-center justify-center text-xs font-bold text-white"></div>
+                        </button>
+                        <button id="padSkill1" class="pad-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex flex-col items-center justify-center overflow-hidden">
+                            <span id="slotIcon1" class="text-base">⚡</span>
+                            <span id="slotLv1" class="text-[8px] font-bold text-cyan-300">Lv.10</span>
+                            <div id="slotCd1" class="hidden absolute inset-0 bg-black/80 flex items-center justify-center text-xs font-bold text-white"></div>
+                        </button>
+                        <button id="padSkill2" class="pad-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex flex-col items-center justify-center overflow-hidden">
+                            <span id="slotIcon2" class="text-base">🌪️</span>
+                            <span id="slotLv2" class="text-[8px] font-bold text-emerald-300">Lv.20</span>
+                            <div id="slotCd2" class="hidden absolute inset-0 bg-black/80 flex items-center justify-center text-xs font-bold text-white"></div>
+                        </button>
+                        <button id="padSkill3" class="pad-btn relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex flex-col items-center justify-center overflow-hidden border-yellow-400">
+                            <span id="slotIcon3" class="text-base">🐉</span>
+                            <span id="slotLv3" class="text-[8px] font-bold text-rose-300">Lv.30</span>
+                            <div id="slotCd3" class="hidden absolute inset-0 bg-black/80 flex items-center justify-center text-xs font-bold text-white"></div>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <button id="padJump" class="pad-btn w-13 h-13 sm:w-15 sm:h-15 rounded-full flex flex-col items-center justify-center text-sky-300">
+                            <span class="text-lg">⏫</span>
+                            <span class="text-[9px] font-bold">Nhảy</span>
+                        </button>
+                        <button id="padAttack" class="pad-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full flex flex-col items-center justify-center bg-amber-800/75 border-yellow-300 shadow-lg">
+                            <span id="attackBtnIcon" class="text-2xl sm:text-3xl">⚔️</span>
+                            <span id="attackBtnLabel" class="text-[10px] font-bold text-yellow-200">Đánh</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thanh EXP -->
+            <div class="w-full h-2.5 bg-black/90 border border-amber-800 rounded-full overflow-hidden relative">
+                <div id="hudExpFill" class="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-lime-300 transition-all duration-150" style="width: 0%"></div>
+                <span id="hudExpText" class="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white drop-shadow">Lv.1 - EXP: 0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hộp thoại NPC (Thầy Hiệu Trưởng, Thợ Rèn Kenshinto, Tạp Hóa Ameji, Cô Toyotomi, Xa Phu) -->
+    <div id="npcDialogModal" class="hidden fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-3">
+        <div class="nso-panel w-full max-w-xl rounded-xl p-4 sm:p-5 shadow-2xl max-h-[88vh] overflow-y-auto">
+            <div class="flex items-start gap-3 border-b border-amber-700/60 pb-3 mb-3">
+                <div id="npcPortrait" class="nso-box w-14 h-14 rounded-lg flex items-center justify-center text-3xl flex-shrink-0">👴</div>
+                <div class="flex-1">
+                    <h3 id="npcNameTitle" class="text-base sm:text-lg font-bold text-yellow-300">Thầy Hiệu Trưởng</h3>
+                    <p id="npcSpeechText" class="text-xs sm:text-sm text-amber-100 mt-1 leading-relaxed"></p>
+                </div>
+                <button onclick="closeAllModals()" class="nso-btn w-7 h-7 rounded font-bold text-xs cursor-pointer">✕</button>
+            </div>
+            <div id="npcOptionsContainer" class="space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- Cửa Sổ Menu Tổng Hợp (Tiềm Năng, Kỹ Năng 1-130, Hành Trang, Nhiệm Vụ, 15 Bản Đồ) -->
+    <div id="mainMenuModal" class="hidden fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-3">
+        <div class="nso-panel w-full max-w-2xl rounded-xl p-4 shadow-2xl max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-amber-700/60 pb-2 mb-3 gap-1">
+                <div class="flex flex-wrap gap-1">
+                    <button onclick="switchMenuTab('stats')" id="tab-stats" class="nso-btn px-2.5 py-1 rounded text-xs font-bold cursor-pointer">📊 Tiềm Năng</button>
+                    <button onclick="switchMenuTab('skill')" id="tab-skill" class="nso-btn px-2.5 py-1 rounded text-xs font-bold cursor-pointer">⚡ Kỹ Năng (1-130)</button>
+                    <button onclick="switchMenuTab('bag')" id="tab-bag" class="nso-btn px-2.5 py-1 rounded text-xs font-bold cursor-pointer">🎒 Hành Trang</button>
+                    <button onclick="switchMenuTab('quest')" id="tab-quest" class="nso-btn px-2.5 py-1 rounded text-xs font-bold cursor-pointer">📜 Nhiệm Vụ</button>
+                    <button onclick="switchMenuTab('map')" id="tab-map" class="nso-btn px-2.5 py-1 rounded text-xs font-bold cursor-pointer">🗺️ 15 Bản Đồ</button>
+                </div>
+                <button onclick="closeAllModals()" class="nso-btn w-7 h-7 rounded font-bold text-xs cursor-pointer">✕</button>
+            </div>
+
+            <div id="menuTabContent" class="flex-1 overflow-y-auto space-y-2.5 text-xs sm:text-sm pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Thông báo nổi giữa màn hình -->
+    <div id="nsoToastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-1"></div>
+
+    <script>
+        /**
+         * ============================================================================
+         * NINJA SCHOOL ONLINE (NSO - TEAMOBI) PHIÊN BẢN MỞ RỘNG LV.130
+         * ============================================================================
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const MAX_PLAYER_LEVEL = 130;
+
+        // ============================================================================
+        // 1. ÂM THANH 8-BIT CHIPTUNE
+        // ============================================================================
+        class NSOAudio {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+                this.bgmTimer = null;
+                this.noteIdx = 0;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            }
+            playTone(freq, type, duration, vol = 0.11, slideTo = null) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            }
+            sfx(name) {
+                if (name === 'slash') this.playTone(580, 'sawtooth', 0.1, 0.11, 130);
+                else if (name === 'throw') this.playTone(900, 'triangle', 0.08, 0.1, 360);
+                else if (name === 'hit') this.playTone(165, 'square', 0.08, 0.11, 60);
+                else if (name === 'jump') this.playTone(270, 'sine', 0.12, 0.09, 550);
+                else if (name === 'pickup') {
+                    this.playTone(880, 'sine', 0.06, 0.09);
+                    setTimeout(() => this.playTone(1320, 'sine', 0.09, 0.09), 50);
+                } else if (name === 'levelup') {
+                    [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => this.playTone(n, 'triangle', 0.16, 0.13), i * 85));
+                } else if (name === 'forge_ok') {
+                    [440, 554, 659, 880, 1174].forEach((n, i) => setTimeout(() => this.playTone(n, 'square', 0.15, 0.12), i * 65));
+                } else if (name === 'forge_fail') {
+                    [290, 210, 135].forEach((n, i) => setTimeout(() => this.playTone(n, 'sawtooth', 0.18, 0.13), i * 100));
+                } else if (name === 'skill') {
+                    this.playTone(340, 'sawtooth', 0.22, 0.14, 960);
+                }
+            }
+            startBGM() {
+                if (this.bgmTimer) return;
+                const melody = [330, 392, 440, 523, 440, 392, 330, 293, 330, 440, 392, 330, 261, 293, 330, 0];
+                this.bgmTimer = setInterval(() => {
+                    if (!this.enabled || !gameRunning) return;
+                    const freq = melody[this.noteIdx % melody.length];
+                    this.noteIdx++;
+                    if (freq > 0) this.playTone(freq, 'sine', 0.26, 0.025);
+                }, 430);
+            }
+        }
+        const audio = new NSOAudio();
+
+        function toggleAudio() {
+            audio.enabled = !audio.enabled;
+            document.getElementById('btnAudio').textContent = audio.enabled ? '🔊' : '🔇';
+            showNsoToast(audio.enabled ? 'Đã bật âm thanh' : 'Đã tắt âm thanh');
+        }
+
+        // ============================================================================
+        // 2. HỆ THỐNG 6 MÔN PHÁI & TRỌN BỘ 11 KỸ NĂNG TỪ LV.1 ĐẾN LV.130
+        // ============================================================================
+        const SKILL_LEVEL_MILESTONES = [1, 10, 20, 30, 40, 50, 60, 70, 90, 110, 130];
+
+        const SCHOOLS = {
+            tanthu: {
+                id: 'tanthu', name: 'Tân Thủ', school: 'Chưa Nhập Học', element: 'Vô Hệ', statType: 'phys',
+                color: '#d97706', headband: '#9ca3af', icon: '🪵', type: 'melee', range: 80,
+                skills: [
+                    { name: 'Đập Gậy Cơ Bản', icon: '🪵', reqLv: 1, mp: 4, cd: 1.5, mult: 1.3, targets: 1, pattern: 'slash', desc: 'Tấn công 1 mục tiêu trước mặt' },
+                    { name: 'Xung Kích Tân Thủ', icon: '💨', reqLv: 10, mp: 10, cd: 3.0, mult: 1.7, targets: 2, pattern: 'wave', desc: 'Đánh 2 mục tiêu tầm trung' },
+                    { name: 'Ý Chí Nhẫn Giả', icon: '✨', reqLv: 20, mp: 16, cd: 5.0, mult: 2.1, targets: 3, pattern: 'nova', desc: 'Bùng nổ năng lượng 3 mục tiêu' }
+                ]
+            },
+            kiem: {
+                id: 'kiem', name: 'Kiếm', school: 'Trường Hirosaki', element: 'Hệ Hỏa 🔥', statType: 'phys',
+                color: '#ef4444', headband: '#dc2626', icon: '⚔️', type: 'melee', range: 105,
+                skills: [
+                    { name: 'Hỏa Long Trảm', icon: '🗡️', reqLv: 1, mp: 6, cd: 1.6, mult: 1.4, targets: 1, pattern: 'slash', desc: 'Chém lửa cơ bản vào 1 mục tiêu' },
+                    { name: 'Liệt Hỏa Kiếm Khí', icon: '🔥', reqLv: 10, mp: 12, cd: 2.6, mult: 1.85, targets: 2, pattern: 'wave', desc: 'Phóng kiếm khí lửa xuyên 2 mục tiêu' },
+                    { name: 'Tam Liên Hỏa Kiếm', icon: '💥', reqLv: 20, mp: 18, cd: 3.5, mult: 2.3, targets: 3, pattern: 'multi_wave', desc: 'Chém 3 luồng kiếm khí rực lửa' },
+                    { name: 'Hỏa Hồn Hộ Thể', icon: '🛡️', reqLv: 30, mp: 24, cd: 6.0, mult: 1.8, targets: 2, pattern: 'buff_shield', desc: 'Tạo lá chắn lửa giảm 40% sát thương & hồi 15% HP' },
+                    { name: 'Phần Thiên Kiếm Vũ', icon: '🌋', reqLv: 40, mp: 32, cd: 4.5, mult: 2.9, targets: 4, pattern: 'dash', desc: 'Lướt kiếm xuyên qua 4 mục tiêu diện rộng' },
+                    { name: 'Địa Ngục Hỏa Ngục', icon: '⛓️', reqLv: 50, mp: 38, cd: 5.5, mult: 3.3, targets: 4, pattern: 'stun_nova', desc: 'Gây bỏng nặng & làm choáng 4 mục tiêu' },
+                    { name: 'Thất Tinh Hỏa Trận', icon: '✨', reqLv: 60, mp: 46, cd: 6.2, mult: 3.9, targets: 5, pattern: 'rain', desc: 'Triệu hồi 5 thanh hỏa kiếm từ trời rơi xuống' },
+                    { name: 'Bí Kíp 7x: Viêm Long Xuất Thế', icon: '🐉', reqLv: 70, mp: 60, cd: 7.5, mult: 4.8, targets: 6, pattern: 'dragon', desc: 'Triệu hồi Rồng Lửa càn quét 6 mục tiêu' },
+                    { name: 'Bí Kíp 9x: Thiên Hỏa Liêu Nguyên', icon: '☄️', reqLv: 90, mp: 85, cd: 8.8, mult: 6.0, targets: 8, pattern: 'meteor', desc: 'Mưa thiên thạch lửa khổng lồ diện rộng' },
+                    { name: 'Trấn Phái 11x: Bát Hoang Hỏa Đế', icon: '👑', reqLv: 110, mp: 120, cd: 10.0, mult: 7.6, targets: 10, pattern: 'ult_screen', desc: 'Bùng nổ hỏa diệm toàn màn hình' },
+                    { name: 'Thần Kỹ 13x: Thái Cổ Phần Thiên Trảm', icon: '☀️', reqLv: 130, mp: 160, cd: 12.0, mult: 9.8, targets: 14, pattern: 'god_130', desc: 'Tối thượng thần kỹ Lv.130 hủy diệt vạn vật' }
+                ]
+            },
+            tieu: {
+                id: 'tieu', name: 'Phi Tiêu', school: 'Trường Hirosaki', element: 'Hệ Băng ❄️', statType: 'chakra',
+                color: '#38bdf8', headband: '#dc2626', icon: '✴️', type: 'ranged', range: 430,
+                skills: [
+                    { name: 'Hàn Băng Phi Tiêu', icon: '✴️', reqLv: 1, mp: 6, cd: 1.5, mult: 1.4, targets: 1, pattern: 'throw', desc: 'Phóng phi tiêu băng vào 1 mục tiêu' },
+                    { name: 'Song Băng Liên Tiêu', icon: '❄️', reqLv: 10, mp: 12, cd: 2.5, mult: 1.85, targets: 2, pattern: 'multi_wave', desc: 'Phóng 2 phi tiêu băng tốc độ cao' },
+                    { name: 'Tam Tinh Băng Ảnh', icon: '💠', reqLv: 20, mp: 18, cd: 3.4, mult: 2.3, targets: 3, pattern: 'multi_wave', desc: 'Phóng 3 luồng phi tiêu băng xoay tròn' },
+                    { name: 'Thuấn Thân Ảnh Bộ', icon: '⚡', reqLv: 30, mp: 22, cd: 5.5, mult: 1.9, targets: 2, pattern: 'buff_speed', desc: 'Dịch chuyển nhanh & tăng 40% tốc đánh' },
+                    { name: 'Băng Phong Bão Tiêu', icon: '🌨️', reqLv: 40, mp: 32, cd: 4.5, mult: 2.9, targets: 4, pattern: 'nova', desc: 'Bão phi tiêu băng xoáy 4 mục tiêu' },
+                    { name: 'Băng Phong Tỏa Mệnh', icon: '🧊', reqLv: 50, mp: 38, cd: 5.5, mult: 3.3, targets: 4, pattern: 'stun_nova', desc: 'Đóng băng cứng 4 mục tiêu tại chỗ' },
+                    { name: 'Vô Ảnh Băng Vũ', icon: '🌠', reqLv: 60, mp: 46, cd: 6.2, mult: 3.9, targets: 5, pattern: 'rain', desc: 'Mưa hàng trăm phi tiêu băng từ trên cao' },
+                    { name: 'Bí Kíp 7x: Băng Long Cuồng Vũ', icon: '🐲', reqLv: 70, mp: 60, cd: 7.5, mult: 4.8, targets: 6, pattern: 'dragon', desc: 'Triệu hồi Băng Long xuyên phá 6 mục tiêu' },
+                    { name: 'Bí Kíp 9x: Tuyệt Đối Linh Độ', icon: '💎', reqLv: 90, mp: 85, cd: 8.8, mult: 6.0, targets: 8, pattern: 'meteor', desc: 'Thiên thạch băng giá nghiền nát kẻ thù' },
+                    { name: 'Trấn Phái 11x: Vạn Kiếm Quy Tông Tiêu', icon: '🌌', reqLv: 110, mp: 120, cd: 10.0, mult: 7.6, targets: 10, pattern: 'ult_screen', desc: 'Bão phi tiêu ánh sáng phủ kín màn hình' },
+                    { name: 'Thần Kỹ 13x: Vĩnh Hằng Băng Hà Táng', icon: '❄️', reqLv: 130, mp: 160, cd: 12.0, mult: 9.8, targets: 14, pattern: 'god_130', desc: 'Tối thượng thần kỹ Lv.130 đóng băng cả không gian' }
+                ]
+            },
+            kunai: {
+                id: 'kunai', name: 'Kunai', school: 'Trường Ookaza', element: 'Hệ Băng ❄️', statType: 'phys',
+                color: '#06b6d4', headband: '#2563eb', icon: '🗡️', type: 'melee', range: 92,
+                skills: [
+                    { name: 'Liên Hoàn Đâm', icon: '🗡️', reqLv: 1, mp: 6, cd: 1.4, mult: 1.45, targets: 1, pattern: 'slash', desc: 'Đâm Kunai cực nhanh 1 mục tiêu' },
+                    { name: 'Hàn Sương Trảm', icon: '🧊', reqLv: 10, mp: 12, cd: 2.4, mult: 1.9, targets: 2, pattern: 'wave', desc: 'Chém băng tầm ngắn 2 mục tiêu' },
+                    { name: 'Ảo Ảnh Phân Thân', icon: '👥', reqLv: 20, mp: 18, cd: 3.3, mult: 2.35, targets: 3, pattern: 'dash', desc: 'Phân thân lướt chém 3 mục tiêu' },
+                    { name: 'Ẩn Thân Sát Ý', icon: '🥷', reqLv: 30, mp: 24, cd: 5.5, mult: 2.0, targets: 2, pattern: 'buff_speed', desc: 'Tăng mạnh chí mạng & hồi phục 15% HP' },
+                    { name: 'Băng Liên Hoa Vũ', icon: '💠', reqLv: 40, mp: 32, cd: 4.4, mult: 2.95, targets: 4, pattern: 'nova', desc: 'Xoáy Kunai hoa băng 4 mục tiêu' },
+                    { name: 'Hàn Băng Huyệt Đạo', icon: '❄️', reqLv: 50, mp: 38, cd: 5.4, mult: 3.4, targets: 4, pattern: 'stun_nova', desc: 'Đóng băng & khóa chặt 4 mục tiêu' },
+                    { name: 'Thiên La Địa Võng', icon: '🕸️', reqLv: 60, mp: 46, cd: 6.0, mult: 4.0, targets: 5, pattern: 'rain', desc: 'Mưa Kunai bủa vây 5 mục tiêu' },
+                    { name: 'Bí Kíp 7x: Băng Phượng Nghịch Thiên', icon: '🦅', reqLv: 70, mp: 60, cd: 7.4, mult: 4.9, targets: 6, pattern: 'dragon', desc: 'Phượng hoàng băng lao tới xé nát 6 mục tiêu' },
+                    { name: 'Bí Kíp 9x: Ám Sát Tuyệt Mệnh', icon: '💀', reqLv: 90, mp: 85, cd: 8.6, mult: 6.1, targets: 8, pattern: 'meteor', desc: 'Liên kích ám sát diện rộng cực đại' },
+                    { name: 'Trấn Phái 11x: Băng Tâm Vô Cực', icon: '🌀', reqLv: 110, mp: 120, cd: 9.8, mult: 7.7, targets: 10, pattern: 'ult_screen', desc: 'Cơn lốc Kunai băng càn quét toàn map' },
+                    { name: 'Thần Kỹ 13x: U Minh Tuyệt Ảnh Trảm', icon: '🌑', reqLv: 130, mp: 160, cd: 11.8, mult: 9.9, targets: 14, pattern: 'god_130', desc: 'Tối thượng thần kỹ Lv.130 chém đứt hư không' }
+                ]
+            },
+            cung: {
+                id: 'cung', name: 'Cung', school: 'Trường Ookaza', element: 'Hệ Phong 🍃', statType: 'phys',
+                color: '#10b981', headband: '#2563eb', icon: '🏹', type: 'ranged', range: 480,
+                skills: [
+                    { name: 'Thanh Phong Tiễn', icon: '🏹', reqLv: 1, mp: 6, cd: 1.5, mult: 1.4, targets: 1, pattern: 'throw', desc: 'Bắn mũi tên gió chuẩn xác 1 mục tiêu' },
+                    { name: 'Song Tiễn Xuyên Tâm', icon: '🍃', reqLv: 10, mp: 12, cd: 2.5, mult: 1.85, targets: 2, pattern: 'wave', desc: 'Bắn tên xuyên thấu 2 mục tiêu' },
+                    { name: 'Tam Tiễn Liên Châu', icon: '🎯', reqLv: 20, mp: 18, cd: 3.4, mult: 2.3, targets: 3, pattern: 'multi_wave', desc: 'Bắn 3 mũi tên tỏa hình quạt' },
+                    { name: 'Ưng Nhãn Thần Tốc', icon: '🦅', reqLv: 30, mp: 22, cd: 5.5, mult: 1.9, targets: 2, pattern: 'buff_speed', desc: 'Tăng tầm bắn & 35% chí mạng' },
+                    { name: 'Cuồng Phong Tiễn Vũ', icon: '🌪️', reqLv: 40, mp: 32, cd: 4.5, mult: 2.9, targets: 4, pattern: 'rain', desc: 'Mưa tên gió trút xuống 4 mục tiêu' },
+                    { name: 'Dây Leo Trói Buộc', icon: '🌿', reqLv: 50, mp: 38, cd: 5.5, mult: 3.3, targets: 4, pattern: 'stun_nova', desc: 'Trói chân & làm choáng 4 mục tiêu' },
+                    { name: 'Thiên Vũ Lạc Nhạn', icon: '☄️', reqLv: 60, mp: 46, cd: 6.2, mult: 3.9, targets: 5, pattern: 'rain', desc: 'Hàng ngàn mũi tên ánh sáng rơi xuống' },
+                    { name: 'Bí Kíp 7x: Thần Ưng Phá Thiên', icon: '🕊️', reqLv: 70, mp: 60, cd: 7.5, mult: 4.8, targets: 6, pattern: 'dragon', desc: 'Mũi tên hóa Thần Ưng xuyên 6 mục tiêu' },
+                    { name: 'Bí Kíp 9x: Nhật Nguyệt Xuyên Vân', icon: '🌞', reqLv: 90, mp: 85, cd: 8.8, mult: 6.0, targets: 8, pattern: 'meteor', desc: 'Mũi tên mặt trời nổ tung diện rộng' },
+                    { name: 'Trấn Phái 11x: Vạn Tiễn Quy Tâm', icon: '✨', reqLv: 110, mp: 120, cd: 10.0, mult: 7.6, targets: 10, pattern: 'ult_screen', desc: 'Bão tên toàn màn hình không lối thoát' },
+                    { name: 'Thần Kỹ 13x: Hậu Nghệ Xạ Nhật Tiễn', icon: '🌟', reqLv: 130, mp: 160, cd: 12.0, mult: 9.8, targets: 14, pattern: 'god_130', desc: 'Tối thượng thần kỹ Lv.130 bắn rụng thái dương' }
+                ]
+            },
+            dao: {
+                id: 'dao', name: 'Đao', school: 'Trường Haruna', element: 'Hệ Thổ 🪨', statType: 'phys',
+                color: '#f59e0b', headband: '#16a34a', icon: '🔪', type: 'melee', range: 120,
+                skills: [
+                    { name: 'Nham Thạch Trảm', icon: '🔪', reqLv: 1, mp: 7, cd: 1.7, mult: 1.5, targets: 1, pattern: 'slash', desc: 'Bổ đao uy lực vào 1 mục tiêu' },
+                    { name: 'Địa Liệt Sóng Xung', icon: '🪨', reqLv: 10, mp: 14, cd: 2.7, mult: 1.95, targets: 2, pattern: 'wave', desc: 'Phóng sóng đất đánh bật 2 mục tiêu' },
+                    { name: 'Cuồng Đao Loạn Vũ', icon: '💥', reqLv: 20, mp: 20, cd: 3.6, mult: 2.4, targets: 3, pattern: 'nova', desc: 'Xoáy đại đao đánh 3 mục tiêu xung quanh' },
+                    { name: 'Bất Động Kim Cang', icon: '🛡️', reqLv: 30, mp: 25, cd: 6.0, mult: 2.0, targets: 2, pattern: 'buff_shield', desc: 'Giáp đá hộ thân giảm 50% sát thương & hồi 20% HP' },
+                    { name: 'Sơn Băng Địa Liệt', icon: '🌋', reqLv: 40, mp: 34, cd: 4.7, mult: 3.0, targets: 4, pattern: 'dash', desc: 'Lướt bổ đại đao nghiền nát 4 mục tiêu' },
+                    { name: 'Thiên Thạch Trấn Áp', icon: '🧱', reqLv: 50, mp: 40, cd: 5.6, mult: 3.45, targets: 4, pattern: 'stun_nova', desc: 'Gây choáng váng & chấn động 4 mục tiêu' },
+                    { name: 'Vạn Trọng Sơn Áp', icon: '⛰️', reqLv: 60, mp: 48, cd: 6.4, mult: 4.1, targets: 5, pattern: 'rain', desc: 'Triệu hồi núi đá đè nát 5 mục tiêu' },
+                    { name: 'Bí Kíp 7x: Hoàng Thổ Cự Long', icon: '🐉', reqLv: 70, mp: 64, cd: 7.6, mult: 5.0, targets: 6, pattern: 'dragon', desc: 'Triệu hồi Thổ Long càn quét 6 mục tiêu' },
+                    { name: 'Bí Kíp 9x: Khai Thiên Tích Địa', icon: '⚡', reqLv: 90, mp: 88, cd: 9.0, mult: 6.2, targets: 8, pattern: 'meteor', desc: 'Nhát chém xẻ đôi bầu trời diện rộng' },
+                    { name: 'Trấn Phái 11x: Bàn Cổ Khai Thiên Đao', icon: '👑', reqLv: 110, mp: 125, cd: 10.2, mult: 7.8, targets: 10, pattern: 'ult_screen', desc: 'Đao khí khổng lồ quét sạch toàn màn hình' },
+                    { name: 'Thần Kỹ 13x: Hỗn Độn Diệt Thế Trảm', icon: '🔥', reqLv: 130, mp: 165, cd: 12.2, mult: 10.2, targets: 14, pattern: 'god_130', desc: 'Tối thượng thần kỹ Lv.130 sức mạnh hủy diệt tối cao' }
+                ]
+            },
+            quat: {
+                id: 'quat', name: 'Quạt', school: 'Trường Haruna', element: 'Hệ Phong 🍃', statType: 'chakra',
+                color: '#34d399', headband: '#16a34a', icon: '🪭', type: 'ranged', range: 390,
+                skills: [
+                    { name: 'Thanh Phong Phiến', icon: '🪭', reqLv: 1, mp: 6, cd: 1.5, mult: 1.4, targets: 1, pattern: 'throw', desc: 'Phóng luồng gió sắc bén vào 1 mục tiêu' },
+                    { name: 'Phong Quyển Tàn Vân', icon: '🌪️', reqLv: 10, mp: 12, cd: 2.5, mult: 1.85, targets: 2, pattern: 'wave', desc: 'Tạo lốc xoáy cuốn 2 mục tiêu' },
+                    { name: 'Tam Phong Liên Hoàn', icon: '🍃', reqLv: 20, mp: 18, cd: 3.4, mult: 2.3, targets: 3, pattern: 'multi_wave', desc: 'Phóng 3 cơn lốc gió diện rộng' },
+                    { name: 'Ngự Phong Hồi Sinh', icon: '💚', reqLv: 30, mp: 26, cd: 5.5, mult: 2.0, targets: 2, pattern: 'buff_heal', desc: 'Gió xuân hồi phục ngay 35% HP & 20% MP' },
+                    { name: 'Cuồng Phong Bão Táp', icon: '🌀', reqLv: 40, mp: 32, cd: 4.5, mult: 2.9, targets: 4, pattern: 'nova', desc: 'Bão lốc lớn hất tung 4 mục tiêu' },
+                    { name: 'Phong Ấn Mê Tâm', icon: '💫', reqLv: 50, mp: 38, cd: 5.5, mult: 3.3, targets: 4, pattern: 'stun_nova', desc: 'Gây choáng & giảm giáp 4 mục tiêu' },
+                    { name: 'Thiên Phong Lôi Vũ', icon: '⛈️', reqLv: 60, mp: 46, cd: 6.2, mult: 3.9, targets: 5, pattern: 'rain', desc: 'Mưa gió sấm chớp giáng xuống 5 mục tiêu' },
+                    { name: 'Bí Kíp 7x: Thanh Long Ngự Phong', icon: '🐲', reqLv: 70, mp: 60, cd: 7.5, mult: 4.8, targets: 6, pattern: 'dragon', desc: 'Triệu hồi Thanh Long gió lốc cuốn 6 mục tiêu' },
+                    { name: 'Bí Kíp 9x: Cửu Thiên Huyền Phong', icon: '🌌', reqLv: 90, mp: 85, cd: 8.8, mult: 6.0, targets: 8, pattern: 'meteor', desc: 'Siêu bão thiên hà càn quét diện rộng' },
+                    { name: 'Trấn Phái 11x: Vạn Vật Hồi Xuân Trận', icon: '🌸', reqLv: 110, mp: 120, cd: 10.0, mult: 7.6, targets: 10, pattern: 'ult_screen', desc: 'Hồi đầy HP & bùng nổ bão hoa toàn màn hình' },
+                    { name: 'Thần Kỹ 13x: Thái Cực Phong Thần Vũ', icon: '☯️', reqLv: 130, mp: 160, cd: 12.0, mult: 9.8, targets: 14, pattern: 'god_130', desc: 'Tối thượng thần kỹ Lv.130 điều khiển thiên địa' }
+                ]
+            }
+        };
+
+        // ============================================================================
+        // 3. HỆ THỐNG 15 BẢN ĐỒ & QUÁI VẬT TỪ LV.1 ĐẾN LV.130
+        // ============================================================================
+        const NSO_MAPS = [
+            {
+                id: 0, name: 'Trường Hirosaki', zone: 'An Toàn • Lv.1', levelReq: 1, width: 1550,
+                skyTop: '#2b5876', skyBot: '#8ec5fc', groundFill: '#4a3219', grassFill: '#2e7d32',
+                theme: 'hirosaki', isSafe: true,
+                platforms: [{ x: 240, y: 115, w: 180 }, { x: 640, y: 155, w: 220 }, { x: 1060, y: 115, w: 180 }],
+                npcs: [
+                    { id: 'hieutruong', name: 'Thầy Hiệu Trưởng', x: 380, color: '#dc2626' },
+                    { id: 'kenshinto', name: 'Thợ Rèn Kenshinto', x: 740, color: '#d97706' },
+                    { id: 'ameji', name: 'Tạp Hóa Ameji', x: 1040, color: '#16a34a' },
+                    { id: 'xaphu', name: 'Xa Phu (15 Map)', x: 1320, color: '#2563eb' }
+                ],
+                mobs: []
+            },
+            {
+                id: 1, name: 'Làng Tone', zone: 'Lv.1 - 10', levelReq: 1, width: 2100,
+                skyTop: '#6b3fa0', skyBot: '#fbc2eb', groundFill: '#4e342e', grassFill: '#388e3c',
+                theme: 'sakura', isSafe: false,
+                platforms: [{ x: 280, y: 115, w: 210 }, { x: 720, y: 195, w: 230 }, { x: 1220, y: 125, w: 220 }, { x: 1650, y: 185, w: 210 }],
+                npcs: [],
+                mobs: [{ type: 'ocsen', count: 4 }, { type: 'bunhin', count: 4 }, { type: 'nhimxu', count: 2 }]
+            },
+            {
+                id: 2, name: 'Rừng Trúc', zone: 'Lv.10 - 20', levelReq: 10, width: 2200,
+                skyTop: '#134e5e', skyBot: '#71b280', groundFill: '#3e2723', grassFill: '#1b5e20',
+                theme: 'bamboo', isSafe: false,
+                platforms: [{ x: 300, y: 120, w: 220 }, { x: 780, y: 200, w: 240 }, { x: 1320, y: 130, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'cocxanh', count: 4 }, { type: 'ranluc', count: 4 }, { type: 'hacho', count: 1 }]
+            },
+            {
+                id: 3, name: 'Khu Rừng Rậm', zone: 'Lv.20 - 30', levelReq: 20, width: 2200,
+                skyTop: '#0f3d2e', skyBot: '#4e9a51', groundFill: '#3b2416', grassFill: '#14532d',
+                theme: 'bamboo', isSafe: false,
+                platforms: [{ x: 320, y: 125, w: 220 }, { x: 820, y: 205, w: 240 }, { x: 1380, y: 135, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'soixam', count: 4 }, { type: 'khidot', count: 4 }, { type: 'gaunau', count: 1 }]
+            },
+            {
+                id: 4, name: 'Hang Ha', zone: 'Lv.30 - 40', levelReq: 30, width: 2200,
+                skyTop: '#1e1b4b', skyBot: '#4338ca', groundFill: '#1e293b', grassFill: '#475569',
+                theme: 'cave', isSafe: false,
+                platforms: [{ x: 300, y: 130, w: 220 }, { x: 800, y: 205, w: 240 }, { x: 1350, y: 130, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'doihutmau', count: 4 }, { type: 'nhendoc', count: 4 }, { type: 'vuanhen', count: 1 }]
+            },
+            {
+                id: 5, name: 'Đồi Hoa Mai', zone: 'Lv.40 - 50', levelReq: 40, width: 2200,
+                skyTop: '#9d174d', skyBot: '#fde047', groundFill: '#5c3a21', grassFill: '#65a30d',
+                theme: 'sakura', isSafe: false,
+                platforms: [{ x: 320, y: 120, w: 220 }, { x: 850, y: 200, w: 240 }, { x: 1400, y: 130, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'holy', count: 4 }, { type: 'kiemkhach', count: 4 }, { type: 'yeuho9duoi', count: 1 }]
+            },
+            {
+                id: 6, name: 'Vách Núi Cheo Leo', zone: 'Lv.50 - 60', levelReq: 50, width: 2200,
+                skyTop: '#334155', skyBot: '#94a3b8', groundFill: '#44403c', grassFill: '#78716c',
+                theme: 'mountain', isSafe: false,
+                platforms: [{ x: 300, y: 135, w: 210 }, { x: 780, y: 215, w: 230 }, { x: 1320, y: 145, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'daibangda', count: 4 }, { type: 'nguoida', count: 4 }, { type: 'thachnhanvuong', count: 1 }]
+            },
+            {
+                id: 7, name: 'Thung Lũng Tử Thần', zone: 'Lv.60 - 70', levelReq: 60, width: 2200,
+                skyTop: '#18181b', skyBot: '#4c1d95', groundFill: '#27272a', grassFill: '#52525b',
+                theme: 'void', isSafe: false,
+                platforms: [{ x: 320, y: 125, w: 220 }, { x: 840, y: 205, w: 240 }, { x: 1380, y: 135, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'boxuong', count: 4 }, { type: 'oanhon', count: 4 }, { type: 'tuthan', count: 1 }]
+            },
+            {
+                id: 8, name: 'Đỉnh Núi Tuyết', zone: 'Lv.70 - 80', levelReq: 70, width: 2200,
+                skyTop: '#0c4a6e', skyBot: '#bae6fd', groundFill: '#334155', grassFill: '#f8fafc',
+                theme: 'snow', isSafe: false,
+                platforms: [{ x: 310, y: 125, w: 220 }, { x: 820, y: 205, w: 240 }, { x: 1360, y: 135, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'soituyet', count: 4 }, { type: 'yeti', count: 4 }, { type: 'banglong', count: 1 }]
+            },
+            {
+                id: 9, name: 'Hang Động Dung Nham', zone: 'Lv.80 - 90', levelReq: 80, width: 2200,
+                skyTop: '#450a0a', skyBot: '#ea580c', groundFill: '#1c1917', grassFill: '#dc2626',
+                theme: 'lava', isSafe: false,
+                platforms: [{ x: 320, y: 130, w: 220 }, { x: 840, y: 205, w: 240 }, { x: 1380, y: 130, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'kynhonglua', count: 4 }, { type: 'quylua', count: 4 }, { type: 'hoakylan', count: 1 }]
+            },
+            {
+                id: 10, name: 'Đền Cổ Thất Truyền', zone: 'Lv.90 - 100', levelReq: 90, width: 2200,
+                skyTop: '#422006', skyBot: '#ca8a04', groundFill: '#292524', grassFill: '#a16207',
+                theme: 'temple', isSafe: false,
+                platforms: [{ x: 310, y: 125, w: 220 }, { x: 830, y: 205, w: 240 }, { x: 1370, y: 135, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'chienbinhco', count: 4 }, { type: 'tuongthan', count: 4 }, { type: 'mavuongco', count: 1 }]
+            },
+            {
+                id: 11, name: 'Vùng Đất Quỷ Dữ', zone: 'Lv.100 - 110', levelReq: 100, width: 2200,
+                skyTop: '#2e1065', skyBot: '#991b1b', groundFill: '#18181b', grassFill: '#7f1d1d',
+                theme: 'lava', isSafe: false,
+                platforms: [{ x: 320, y: 130, w: 220 }, { x: 840, y: 205, w: 240 }, { x: 1380, y: 130, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'acquycanhdoi', count: 4 }, { type: 'kysibongdem', count: 4 }, { type: 'chuaquy', count: 1 }]
+            },
+            {
+                id: 12, name: 'Thiên Đỉnh Mây Mù', zone: 'Lv.110 - 120', levelReq: 110, width: 2200,
+                skyTop: '#1d4ed8', skyBot: '#fef08a', groundFill: '#334155', grassFill: '#fde047',
+                theme: 'thunder', isSafe: false,
+                platforms: [{ x: 310, y: 130, w: 220 }, { x: 830, y: 210, w: 240 }, { x: 1370, y: 135, w: 230 }],
+                npcs: [],
+                mobs: [{ type: 'thienloithu', count: 4 }, { type: 'hophap', count: 4 }, { type: 'loithan', count: 1 }]
+            },
+            {
+                id: 13, name: 'Vực Thẳm Hư Vô (Map Cuối)', zone: 'Lv.120 - 130 • Siêu Boss', levelReq: 120, width: 2400,
+                skyTop: '#020617', skyBot: '#581c87', groundFill: '#09090b', grassFill: '#9333ea',
+                theme: 'void', isSafe: false,
+                platforms: [{ x: 340, y: 135, w: 240 }, { x: 920, y: 215, w: 280 }, { x: 1520, y: 135, w: 240 }],
+                npcs: [],
+                mobs: [{ type: 'mathuhukhong', count: 4 }, { type: 'acthanbongtoi', count: 4 }, { type: 'hacamlongvuong', count: 1 }]
+            }
+        ];
+
+        // Tạo thông số quái tự động theo cấp độ Lv.2 -> Lv.130
+        function makeMobDef(name, lv, color, shell, isBoss = false, w = 44, h = 42) {
+            const scale = Math.pow(lv, 1.55);
+            const hp = Math.round((isBoss ? 520 : 65) + scale * (isBoss ? 145 : 22));
+            const atk = Math.round((isBoss ? 18 : 6) + lv * (isBoss ? 4.8 : 2.6));
+            const exp = Math.round((isBoss ? 180 : 28) + Math.pow(lv, 1.48) * (isBoss ? 45 : 9));
+            const yen = Math.round((isBoss ? 120 : 18) + lv * (isBoss ? 28 : 6));
+            const xu = Math.round((isBoss ? 50 : 5) + lv * (isBoss ? 14 : 2.5));
+            return {
+                name, lv, hp, atk, exp, yen, xu,
+                w: isBoss ? Math.max(w, 76) : w,
+                h: isBoss ? Math.max(h, 84) : h,
+                speed: isBoss ? 92 : 65 + (lv % 30),
+                color, shell, isBoss
+            };
+        }
+
+        const NSO_MOBS = {
+            // Map 1: Làng Tone (Lv.1-10)
+            ocsen: makeMobDef('Ốc Sên', 2, '#84cc16', '#a16207', false, 38, 30),
+            bunhin: makeMobDef('Bù Nhìn Rơm', 5, '#eab308', '#92400e', false, 38, 52),
+            nhimxu: makeMobDef('Nhím Xù', 8, '#78716c', '#facc15', false, 42, 34),
+            // Map 2: Rừng Trúc (Lv.10-20)
+            cocxanh: makeMobDef('Cóc Xanh', 12, '#16a34a', '#bbf7d0', false, 42, 36),
+            ranluc: makeMobDef('Rắn Lục', 16, '#10b981', '#064e3b', false, 48, 32),
+            hacho: makeMobDef('Hắc Hổ (Thủ Lĩnh)', 20, '#1e293b', '#f97316', true, 76, 68),
+            // Map 3: Khu Rừng Rậm (Lv.20-30)
+            soixam: makeMobDef('Sói Xám', 22, '#64748b', '#e2e8f0', false, 50, 40),
+            khidot: makeMobDef('Khỉ Đột', 26, '#713f12', '#d97706', false, 48, 52),
+            gaunau: makeMobDef('Gấu Nâu (Thủ Lĩnh)', 30, '#78350f', '#fde047', true, 82, 86),
+            // Map 4: Hang Ha (Lv.30-40)
+            doihutmau: makeMobDef('Dơi Hút Máu', 32, '#4c1d95', '#f43f5e', false, 44, 34),
+            nhendoc: makeMobDef('Nhện Độc', 36, '#1e1b4b', '#a855f7', false, 48, 36),
+            vuanhen: makeMobDef('Vua Nhện (Thủ Lĩnh)', 40, '#311042', '#ec4899', true, 84, 72),
+            // Map 5: Đồi Hoa Mai (Lv.40-50)
+            holy: makeMobDef('Hồ Ly', 42, '#f97316', '#fef08a', false, 46, 40),
+            kiemkhach: makeMobDef('Kiếm Khách Lang Thang', 46, '#334155', '#ef4444', false, 42, 54),
+            yeuho9duoi: makeMobDef('Yêu Hồ 9 Đuôi (Thủ Lĩnh)', 50, '#be185d', '#fde047', true, 80, 84),
+            // Map 6: Vách Núi Cheo Leo (Lv.50-60)
+            daibangda: makeMobDef('Đại Bàng Đá', 52, '#57534e', '#cbd5e1', false, 50, 40),
+            nguoida: makeMobDef('Người Đá', 56, '#44403c', '#f59e0b', false, 52, 56),
+            thachnhanvuong: makeMobDef('Thạch Nhân Vương (Thủ Lĩnh)', 60, '#292524', '#fbbf24', true, 88, 92),
+            // Map 7: Thung Lũng Tử Thần (Lv.60-70)
+            boxuong: makeMobDef('Bộ Xương Khô', 62, '#e2e8f0', '#64748b', false, 40, 54),
+            oanhon: makeMobDef('Oan Hồn', 66, '#6d28d9', '#c4b5fd', false, 44, 52),
+            tuthan: makeMobDef('Tử Thần (Thủ Lĩnh)', 70, '#09090b', '#a855f7', true, 84, 94),
+            // Map 8: Đỉnh Núi Tuyết (Lv.70-80)
+            soituyet: makeMobDef('Sói Tuyết', 72, '#e0f2fe', '#0284c7', false, 52, 42),
+            yeti: makeMobDef('Người Tuyết Yeti', 76, '#f8fafc', '#38bdf8', false, 56, 60),
+            banglong: makeMobDef('Băng Long (Thủ Lĩnh)', 80, '#0369a1', '#7dd3fc', true, 92, 96),
+            // Map 9: Hang Động Dung Nham (Lv.80-90)
+            kynhonglua: makeMobDef('Kỳ Nhông Lửa', 82, '#dc2626', '#facc15', false, 50, 38),
+            quylua: makeMobDef('Quỷ Lửa', 86, '#991b1b', '#fb923c', false, 50, 56),
+            hoakylan: makeMobDef('Hỏa Kỳ Lân (Thủ Lĩnh)', 90, '#b91c1c', '#fde047', true, 92, 96),
+            // Map 10: Đền Cổ Thất Truyền (Lv.90-100)
+            chienbinhco: makeMobDef('Chiến Binh Cổ Đại', 92, '#b45309', '#fef08a', false, 46, 56),
+            tuongthan: makeMobDef('Tượng Thần Giữ Cửa', 96, '#78350f', '#f59e0b', false, 54, 62),
+            mavuongco: makeMobDef('Ma Vương Cổ Đại (Thủ Lĩnh)', 100, '#451a03', '#facc15', true, 94, 98),
+            // Map 11: Vùng Đất Quỷ Dữ (Lv.100-110)
+            acquycanhdoi: makeMobDef('Ác Quỷ Cánh Dơi', 102, '#581c87', '#f43f5e', false, 52, 54),
+            kysibongdem: makeMobDef('Kỵ Sĩ Bóng Đêm', 106, '#1e1b4b', '#ef4444', false, 52, 60),
+            chuaquy: makeMobDef('Chúa Quỷ (Thủ Lĩnh)', 110, '#4c0519', '#fb7185', true, 96, 102),
+            // Map 12: Thiên Đỉnh Mây Mù (Lv.110-120)
+            thienloithu: makeMobDef('Thiên Lôi Thú', 112, '#1d4ed8', '#fef08a', false, 54, 48),
+            hophap: makeMobDef('Hộ Pháp Thiên Đình', 116, '#ca8a04', '#38bdf8', false, 54, 62),
+            loithan: makeMobDef('Lôi Thần (Thủ Lĩnh)', 120, '#1e3a8a', '#fde047', true, 98, 104),
+            // Map 13: Vực Thẳm Hư Vô (Lv.120-130)
+            mathuhukhong: makeMobDef('Ma Thú Hư Không', 122, '#3b0764', '#e879f9', false, 56, 54),
+            acthanbongtoi: makeMobDef('Ác Thần Bóng Tối', 126, '#09090b', '#c084fc', false, 58, 64),
+            hacamlongvuong: makeMobDef('Hắc Ám Long Vương (Siêu Boss)', 130, '#020617', '#f43f5e', true, 112, 118)
+        };
+
+        // Trang bị Vũ Khí & Giáp theo mốc Lv.1 -> Lv.130
+        const GEAR_TIERS = [
+            { lv: 1, name: 'Tân Thủ Sơ Cấp', atk: 12, def: 5, hp: 40, costYen: 100 },
+            { lv: 10, name: 'Thanh Đồng Nhẫn Giả', atk: 35, def: 15, hp: 140, costYen: 450 },
+            { lv: 20, name: 'Bạch Ngân Trảm Phong', atk: 75, def: 32, hp: 320, costYen: 1200 },
+            { lv: 30, name: 'Huyền Thiết Phá Giáp', atk: 135, def: 58, hp: 600, costYen: 2800 },
+            { lv: 40, name: 'Xích Hỏa Minh Quang', atk: 220, def: 95, hp: 1050, costYen: 5500 },
+            { lv: 50, name: 'Hàn Băng Tuyệt Ảnh', atk: 340, def: 145, hp: 1700, costYen: 10500 },
+            { lv: 60, name: 'Tử Kim Hoàng Long', atk: 500, def: 210, hp: 2600, costYen: 19000 },
+            { lv: 70, name: 'Băng Phách Thần Binh', atk: 720, def: 300, hp: 3900, costYen: 34000 },
+            { lv: 80, name: 'Viêm Đế Phần Thiên', atk: 1020, def: 420, hp: 5600, costYen: 58000 },
+            { lv: 90, name: 'Thái Cổ Thánh Khí', atk: 1420, def: 580, hp: 7900, costYen: 95000 },
+            { lv: 100, name: 'Ma Thần Diệt Thế', atk: 1950, def: 790, hp: 11000, costYen: 150000 },
+            { lv: 110, name: 'Thiên Lôi Chí Tôn', atk: 2650, def: 1060, hp: 15200, costYen: 240000 },
+            { lv: 120, name: 'Hư Không Vĩnh Hằng', atk: 3550, def: 1420, hp: 21000, costYen: 380000 },
+            { lv: 130, name: 'Thần Thoại Tinh Tú (Set Cuối)', atk: 4800, def: 1950, hp: 30000, costYen: 600000 }
+        ];
+
+        // Nhiệm vụ cốt truyện mở rộng đến Lv.130
+        const NSO_QUESTS = [
+            { id: 0, title: 'Nhập Học Trường Ninja', desc: 'Gặp Thầy Hiệu Trưởng chọn 1 trong 6 vũ khí môn phái', type: 'enroll', req: 1, rewardYen: 300, rewardExp: 120 },
+            { id: 1, title: 'Khởi Đầu Ở Làng Tone', desc: 'Ra Làng Tone tiêu diệt 5 Ốc Sên', type: 'kill_ocsen', req: 5, rewardYen: 500, rewardExp: 350 },
+            { id: 2, title: 'Chinh Phục Rừng Trúc (Lv.10+)', desc: 'Hạ gục Thủ Lĩnh Hắc Hổ tại Rừng Trúc', type: 'kill_hacho', req: 1, rewardYen: 1800, rewardExp: 2400 },
+            { id: 3, title: 'Luyện Hóa Vũ Khí +4', desc: 'Gặp Thợ Rèn Kenshinto đập vũ khí đạt +4', type: 'upgrade', req: 4, rewardYen: 3500, rewardExp: 5000 },
+            { id: 4, title: 'Thợ Săn Đỉnh Núi Tuyết (Lv.70+)', desc: 'Hạ gục Thủ Lĩnh Băng Long tại Đỉnh Núi Tuyết', type: 'kill_banglong', req: 1, rewardYen: 25000, rewardExp: 45000 },
+            { id: 5, title: 'Chinh Phục Vực Thẳm Hư Vô (Lv.130)', desc: 'Hạ gục Siêu Boss Hắc Ám Long Vương (Lv.130)', type: 'kill_hacamlongvuong', req: 1, rewardYen: 200000, rewardExp: 500000 }
+        ];
+
+        // ============================================================================
+        // 4. TRẠNG THÁI NHÂN VẬT & THẾ GIỚI
+        // ============================================================================
+        let gameRunning = false;
+        let lastFrameTime = 0;
+        let autoTrain = false;
+
+        let player = {
+            name: 'TieuPhong',
+            classId: 'tanthu',
+            level: 1,
+            exp: 0,
+            maxExp: 100,
+            statPoints: 5,
+            skillPoints: 1,
+            stats: { str: 5, agi: 5, vit: 5, cha: 5 }, // Sức mạnh, Thân pháp, Thể lực, Chakra
+            skillLevels: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // Cấp từng chiêu 1->10
+            equippedSlots: [0, 1, 2, 3], // 4 ô phím tắt chiêu thức
+            gearTierIdx: 0, // Mốc trang bị hiện tại (0 -> 13 tương ứng Lv.1 -> Lv.130)
+            weaponPlus: 0, // Cường hóa +0 -> +16
+            hp: 200,
+            maxHp: 200,
+            mp: 120,
+            maxMp: 120,
+            yen: 500,
+            xu: 150,
+            luong: 20,
+            stones: { 1: 5, 2: 2, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0 },
+            potions: { hp: 10, mp: 10 },
+            mapId: 0,
+            x: 240,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            w: 36,
+            h: 52,
+            facing: 1,
+            onGround: false,
+            jumps: 0,
+            atkCd: 0,
+            atkAnim: 0,
+            skillCd: [0, 0, 0, 0],
+            invuln: 0,
+            buffShieldTimer: 0,
+            buffSpeedTimer: 0,
+            questId: 0,
+            questCount: 0
+        };
+
+        let camera = { x: 0 };
+        let mobs = [];
+        let selectedTarget = null;
+        let projectiles = [];
+        let groundItems = [];
+        let particles = [];
+        let floatingDamages = [];
+        let slashVfx = [];
+        let envParticles = [];
+
+        const inputKeys = { left: false, right: false };
+
+        // ============================================================================
+        // 5. TÍNH TOÁN CHỈ SỐ NHÂN VẬT (TIỀM NĂNG + TRANG BỊ + CƯỜNG HÓA)
+        // ============================================================================
+        function getExpForLevel(lv) {
+            return Math.round(100 + Math.pow(lv, 2.15) * 35);
+        }
+
+        function recalcDerivedStats(restoreFull = false) {
+            const gear = GEAR_TIERS[player.gearTierIdx] || GEAR_TIERS[0];
+            const plusHp = player.weaponPlus * 45 + Math.floor(Math.pow(player.weaponPlus, 2) * 18);
+            player.maxHp = 160 + player.level * 28 + player.stats.vit * 24 + gear.hp + plusHp;
+            player.maxMp = 90 + player.level * 16 + player.stats.cha * 20;
+            if (restoreFull) {
+                player.hp = player.maxHp;
+                player.mp = player.maxMp;
+            } else {
+                player.hp = Math.min(player.hp, player.maxHp);
+                player.mp = Math.min(player.mp, player.maxMp);
+            }
+        }
+
+        function getPlayerCombatStats() {
+            const cls = SCHOOLS[player.classId] || SCHOOLS.tanthu;
+            const gear = GEAR_TIERS[player.gearTierIdx] || GEAR_TIERS[0];
+            const plusAtk = player.weaponPlus * 18 + Math.floor(Math.pow(player.weaponPlus, 2.1) * 12);
+            const mainStat = cls.statType === 'chakra' ? player.stats.cha : player.stats.str;
+            const atk = Math.round(15 + player.level * 8 + mainStat * 6.5 + gear.atk + plusAtk);
+            const def = Math.round(5 + player.level * 3 + player.stats.vit * 2 + gear.def + player.weaponPlus * 10);
+            const critRate = Math.min(65, 10 + Math.floor(player.stats.agi * 0.45) + (player.buffSpeedTimer > 0 ? 25 : 0));
+            const dodgeRate = Math.min(45, 5 + Math.floor(player.stats.agi * 0.35));
+            return { atk, def, critRate, dodgeRate };
+        }
+
+        // ============================================================================
+        // 6. VẼ AVATAR CHIBI & HÀO QUANG CƯỜNG HÓA (+8, +12, +16)
+        // ============================================================================
+        function drawChibiHead(targetCtx, w, h, classId, weaponPlus = 0) {
+            const cls = SCHOOLS[classId] || SCHOOLS.tanthu;
+            targetCtx.clearRect(0, 0, w, h);
+            const cx = w / 2, cy = h * 0.56;
+
+            if (weaponPlus >= 8) {
+                targetCtx.fillStyle = weaponPlus >= 16 ? 'rgba(236, 72, 153, 0.42)' : weaponPlus >= 12 ? 'rgba(239, 68, 68, 0.38)' : 'rgba(250, 204, 21, 0.35)';
+                targetCtx.beginPath();
+                targetCtx.arc(cx, cy, w * 0.45, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+
+            targetCtx.fillStyle = '#1e293b';
+            targetCtx.fillRect(cx - 10, cy + 10, 20, 14);
+            targetCtx.fillStyle = cls.color;
+            targetCtx.fillRect(cx - 12, cy + 8, 24, 5);
+
+            targetCtx.fillStyle = '#fde68a';
+            targetCtx.beginPath();
+            targetCtx.arc(cx, cy - 2, 16, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.strokeStyle = '#78350f';
+            targetCtx.lineWidth = 1.5;
+            targetCtx.stroke();
+
+            targetCtx.fillStyle = '#0f172a';
+            targetCtx.beginPath();
+            targetCtx.moveTo(cx - 16, cy - 4);
+            targetCtx.lineTo(cx - 14, cy - 18);
+            targetCtx.lineTo(cx - 4, cy - 13);
+            targetCtx.lineTo(cx, cy - 21);
+            targetCtx.lineTo(cx + 6, cy - 13);
+            targetCtx.lineTo(cx + 15, cy - 17);
+            targetCtx.lineTo(cx + 16, cy - 4);
+            targetCtx.fill();
+
+            targetCtx.fillStyle = cls.headband;
+            targetCtx.fillRect(cx - 15, cy - 10, 30, 5);
+            targetCtx.fillStyle = '#cbd5e1';
+            targetCtx.fillRect(cx - 6, cy - 10, 12, 5);
+
+            targetCtx.fillStyle = '#0f172a';
+            targetCtx.fillRect(cx - 9, cy - 2, 5, 6);
+            targetCtx.fillRect(cx + 4, cy - 2, 5, 6);
+            targetCtx.fillStyle = '#ffffff';
+            targetCtx.fillRect(cx - 8, cy - 1, 2, 2);
+            targetCtx.fillRect(cx + 5, cy - 1, 2, 2);
+        }
+
+        // ============================================================================
+        // 7. KHỞI TẠO & LƯU DỮ LIỆU
+        // ============================================================================
+        function initLoginScreen() {
+            drawChibiHead(document.getElementById('previewAvatar').getContext('2d'), 64, 64, 'kiem', 16);
+            const saved = localStorage.getItem('nso_lv130_save');
+            const loadBtn = document.getElementById('btnLoadChar');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    loadBtn.classList.remove('hidden');
+                    loadBtn.innerHTML = `📂 Chơi Tiếp (${data.name} - Lv.${data.level} ${SCHOOLS[data.classId]?.name || ''})`;
+                } catch (e) { loadBtn.classList.add('hidden'); }
+            }
+        }
+
+        document.getElementById('btnNewChar').onclick = () => {
+            const name = document.getElementById('charNameInput').value.trim() || 'TieuPhong';
+            player = {
+                name, classId: 'tanthu', level: 1, exp: 0, maxExp: getExpForLevel(1),
+                statPoints: 5, skillPoints: 1,
+                stats: { str: 5, agi: 5, vit: 5, cha: 5 },
+                skillLevels: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                equippedSlots: [0, 1, 2, 3],
+                gearTierIdx: 0, weaponPlus: 0,
+                hp: 200, maxHp: 200, mp: 120, maxMp: 120,
+                yen: 500, xu: 150, luong: 20,
+                stones: { 1: 5, 2: 2, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0 },
+                potions: { hp: 10, mp: 10 },
+                mapId: 0, x: 240, y: 0, vx: 0, vy: 0, w: 36, h: 52, facing: 1,
+                onGround: false, jumps: 0, atkCd: 0, atkAnim: 0, skillCd: [0, 0, 0, 0],
+                invuln: 0, buffShieldTimer: 0, buffSpeedTimer: 0, questId: 0, questCount: 0
+            };
+            recalcDerivedStats(true);
+            enterWorld();
+        };
+
+        document.getElementById('btnLoadChar').onclick = () => {
+            const saved = localStorage.getItem('nso_lv130_save');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    Object.assign(player, data);
+                    player.vx = 0; player.vy = 0; player.skillCd = [0, 0, 0, 0];
+                    recalcDerivedStats(false);
+                    enterWorld();
+                    showNsoToast(`Chào mừng ${player.name} (Lv.${player.level}) quay lại!`);
+                } catch (e) { showNsoToast('Lỗi dữ liệu lưu!'); }
+            }
+        };
+
+        function saveGameProgress() {
+            const { vx, vy, atkCd, atkAnim, skillCd, invuln, ...saveData } = player;
+            localStorage.setItem('nso_lv130_save', JSON.stringify(saveData));
+        }
+
+        function enterWorld() {
+            audio.init();
+            audio.startBGM();
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('hudLayer').classList.remove('hidden');
+            resizeCanvas();
+
+            envParticles = [];
+            for (let i = 0; i < 40; i++) {
+                envParticles.push({
+                    x: Math.random() * 2400, y: Math.random() * 600,
+                    vx: -20 - Math.random() * 35, vy: 25 + Math.random() * 30, size: 3 + Math.random() * 3
+                });
+            }
+
+            changeMap(player.mapId, true);
+            refreshHUD();
+            gameRunning = true;
+            lastFrameTime = performance.now();
+            requestAnimationFrame(mainLoop);
+        }
+
+        // ============================================================================
+        // 8. CHUYỂN BẢN ĐỒ & SINH QUÁI VẬT (15 MAP)
+        // ============================================================================
+        function changeMap(mapId, keepX = false) {
+            const map = NSO_MAPS[mapId];
+            if (!map) return;
+
+            if (player.level < map.levelReq) {
+                showNsoToast(`⚠️ Cần đạt Lv.${map.levelReq} để vào ${map.name}!`);
+                return;
+            }
+
+            player.mapId = mapId;
+            if (!keepX) { player.x = 130; player.y = 0; }
+            player.vx = 0; player.vy = 0;
+            selectedTarget = null;
+            mobs = []; projectiles = []; groundItems = []; slashVfx = [];
+
+            const groundY = getGroundY();
+            map.mobs.forEach(group => {
+                const tpl = NSO_MOBS[group.type];
+                for (let i = 0; i < group.count; i++) {
+                    const sx = 360 + ((map.width - 520) / Math.max(1, group.count)) * i + Math.random() * 80;
+                    // Đặt một số quái lên trên bệ nhảy để nhân vật có thể nhảy lên đánh
+                    let spawnY = groundY;
+                    if (!tpl.isBoss && i % 3 === 1 && map.platforms.length > 0) {
+                        const plat = map.platforms[i % map.platforms.length];
+                        spawnY = groundY - plat.y;
+                    }
+                    mobs.push({
+                        uid: Math.random(), type: group.type, name: tpl.name, lv: tpl.lv,
+                        hp: tpl.hp, maxHp: tpl.hp, atk: tpl.atk, exp: tpl.exp, yen: tpl.yen, xu: tpl.xu,
+                        x: Math.min(map.width - 140, sx), y: spawnY, homeY: spawnY,
+                        vx: 0, w: tpl.w, h: tpl.h, speed: tpl.speed,
+                        color: tpl.color, shell: tpl.shell, isBoss: tpl.isBoss,
+                        facing: -1, aiTimer: Math.random() * 2, hurtTimer: 0, stunTimer: 0,
+                        dead: false, respawn: 0, homeX: Math.min(map.width - 140, sx)
+                    });
+                }
+            });
+
+            document.getElementById('hudMapTitle').textContent = map.name;
+            document.getElementById('hudZoneLabel').textContent = map.zone;
+            saveGameProgress();
+        }
+
+        // ============================================================================
+        // 9. CHIẾN ĐẤU & 11 KỸ NĂNG TỪ LV.1 ĐẾN LV.130
+        // ============================================================================
+        function getNearbyNPC() {
+            const map = NSO_MAPS[player.mapId];
+            if (!map.npcs) return null;
+            for (const npc of map.npcs) {
+                if (Math.abs((player.x + player.w / 2) - npc.x) < 70) return npc;
+            }
+            return null;
+        }
+
+        function handlePrimaryAction() {
+            const nearNpc = getNearbyNPC();
+            if (nearNpc) { openNpcDialog(nearNpc.id); return; }
+            performBasicAttack();
+        }
+
+        function performBasicAttack() {
+            if (player.atkCd > 0) return;
+            const cls = SCHOOLS[player.classId];
+            const speedMult = player.buffSpeedTimer > 0 ? 0.65 : 1.0;
+            player.atkCd = (cls.id === 'kunai' ? 0.24 : 0.32) * speedMult;
+            player.atkAnim = 0.2;
+
+            if (selectedTarget && !selectedTarget.dead && Math.abs(selectedTarget.x - player.x) < cls.range + 80) {
+                player.facing = selectedTarget.x >= player.x ? 1 : -1;
+            }
+
+            const { atk, critRate } = getPlayerCombatStats();
+
+            if (cls.type === 'melee') {
+                audio.sfx('slash');
+                slashVfx.push({
+                    x: player.facing === 1 ? player.x + player.w : player.x - cls.range,
+                    y: player.y - player.h, w: cls.range, h: player.h,
+                    facing: player.facing, color: cls.color, life: 0.16, maxLife: 0.16
+                });
+
+                const box = {
+                    x: player.facing === 1 ? player.x + player.w * 0.3 : player.x - cls.range + player.w * 0.7,
+                    y: player.y - player.h - 20, w: cls.range, h: player.h + 40
+                };
+
+                mobs.forEach(m => {
+                    if (!m.dead && checkOverlap(box, getMobBox(m))) {
+                        selectedTarget = m;
+                        const crit = Math.random() * 100 < critRate;
+                        const dmg = Math.round(atk * (crit ? 1.65 : 1.0) * (0.94 + Math.random() * 0.12));
+                        hitMob(m, dmg, crit);
+                    }
+                });
+            } else {
+                audio.sfx('throw');
+                projectiles.push({
+                    x: player.x + player.w / 2, y: player.y - player.h * 0.55,
+                    vx: player.facing * 720, vy: 0, size: cls.id === 'quat' ? 16 : 11,
+                    dmg: atk, color: cls.color, shape: cls.id, life: 0.72, pierce: cls.id === 'cung' ? 2 : 1, hitList: []
+                });
+            }
+        }
+
+        function triggerSkillSlot(slotIdx) {
+            const cls = SCHOOLS[player.classId];
+            const skillIdx = player.equippedSlots[slotIdx];
+            const sk = cls.skills[skillIdx];
+            if (!sk) return;
+
+            const skLv = player.skillLevels[skillIdx] || 0;
+            if (player.level < sk.reqLv || skLv <= 0) {
+                if (!autoTrain) showNsoToast(`Chưa học ${sk.name} (Cần Lv.${sk.reqLv})!`);
+                return;
+            }
+            if (player.skillCd[slotIdx] > 0) {
+                if (!autoTrain) showNsoToast(`${sk.name} đang hồi (${player.skillCd[slotIdx].toFixed(1)}s)`);
+                return;
+            }
+            if (player.mp < sk.mp) {
+                if (!autoTrain) showNsoToast('Không đủ MP!');
+                return;
+            }
+
+            player.mp -= sk.mp;
+            player.skillCd[slotIdx] = sk.cd;
+            player.atkAnim = 0.35;
+            audio.sfx('skill');
+
+            if (selectedTarget && !selectedTarget.dead) {
+                player.facing = selectedTarget.x >= player.x ? 1 : -1;
+            }
+
+            const { atk, critRate } = getPlayerCombatStats();
+            // Sát thương chiêu thức tăng thêm 15% mỗi cấp kỹ năng (tối đa Lv.10)
+            const lvBonus = 1 + (skLv - 1) * 0.15;
+            const totalDmg = Math.round(atk * sk.mult * lvBonus);
+
+            addFloatingDamage(player.x + player.w / 2, player.y - player.h - 26, sk.name, cls.color, 14);
+
+            // Xử lý các chiêu Hỗ Trợ Lv.30 & Trấn Phái hồi phục
+            if (sk.pattern === 'buff_shield') {
+                player.buffShieldTimer = 10;
+                const heal = Math.round(player.maxHp * 0.18);
+                player.hp = Math.min(player.maxHp, player.hp + heal);
+                addFloatingDamage(player.x + player.w / 2, player.y - player.h - 10, `Hộ Thể +${heal} HP`, '#4ade80', 14);
+            } else if (sk.pattern === 'buff_speed') {
+                player.buffSpeedTimer = 10;
+                const heal = Math.round(player.maxHp * 0.15);
+                player.hp = Math.min(player.maxHp, player.hp + heal);
+                addFloatingDamage(player.x + player.w / 2, player.y - player.h - 10, `Thần Tốc +${heal} HP`, '#38bdf8', 14);
+            } else if (sk.pattern === 'buff_heal') {
+                const healHp = Math.round(player.maxHp * 0.35);
+                const healMp = Math.round(player.maxMp * 0.25);
+                player.hp = Math.min(player.maxHp, player.hp + healHp);
+                player.mp = Math.min(player.maxMp, player.mp + healMp);
+                addFloatingDamage(player.x + player.w / 2, player.y - player.h - 10, `+${healHp} HP / +${healMp} MP`, '#4ade80', 15);
+            }
+
+            // Tìm danh sách quái trong tầm đánh theo số mục tiêu tối đa của chiêu
+            const cx = player.x + player.w / 2;
+            const cy = player.y - player.h / 2;
+            const skillRange = ['ult_screen', 'god_130', 'meteor', 'dragon'].includes(sk.pattern) ? 620 : 380;
+
+            const candidates = mobs
+                .filter(m => !m.dead && Math.hypot((m.x + m.w / 2) - cx, (m.y - m.h / 2) - cy) <= skillRange)
+                .sort((a, b) => Math.hypot((a.x + a.w / 2) - cx, (a.y - a.h / 2) - cy) - Math.hypot((b.x + b.w / 2) - cx, (b.y - b.h / 2) - cy))
+                .slice(0, sk.targets);
+
+            // Hiệu ứng hình ảnh từng loại kỹ năng
+            if (sk.pattern === 'dash') {
+                const map = NSO_MAPS[player.mapId];
+                player.x = Math.max(40, Math.min(map.width - 70, player.x + player.facing * 200));
+                player.invuln = 0.6;
+                spawnParticles(player.x + player.w / 2, player.y - player.h / 2, cls.color, 22);
+            } else if (['ult_screen', 'god_130'].includes(sk.pattern)) {
+                slashVfx.push({
+                    x: cx - 380, y: cy - 380, w: 760, h: 760,
+                    facing: player.facing, color: cls.color, life: 0.65, maxLife: 0.65, ult: true
+                });
+                spawnParticles(cx, cy, cls.color, 55);
+            } else {
+                slashVfx.push({
+                    x: cx - 180, y: cy - 180, w: 360, h: 360,
+                    facing: player.facing, color: cls.color, life: 0.4, maxLife: 0.4, ult: true
+                });
+                spawnParticles(cx, cy, cls.color, 24);
+            }
+
+            candidates.forEach(m => {
+                selectedTarget = m;
+                const crit = Math.random() * 100 < critRate;
+                const finalDmg = Math.round(totalDmg * (crit ? 1.65 : 1.0));
+                hitMob(m, finalDmg, crit);
+                if (sk.pattern === 'stun_nova') m.stunTimer = 2.5;
+                spawnParticles(m.x + m.w / 2, m.y - m.h / 2, cls.color, 10);
+            });
+
+            refreshHUD();
+        }
+
+        function hitMob(m, dmg, isCrit) {
+            m.hp -= dmg;
+            m.hurtTimer = 0.14;
+            m.vx = (m.x > player.x ? 1 : -1) * (m.isBoss ? 25 : 110);
+            audio.sfx('hit');
+
+            spawnParticles(m.x + m.w / 2, m.y - m.h / 2, isCrit ? '#facc15' : '#ef4444', isCrit ? 12 : 6);
+            addFloatingDamage(
+                m.x + m.w / 2, m.y - m.h - 12,
+                isCrit ? `-${formatNumber(dmg)}!` : `-${formatNumber(dmg)}`,
+                isCrit ? '#fde047' : '#ffffff',
+                isCrit ? 18 : 14
+            );
+
+            if (m.hp <= 0) {
+                m.hp = 0; m.dead = true;
+                m.respawn = m.isBoss ? 12 : 4.5;
+                if (selectedTarget === m) selectedTarget = null;
+                onMobKilled(m);
+            }
+        }
+
+        function onMobKilled(m) {
+            gainPlayerExp(m.exp);
+
+            groundItems.push({
+                kind: 'yen', label: `${formatNumber(m.yen)} Yên`, amount: m.yen,
+                x: m.x + m.w / 2 - 14, y: m.y - 18, vx: -50 - Math.random() * 40, vy: -220, life: 25
+            });
+            if (Math.random() < 0.8) {
+                groundItems.push({
+                    kind: 'xu', label: `${formatNumber(m.xu)} Xu`, amount: m.xu,
+                    x: m.x + m.w / 2 + 14, y: m.y - 18, vx: 50 + Math.random() * 40, vy: -240, life: 25
+                });
+            }
+
+            // Rơi Đá Nâng Cấp (Cấp 1 đến Cấp 10 theo cấp độ quái)
+            if (Math.random() < (m.isBoss ? 1.0 : 0.48)) {
+                const maxStone = Math.min(10, Math.max(1, Math.ceil(m.lv / 13)));
+                const stoneLv = m.isBoss ? maxStone : Math.max(1, maxStone - (Math.random() < 0.5 ? 1 : 0));
+                groundItems.push({
+                    kind: 'stone', stoneLv, label: `Đá cấp ${stoneLv}`, amount: 1,
+                    x: m.x + m.w / 2, y: m.y - 25, vx: (Math.random() - 0.5) * 90, vy: -270, life: 30
+                });
+            }
+
+            if (Math.random() < 0.3) {
+                const pType = Math.random() < 0.5 ? 'hp' : 'mp';
+                groundItems.push({
+                    kind: pType, label: pType === 'hp' ? 'Bình HP' : 'Bình MP', amount: 1,
+                    x: m.x + m.w / 2, y: m.y - 22, vx: (Math.random() - 0.5) * 110, vy: -250, life: 25
+                });
+            }
+
+            advanceQuest(`kill_${m.type}`, 1);
+            saveGameProgress();
+        }
+
+        function gainPlayerExp(amt) {
+            if (player.level >= MAX_PLAYER_LEVEL) return;
+            player.exp += amt;
+            addFloatingDamage(player.x + player.w / 2, player.y - player.h - 14, `+${formatNumber(amt)} EXP`, '#bef264', 13);
+
+            let leveled = false;
+            while (player.exp >= player.maxExp && player.level < MAX_PLAYER_LEVEL) {
+                player.exp -= player.maxExp;
+                player.level++;
+                player.maxExp = getExpForLevel(player.level);
+                player.statPoints += 5;
+                player.skillPoints += 1;
+                leveled = true;
+
+                // Tự động mở khóa cấp 1 cho chiêu thức mới nếu vừa đạt mốc cấp độ
+                const cls = SCHOOLS[player.classId];
+                cls.skills.forEach((sk, idx) => {
+                    if (player.level >= sk.reqLv && (player.skillLevels[idx] || 0) === 0) {
+                        player.skillLevels[idx] = 1;
+                        // Tự động gán chiêu mạnh nhất vừa mở khóa vào ô phím tắt số 4 nếu chưa đầy
+                        player.equippedSlots[3] = idx;
+                    }
+                });
+            }
+
+            if (leveled) {
+                recalcDerivedStats(true);
+                audio.sfx('levelup');
+                spawnParticles(player.x + player.w / 2, player.y - player.h / 2, '#fde047', 40);
+                showNsoToast(`🎉 Lên Cấp ${player.level}! Nhận +5 Tiềm Năng & +1 Kỹ Năng!`);
+            }
+            refreshHUD();
+        }
+
+        // ============================================================================
+        // 10. AUTO TRAIN THÔNG MINH (TỰ NHẢY BẬC THANG, XẢ COMBO, NHẶT ĐỒ, CẮN MÁU)
+        // ============================================================================
+        function toggleAutoTrain() {
+            autoTrain = !autoTrain;
+            const dot = document.getElementById('autoDot');
+            if (autoTrain) {
+                dot.classList.remove('bg-stone-400');
+                dot.classList.add('bg-emerald-400', 'animate-ping');
+                showNsoToast('🤖 Đã BẬT Auto Train (Tự nhảy, xả combo & cắn HP/MP)');
+            } else {
+                dot.classList.add('bg-stone-400');
+                dot.classList.remove('bg-emerald-400', 'animate-ping');
+                inputKeys.left = false; inputKeys.right = false;
+                showNsoToast('⏹️ Đã TẮT Auto Train');
+            }
+        }
+
+        function runAutoTrainAI() {
+            if (!autoTrain) return;
+
+            if (player.hp < player.maxHp * 0.55 && player.potions.hp > 0) useQuickPotion('hp');
+            if (player.mp < player.maxMp * 0.45 && player.potions.mp > 0) useQuickPotion('mp');
+
+            const map = NSO_MAPS[player.mapId];
+            if (map.isSafe) { inputKeys.left = false; inputKeys.right = false; return; }
+
+            let nearest = null, bestDist = Infinity;
+            mobs.forEach(m => {
+                if (!m.dead) {
+                    const d = Math.hypot((m.x + m.w / 2) - (player.x + player.w / 2), m.y - player.y);
+                    if (d < bestDist) { bestDist = d; nearest = m; }
+                }
+            });
+
+            if (!nearest) { inputKeys.left = false; inputKeys.right = false; return; }
+
+            selectedTarget = nearest;
+            const cls = SCHOOLS[player.classId];
+            const desiredRange = cls.type === 'melee' ? cls.range * 0.8 : cls.range * 0.75;
+            const diffX = (nearest.x + nearest.w / 2) - (player.x + player.w / 2);
+            const diffY = nearest.y - player.y;
+
+            // Tự nhảy lên bậc cao nếu quái đứng ở trên bệ nhảy
+            if (diffY < -45 && player.onGround && Math.abs(diffX) < 180) {
+                doJump();
+            }
+
+            if (Math.abs(diffX) > desiredRange) {
+                inputKeys.left = diffX < 0;
+                inputKeys.right = diffX > 0;
+            } else {
+                inputKeys.left = false;
+                inputKeys.right = false;
+                player.facing = diffX >= 0 ? 1 : -1;
+
+                // Xả combo từ ô 4 -> ô 1 nếu sẵn sàng và đủ MP
+                for (let s = 3; s >= 0; s--) {
+                    const skIdx = player.equippedSlots[s];
+                    const sk = cls.skills[skIdx];
+                    if (sk && (player.skillLevels[skIdx] || 0) > 0 && player.skillCd[s] <= 0 && player.mp >= sk.mp) {
+                        triggerSkillSlot(s);
+                        return;
+                    }
+                }
+                performBasicAttack();
+            }
+        }
+
+        function cycleTarget() {
+            const alive = mobs.filter(m => !m.dead);
+            if (alive.length === 0) return;
+            const idx = alive.indexOf(selectedTarget);
+            selectedTarget = alive[(idx + 1) % alive.length];
+            player.facing = selectedTarget.x >= player.x ? 1 : -1;
+        }
+
+        function useQuickPotion(type) {
+            if (type === 'hp') {
+                if (player.potions.hp <= 0) return showNsoToast('Hết bình HP! Mua tại Tạp Hóa Ameji.');
+                if (player.hp >= player.maxHp) return;
+                player.potions.hp--;
+                const gain = Math.round(player.maxHp * 0.65);
+                player.hp = Math.min(player.maxHp, player.hp + gain);
+                addFloatingDamage(player.x + player.w / 2, player.y - player.h, `+${formatNumber(gain)} HP`, '#4ade80', 14);
+                audio.sfx('pickup');
+            } else {
+                if (player.potions.mp <= 0) return showNsoToast('Hết bình MP!');
+                if (player.mp >= player.maxMp) return;
+                player.potions.mp--;
+                const gain = Math.round(player.maxMp * 0.75);
+                player.mp = Math.min(player.maxMp, player.mp + gain);
+                addFloatingDamage(player.x + player.w / 2, player.y - player.h, `+${formatNumber(gain)} MP`, '#38bdf8', 14);
+                audio.sfx('pickup');
+            }
+            refreshHUD();
+        }
+
+        // ============================================================================
+        // 11. CỬA SỔ TIỀM NĂNG, KỸ NĂNG (1-130), HÀNH TRANG, 15 MAP & NPC
+        // ============================================================================
+        function openMenuModal(tab = 'stats') {
+            document.getElementById('mainMenuModal').classList.remove('hidden');
+            switchMenuTab(tab);
+        }
+
+        function switchMenuTab(tab) {
+            const box = document.getElementById('menuTabContent');
+            const cls = SCHOOLS[player.classId];
+            const combat = getPlayerCombatStats();
+            const gear = GEAR_TIERS[player.gearTierIdx] || GEAR_TIERS[0];
+
+            if (tab === 'stats') {
+                box.innerHTML = `
+                    <div class="nso-box p-3 rounded-lg flex items-center justify-between">
+                        <div>
+                            <div class="font-bold text-yellow-300 text-sm">${player.name} • Cấp ${player.level} / ${MAX_PLAYER_LEVEL}</div>
+                            <div class="text-xs" style="color:${cls.color}">${cls.school} - Lớp ${cls.name} (${cls.element})</div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded bg-emerald-950 border border-emerald-400 text-emerald-300">
+                                Điểm Tiềm Năng: ${player.statPoints}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${renderStatRow('str', '💪 Sức Mạnh', 'Tăng sát thương Vật Lý (Kiếm, Kunai, Cung, Đao)')}
+                        ${renderStatRow('agi', '💨 Thân Pháp', 'Tăng Chính Xác, Chí Mạng & Né Tránh')}
+                        ${renderStatRow('vit', '❤️ Thể Lực', 'Tăng HP Tối Đa & Phòng Thủ')}
+                        ${renderStatRow('cha', '🔮 Chakra', 'Tăng MP Tối Đa & Sát Thương Phép (Tiêu, Quạt)')}
+                    </div>
+
+                    <div class="nso-box p-3 rounded-lg grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        <div>• Tấn Công: <b class="text-rose-400">${formatNumber(combat.atk)}</b></div>
+                        <div>• Phòng Thủ: <b class="text-amber-300">${formatNumber(combat.def)}</b></div>
+                        <div>• HP Tối Đa: <b class="text-emerald-400">${formatNumber(player.maxHp)}</b></div>
+                        <div>• MP Tối Đa: <b class="text-sky-400">${formatNumber(player.maxMp)}</b></div>
+                        <div>• Chí Mạng: <b class="text-yellow-300">${combat.critRate}%</b></div>
+                        <div>• Né Tránh: <b class="text-cyan-300">${combat.dodgeRate}%</b></div>
+                    </div>
+                `;
+            } else if (tab === 'skill') {
+                box.innerHTML = `
+                    <div class="nso-box p-2.5 rounded-lg flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-xs text-amber-200">
+                            Bảng kỹ năng <b>${cls.name}</b> (Lv.1 → Lv.130). Bấm <b>+ Nâng</b> để tăng cấp chiêu và gán vào 4 ô phím tắt!
+                        </div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded bg-cyan-950 border border-cyan-400 text-cyan-300">
+                            Điểm Kỹ Năng: ${player.skillPoints}
+                        </span>
+                    </div>
+
+                    <div class="space-y-2">
+                        ${cls.skills.map((sk, idx) => {
+                            const curLv = player.skillLevels[idx] || 0;
+                            const unlocked = player.level >= sk.reqLv;
+                            const slotAssigned = player.equippedSlots.indexOf(idx);
+                            return `
+                                <div class="nso-box p-2.5 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${unlocked ? 'border-amber-500/70' : 'opacity-60'}">
+                                    <div class="flex-1">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="text-base">${sk.icon}</span>
+                                            <span class="font-bold text-yellow-200 text-xs sm:text-sm">${sk.name}</span>
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-black/60 text-cyan-300 font-bold">Lv.${sk.reqLv}</span>
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 font-bold">Cấp chiêu: ${curLv}/10</span>
+                                        </div>
+                                        <div class="text-[11px] text-amber-200/80 mt-0.5">
+                                            ${sk.desc} • Sát thương: <b>${Math.round(sk.mult * (1 + Math.max(0, curLv - 1) * 0.15) * 100)}%</b> • Mục tiêu: <b>${sk.targets}</b> • MP: ${sk.mp}
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        ${unlocked && curLv < 10 && player.skillPoints > 0 ? `
+                                            <button onclick="upgradeSkill(${idx})" class="nso-btn px-2 py-1 rounded text-[11px] font-bold cursor-pointer">+ Nâng</button>
+                                        ` : ''}
+                                        ${unlocked && curLv > 0 ? `
+                                            <div class="flex items-center gap-1 text-[10px]">
+                                                ${[0, 1, 2, 3].map(s => `
+                                                    <button onclick="assignSkillToSlot(${idx}, ${s})" class="px-1.5 py-1 rounded border font-bold cursor-pointer ${slotAssigned === s ? 'bg-yellow-500 text-black border-white' : 'bg-stone-900 text-amber-200 border-amber-700'}">
+                                                        Ô ${s + 1}
+                                                    </button>
+                                                `).join('')}
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            } else if (tab === 'bag') {
+                box.innerHTML = `
+                    <div class="nso-box p-3 rounded-lg flex items-center justify-between">
+                        <div>
+                            <div class="font-bold text-yellow-300">${cls.icon} Set ${gear.name} (Lv.${gear.lv}) <span class="text-cyan-300">+${player.weaponPlus}</span></div>
+                            <div class="text-xs text-amber-200/80">Công +${formatNumber(gear.atk)} • Thủ +${formatNumber(gear.def)} • HP +${formatNumber(gear.hp)}</div>
+                        </div>
+                        <button onclick="closeAllModals(); openNpcDialog('kenshinto')" class="nso-btn px-2.5 py-1.5 rounded text-xs font-bold cursor-pointer">🔨 Đập Đồ</button>
+                    </div>
+
+                    <div class="text-xs font-bold text-amber-300">Kho Đá Cường Hóa (Cấp 1 → Cấp 10):</div>
+                    <div class="grid grid-cols-5 gap-1.5 text-center">
+                        ${[1,2,3,4,5,6,7,8,9,10].map(lv => `
+                            <div class="nso-box p-1.5 rounded">
+                                <div class="text-sm">💎</div>
+                                <div class="text-[10px] font-bold text-cyan-300">Đá Lv.${lv}</div>
+                                <div class="text-xs font-bold text-yellow-200">x${player.stones[lv] || 0}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2">
+                        <button onclick="combineAllStones()" class="nso-btn px-3 py-1.5 rounded text-xs font-bold cursor-pointer">⚗️ Ghép Tất Cả Đá (3 → 1)</button>
+                        <button onclick="resetCharacterSave()" class="text-xs text-rose-400 underline cursor-pointer">Xóa nhân vật & Chơi lại</button>
+                    </div>
+                `;
+            } else if (tab === 'quest') {
+                const q = NSO_QUESTS[player.questId];
+                box.innerHTML = q ? `
+                    <div class="nso-box p-3 rounded-lg space-y-1.5">
+                        <div class="font-bold text-yellow-300 text-base">📜 ${q.title}</div>
+                        <p class="text-amber-100">${q.desc}</p>
+                        <div class="text-xs text-cyan-300 font-bold">Tiến độ: ${player.questCount} / ${q.req}</div>
+                        <div class="text-xs text-emerald-300">Phần thưởng: ${formatNumber(q.rewardYen)} Yên + ${formatNumber(q.rewardExp)} EXP</div>
+                    </div>
+                ` : `<div class="nso-box p-4 rounded-lg text-center font-bold text-yellow-300">🎉 Bạn đã chinh phục toàn bộ thử thách Lv.130!</div>`;
+            } else if (tab === 'map') {
+                box.innerHTML = NSO_MAPS.map(m => `
+                    <button onclick="closeAllModals(); changeMap(${m.id})" class="nso-box w-full p-2.5 rounded-lg flex items-center justify-between text-left hover:border-yellow-400 cursor-pointer">
+                        <div>
+                            <div class="font-bold text-yellow-200">${m.id + 1}. ${m.name}</div>
+                            <div class="text-[11px] text-amber-200/75">${m.zone}</div>
+                        </div>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded bg-black/50 ${player.level >= m.levelReq ? 'text-emerald-300' : 'text-rose-400'}">
+                            ${player.mapId === m.id ? 'Đang Ở Đây' : `Lv.${m.levelReq}+`}
+                        </span>
+                    </button>
+                `).join('');
+            }
+        }
+
+        function renderStatRow(key, title, desc) {
+            return `
+                <div class="nso-box p-2.5 rounded-lg flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-bold text-yellow-200 text-xs">${title}: <span class="text-emerald-300">${player.stats[key]}</span></div>
+                        <div class="text-[10px] text-amber-200/70">${desc}</div>
+                    </div>
+                    ${player.statPoints > 0 ? `
+                        <div class="flex gap-1">
+                            <button onclick="addStatPoint('${key}', 1)" class="nso-btn px-2 py-1 rounded text-xs font-bold cursor-pointer">+1</button>
+                            ${player.statPoints >= 5 ? `<button onclick="addStatPoint('${key}', 5)" class="nso-btn px-2 py-1 rounded text-xs font-bold cursor-pointer">+5</button>` : ''}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function addStatPoint(key, amt) {
+            const add = Math.min(player.statPoints, amt);
+            if (add <= 0) return;
+            player.stats[key] += add;
+            player.statPoints -= add;
+            recalcDerivedStats(false);
+            audio.sfx('pickup');
+            refreshHUD();
+            saveGameProgress();
+            switchMenuTab('stats');
+        }
+
+        function upgradeSkill(idx) {
+            if (player.skillPoints <= 0) return;
+            const cur = player.skillLevels[idx] || 0;
+            if (cur >= 10) return;
+            player.skillLevels[idx] = cur + 1;
+            player.skillPoints--;
+            audio.sfx('levelup');
+            refreshHUD();
+            saveGameProgress();
+            switchMenuTab('skill');
+        }
+
+        function assignSkillToSlot(skillIdx, slotIdx) {
+            player.equippedSlots[slotIdx] = skillIdx;
+            audio.sfx('pickup');
+            refreshHUD();
+            saveGameProgress();
+            switchMenuTab('skill');
+        }
+
+        // ============================================================================
+        // 12. NPC DIALOG: THẦY HIỆU TRƯỞNG, THỢ RÈN KENSHINTO (+16), TẠP HÓA, XA PHU
+        // ============================================================================
+        function openNpcDialog(npcId) {
+            const modal = document.getElementById('npcDialogModal');
+            const title = document.getElementById('npcNameTitle');
+            const speech = document.getElementById('npcSpeechText');
+            const portrait = document.getElementById('npcPortrait');
+            const opts = document.getElementById('npcOptionsContainer');
+            opts.innerHTML = '';
+
+            if (npcId === 'hieutruong') {
+                portrait.textContent = '👴';
+                title.textContent = 'Thầy Hiệu Trưởng (Trường Hirosaki)';
+                const q = NSO_QUESTS[player.questId];
+
+                if (q && player.questCount >= q.req) {
+                    speech.textContent = `Xuất sắc lắm ${player.name}! Con đã hoàn thành "${q.title}". Hãy nhận thưởng!`;
+                    opts.innerHTML += `
+                        <button onclick="claimCurrentQuest()" class="nso-btn w-full py-2.5 px-3 rounded-lg font-bold text-sm cursor-pointer">
+                            🎁 Hoàn Thành Nhiệm Vụ (+${formatNumber(q.rewardYen)} Yên, +${formatNumber(q.rewardExp)} EXP)
+                        </button>
+                    `;
+                } else {
+                    speech.textContent = `Chào con! Hãy chọn nhập học 1 trong 6 vũ khí môn phái để mở khóa trọn bộ 11 Tuyệt Kỹ đến Lv.130!`;
+                }
+
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2';
+                ['kiem', 'tieu', 'kunai', 'cung', 'dao', 'quat'].forEach(cid => {
+                    const c = SCHOOLS[cid];
+                    const btn = document.createElement('button');
+                    btn.className = `nso-box p-2.5 rounded-lg text-left border cursor-pointer ${player.classId === cid ? 'border-yellow-400 bg-amber-950/60' : 'hover:border-amber-400'}`;
+                    btn.onclick = () => {
+                        player.classId = cid;
+                        // Mở khóa các chiêu phù hợp với cấp độ hiện tại
+                        c.skills.forEach((sk, idx) => {
+                            if (player.level >= sk.reqLv && (player.skillLevels[idx] || 0) === 0) player.skillLevels[idx] = 1;
+                        });
+                        audio.sfx('levelup');
+                        showNsoToast(`🎓 Nhập học ${c.school} - Lớp ${c.name}!`);
+                        advanceQuest('enroll', 1, true);
+                        refreshHUD();
+                        saveGameProgress();
+                        openNpcDialog('hieutruong');
+                    };
+                    btn.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-sm text-yellow-200">${c.icon} Lớp ${c.name}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/50" style="color:${c.color}">${c.element}</span>
+                        </div>
+                        <div class="text-[11px] text-amber-200/80">${c.school} • 11 Chiêu đến Lv.130</div>
+                    `;
+                    grid.appendChild(btn);
+                });
+                opts.appendChild(grid);
+
+            } else if (npcId === 'kenshinto') {
+                portrait.textContent = '🔨';
+                title.textContent = 'Thợ Rèn Kenshinto (Cường Hóa +16 & Rèn Set Lv.130)';
+                const gear = GEAR_TIERS[player.gearTierIdx] || GEAR_TIERS[0];
+                const nextGear = GEAR_TIERS[player.gearTierIdx + 1];
+                const nextPlus = player.weaponPlus + 1;
+                const rates = [100, 95, 90, 82, 75, 65, 55, 45, 36, 28, 22, 16, 12, 9, 6, 4];
+                const rate = nextPlus <= 16 ? rates[player.weaponPlus] : 0;
+                const reqStoneLv = Math.min(10, Math.floor(player.weaponPlus / 1.6) + 1);
+                const yenCost = nextPlus * 250;
+
+                speech.textContent = `Ta có thể rèn trang bị của con lên tối đa +16 (hào quang ngũ sắc sấm sét) và nâng cấp Set Trang Bị tới Lv.130 Thần Thoại Tinh Tú!`;
+
+                opts.innerHTML = `
+                    <div class="nso-box p-3 rounded-lg space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-yellow-300 text-sm">⚔️ Set ${gear.name} (+${player.weaponPlus})</span>
+                            <span class="text-xs text-emerald-300 font-bold">Công: ${formatNumber(getPlayerCombatStats().atk)}</span>
+                        </div>
+                        ${nextPlus <= 16 ? `
+                            <div class="text-xs text-amber-200/90">
+                                • Cường hóa lên <b class="text-yellow-300">+${nextPlus}</b> (Tỷ lệ: <b class="text-cyan-300">${rate}%</b>) • Cần: <b>1 Đá Lv.${reqStoneLv}</b> (Có: ${player.stones[reqStoneLv] || 0}) + <b>${formatNumber(yenCost)} Yên</b>
+                            </div>
+                            <button onclick="forgeWeapon(${reqStoneLv}, ${yenCost}, ${rate})" class="nso-btn w-full py-2 rounded-lg font-bold text-sm cursor-pointer">
+                                🔨 Luyện Hóa Trang Bị (+${nextPlus})
+                            </button>
+                        ` : `<div class="text-center font-bold text-pink-400">🌈 Trang bị đã đạt +16 Ngũ Sắc Tối Thượng!</div>`}
+                    </div>
+
+                    ${nextGear ? `
+                        <div class="nso-box p-3 rounded-lg space-y-1.5">
+                            <div class="font-bold text-cyan-300 text-xs">🛡️ Nâng Cấp Set Trang Bị Mới: ${nextGear.name} (Yêu cầu Lv.${nextGear.lv})</div>
+                            <div class="text-[11px] text-amber-200">Công +${formatNumber(nextGear.atk)} • Thủ +${formatNumber(nextGear.def)} • HP +${formatNumber(nextGear.hp)} • Giá: ${formatNumber(nextGear.costYen)} Yên</div>
+                            <button onclick="upgradeGearTier()" class="nso-btn w-full py-2 rounded-lg font-bold text-xs cursor-pointer">
+                                ✨ Rèn Set Trang Bị Lv.${nextGear.lv}
+                            </button>
+                        </div>
+                    ` : ''}
+                `;
+
+            } else if (npcId === 'ameji') {
+                portrait.textContent = '👘';
+                title.textContent = 'Tạp Hóa Ameji';
+                speech.textContent = `Chào nhẫn giả! Ta bán bình hồi phục HP/MP siêu cấp và Đá cường hóa.`;
+                opts.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="buyShopItem('hp', 50)" class="nso-box p-2.5 rounded-lg text-left hover:border-yellow-400 cursor-pointer">
+                            <div class="font-bold text-rose-300 text-xs">🧪 Bình HP Đại (x5)</div>
+                            <div class="text-[11px] text-amber-200">Giá: 250 Yên</div>
+                        </button>
+                        <button onclick="buyShopItem('mp', 50)" class="nso-box p-2.5 rounded-lg text-left hover:border-yellow-400 cursor-pointer">
+                            <div class="font-bold text-sky-300 text-xs">💧 Bình MP Đại (x5)</div>
+                            <div class="text-[11px] text-amber-200">Giá: 250 Yên</div>
+                        </button>
+                        <button onclick="buyShopItem('stone1', 100)" class="nso-box p-2.5 rounded-lg text-left hover:border-yellow-400 cursor-pointer">
+                            <div class="font-bold text-cyan-300 text-xs">💎 Đá Cấp 1</div>
+                            <div class="text-[11px] text-amber-200">Giá: 100 Xu</div>
+                        </button>
+                        <button onclick="combineAllStones(); openNpcDialog('ameji')" class="nso-box p-2.5 rounded-lg text-left hover:border-yellow-400 cursor-pointer">
+                            <div class="font-bold text-yellow-300 text-xs">⚗️ Ghép Đá Tự Động</div>
+                            <div class="text-[11px] text-amber-200">3 Đá thấp → 1 Đá cao</div>
+                        </button>
+                    </div>
+                `;
+
+            } else if (npcId === 'xaphu') {
+                portrait.textContent = '🐎';
+                title.textContent = 'Xa Phu (Dịch Chuyển Nhanh 15 Bản Đồ)';
+                speech.textContent = `Con muốn xe ngựa của ta đưa tới vùng đất nào từ Lv.1 đến Lv.130?`;
+                opts.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto pr-1">
+                    ${NSO_MAPS.map(m => `
+                        <button onclick="closeAllModals(); changeMap(${m.id})" class="nso-box p-2 rounded text-left flex justify-between items-center hover:border-yellow-400 cursor-pointer">
+                            <span class="font-bold text-xs text-yellow-200">${m.name}</span>
+                            <span class="text-[10px] font-bold ${player.level >= m.levelReq ? 'text-emerald-300' : 'text-rose-400'}">Lv.${m.levelReq}+</span>
+                        </button>
+                    `).join('')}
+                </div>`;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function forgeWeapon(stoneLv, yenCost, rate) {
+            if ((player.stones[stoneLv] || 0) < 1) return showNsoToast(`Thiếu Đá cấp ${stoneLv}!`);
+            if (player.yen < yenCost) return showNsoToast(`Không đủ ${formatNumber(yenCost)} Yên!`);
+
+            player.stones[stoneLv]--;
+            player.yen -= yenCost;
+
+            if (Math.random() * 100 <= rate) {
+                player.weaponPlus++;
+                recalcDerivedStats(false);
+                audio.sfx('forge_ok');
+                spawnParticles(player.x + player.w / 2, player.y - player.h / 2, '#fde047', 40);
+                showNsoToast(`✨ ĐẬP ĐỒ THÀNH CÔNG! Đạt +${player.weaponPlus}!`);
+                advanceQuest('upgrade', player.weaponPlus, true);
+            } else {
+                audio.sfx('forge_fail');
+                showNsoToast(`💥 Đập đồ thất bại! Giữ nguyên +${player.weaponPlus}.`);
+            }
+            refreshHUD();
+            saveGameProgress();
+            openNpcDialog('kenshinto');
+        }
+
+        function upgradeGearTier() {
+            const nextIdx = player.gearTierIdx + 1;
+            const nextGear = GEAR_TIERS[nextIdx];
+            if (!nextGear) return;
+            if (player.level < nextGear.lv) return showNsoToast(`Cần đạt Lv.${nextGear.lv} để mặc set này!`);
+            if (player.yen < nextGear.costYen) return showNsoToast(`Cần ${formatNumber(nextGear.costYen)} Yên!`);
+
+            player.yen -= nextGear.costYen;
+            player.gearTierIdx = nextIdx;
+            recalcDerivedStats(true);
+            audio.sfx('forge_ok');
+            showNsoToast(`🛡️ Đã rèn thành công Set ${nextGear.name} (Lv.${nextGear.lv})!`);
+            refreshHUD();
+            saveGameProgress();
+            openNpcDialog('kenshinto');
+        }
+
+        function buyShopItem(item, cost) {
+            if (item === 'hp' || item === 'mp') {
+                if (player.yen < 250) return showNsoToast('Không đủ 250 Yên!');
+                player.yen -= 250;
+                player.potions[item] += 5;
+                audio.sfx('pickup');
+                showNsoToast(`Đã mua 5 bình ${item.toUpperCase()}!`);
+            } else if (item === 'stone1') {
+                if (player.xu < cost) return showNsoToast('Không đủ Xu!');
+                player.xu -= cost;
+                player.stones[1] = (player.stones[1] || 0) + 1;
+                audio.sfx('pickup');
+                showNsoToast('Đã mua 1 Đá cấp 1!');
+            }
+            refreshHUD();
+            saveGameProgress();
+        }
+
+        function combineAllStones() {
+            let count = 0;
+            for (let lv = 1; lv <= 9; lv++) {
+                while ((player.stones[lv] || 0) >= 3) {
+                    player.stones[lv] -= 3;
+                    player.stones[lv + 1] = (player.stones[lv + 1] || 0) + 1;
+                    count++;
+                }
+            }
+            if (count > 0) {
+                audio.sfx('forge_ok');
+                showNsoToast(`⚗️ Đã ghép thành công ${count} viên đá cấp cao hơn!`);
+                saveGameProgress();
+                if (!document.getElementById('mainMenuModal').classList.contains('hidden')) switchMenuTab('bag');
+            } else {
+                showNsoToast('Cần ít nhất 3 viên đá cùng cấp để ghép!');
+            }
+        }
+
+        function advanceQuest(type, val, isSet = false) {
+            const q = NSO_QUESTS[player.questId];
+            if (!q || q.type !== type) return;
+            player.questCount = isSet ? Math.max(player.questCount, val) : player.questCount + val;
+            if (player.questCount >= q.req) {
+                player.questCount = q.req;
+                showNsoToast(`📜 Hoàn thành "${q.title}"! Về gặp Thầy Hiệu Trưởng.`);
+            }
+            refreshHUD();
+        }
+
+        function claimCurrentQuest() {
+            const q = NSO_QUESTS[player.questId];
+            if (!q || player.questCount < q.req) return;
+            player.yen += q.rewardYen;
+            gainPlayerExp(q.rewardExp);
+            player.questId++;
+            player.questCount = 0;
+            const nextQ = NSO_QUESTS[player.questId];
+            if (nextQ && nextQ.type === 'upgrade') player.questCount = Math.min(nextQ.req, player.weaponPlus);
+            refreshHUD();
+            saveGameProgress();
+            openNpcDialog('hieutruong');
+        }
+
+        function closeAllModals() {
+            document.getElementById('npcDialogModal').classList.add('hidden');
+            document.getElementById('mainMenuModal').classList.add('hidden');
+        }
+
+        function resetCharacterSave() {
+            localStorage.removeItem('nso_lv130_save');
+            closeAllModals();
+            gameRunning = false; autoTrain = false;
+            document.getElementById('hudLayer').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            initLoginScreen();
+        }
+
+        function showNsoToast(msg) {
+            const box = document.getElementById('nsoToastBox');
+            const item = document.createElement('div');
+            item.className = 'nso-panel px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-yellow-200 shadow-lg transition-all duration-300';
+            item.textContent = msg;
+            box.appendChild(item);
+            setTimeout(() => { item.style.opacity = '0'; setTimeout(() => item.remove(), 300); }, 2300);
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 10000) return (num / 1000).toFixed(1) + 'K';
+            return Math.round(num).toLocaleString('vi-VN');
+        }
+
+        function refreshHUD() {
+            const cls = SCHOOLS[player.classId];
+            drawChibiHead(document.getElementById('hudAvatarCanvas').getContext('2d'), 56, 56, player.classId, player.weaponPlus);
+
+            document.getElementById('hudLvBadge').textContent = `Lv.${player.level}`;
+            document.getElementById('hudPlayerName').textContent = player.name;
+            document.getElementById('hudSchoolTag').textContent = `${cls.name} +${player.weaponPlus}`;
+
+            document.getElementById('hudHpFill').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+            document.getElementById('hudHpVal').textContent = `${formatNumber(player.hp)}/${formatNumber(player.maxHp)}`;
+
+            document.getElementById('hudMpFill').style.width = `${Math.max(0, (player.mp / player.maxMp) * 100)}%`;
+            document.getElementById('hudMpVal').textContent = `${formatNumber(player.mp)}/${formatNumber(player.maxMp)}`;
+
+            const expPct = player.level >= MAX_PLAYER_LEVEL ? 100 : Math.min(100, (player.exp / player.maxExp) * 100);
+            document.getElementById('hudExpFill').style.width = `${expPct}%`;
+            document.getElementById('hudExpText').textContent = player.level >= MAX_PLAYER_LEVEL
+                ? `CẤP TỐI ĐA LV.130 (MAX)`
+                : `Lv.${player.level} - EXP: ${expPct.toFixed(1)}% (${formatNumber(player.exp)}/${formatNumber(player.maxExp)})`;
+
+            document.getElementById('hudYen').textContent = formatNumber(player.yen);
+            document.getElementById('hudXu').textContent = formatNumber(player.xu);
+            document.getElementById('hudLuong').textContent = formatNumber(player.luong);
+
+            document.getElementById('hudHpPotCount').textContent = player.potions.hp;
+            document.getElementById('hudMpPotCount').textContent = player.potions.mp;
+
+            // Cảnh báo điểm Tiềm Năng / Kỹ Năng chưa cộng
+            const hasPts = player.statPoints > 0 || player.skillPoints > 0;
+            document.getElementById('hudPointAlert').classList.toggle('hidden', !hasPts);
+            document.getElementById('badgeStatDot').classList.toggle('hidden', player.statPoints <= 0);
+            document.getElementById('badgeSkillDot').classList.toggle('hidden', player.skillPoints <= 0);
+
+            // Cập nhật 4 ô chiêu thức đã gắn
+            for (let s = 0; s < 4; s++) {
+                const skIdx = player.equippedSlots[s];
+                const sk = cls.skills[skIdx] || cls.skills[0];
+                const skLv = player.skillLevels[skIdx] || 0;
+                document.getElementById(`slotIcon${s}`).textContent = sk.icon;
+                document.getElementById(`slotLv${s}`).textContent = skLv > 0 ? `C.${skLv}` : `Lv.${sk.reqLv}`;
+            }
+
+            const nearNpc = getNearbyNPC();
+            if (nearNpc) {
+                document.getElementById('attackBtnIcon').textContent = '💬';
+                document.getElementById('attackBtnLabel').textContent = 'Nói Chuyện';
+            } else {
+                document.getElementById('attackBtnIcon').textContent = cls.icon;
+                document.getElementById('attackBtnLabel').textContent = 'Đánh';
+            }
+
+            const q = NSO_QUESTS[player.questId];
+            const qText = q ? `${q.title} (${player.questCount}/${q.req})` : 'Chinh phục Lv.130!';
+            document.getElementById('hudQuestShort').textContent = qText;
+            document.getElementById('hudQuestMobile').textContent = qText;
+        }
+
+        // ============================================================================
+        // 13. CẬP NHẬT VẬT LÝ & RENDER THẾ GIỚI 15 MAP
+        // ============================================================================
+        function getGroundY() { return canvas.height - (window.innerWidth < 640 ? 115 : 98); }
+
+        function doJump() {
+            if (player.jumps < 2) {
+                player.vy = -560;
+                player.onGround = false;
+                player.jumps++;
+                audio.sfx('jump');
+                spawnParticles(player.x + player.w / 2, player.y, '#e2e8f0', 5);
+            }
+        }
+
+        function updateWorld(dt) {
+            const map = NSO_MAPS[player.mapId];
+            const groundY = getGroundY();
+
+            runAutoTrainAI();
+
+            if (player.mp < player.maxMp) player.mp = Math.min(player.maxMp, player.mp + (player.maxMp * 0.03) * dt);
+            if (map.isSafe && player.hp < player.maxHp) player.hp = Math.min(player.maxHp, player.hp + (player.maxHp * 0.15) * dt);
+
+            if (player.atkCd > 0) player.atkCd -= dt;
+            if (player.atkAnim > 0) player.atkAnim -= dt;
+            if (player.invuln > 0) player.invuln -= dt;
+            if (player.buffShieldTimer > 0) player.buffShieldTimer -= dt;
+            if (player.buffSpeedTimer > 0) player.buffSpeedTimer -= dt;
+
+            for (let i = 0; i < 4; i++) {
+                if (player.skillCd[i] > 0) {
+                    player.skillCd[i] = Math.max(0, player.skillCd[i] - dt);
+                    const cdBox = document.getElementById(`slotCd${i}`);
+                    if (player.skillCd[i] > 0) {
+                        cdBox.classList.remove('hidden');
+                        cdBox.textContent = player.skillCd[i].toFixed(1);
+                    } else {
+                        cdBox.classList.add('hidden');
+                    }
+                }
+            }
+
+            const spd = player.buffSpeedTimer > 0 ? 340 : 280;
+            if (inputKeys.left) { player.vx = -spd; player.facing = -1; }
+            else if (inputKeys.right) { player.vx = spd; player.facing = 1; }
+            else { player.vx *= 0.75; if (Math.abs(player.vx) < 4) player.vx = 0; }
+
+            const prevY = player.y;
+            player.x += player.vx * dt;
+            player.vy += 1420 * dt;
+            player.y += player.vy * dt;
+            player.x = Math.max(20, Math.min(map.width - player.w - 20, player.x));
+
+            player.onGround = false;
+            if (player.vy >= 0) {
+                for (const p of map.platforms) {
+                    const py = groundY - p.y;
+                    if (player.x + player.w * 0.7 > p.x && player.x + player.w * 0.3 < p.x + p.w && prevY <= py + 8 && player.y >= py) {
+                        player.y = py; player.vy = 0; player.onGround = true; player.jumps = 0;
+                    }
+                }
+            }
+
+            if (player.y >= groundY) {
+                player.y = groundY; player.vy = 0; player.onGround = true; player.jumps = 0;
+            }
+
+            // Cột chuyển khu hai đầu bản đồ
+            if (player.mapId > 0 && player.x <= 50 && inputKeys.left) {
+                changeMap(player.mapId - 1);
+                player.x = NSO_MAPS[player.mapId].width - 130;
+                return;
+            }
+            if (player.mapId < NSO_MAPS.length - 1 && player.x >= map.width - player.w - 50 && inputKeys.right) {
+                const nextM = NSO_MAPS[player.mapId + 1];
+                if (player.level >= nextM.levelReq) { changeMap(player.mapId + 1); return; }
+            }
+
+            const targetCam = player.x + player.w / 2 - canvas.width / 2;
+            camera.x += (targetCam - camera.x) * 0.14;
+            camera.x = Math.max(0, Math.min(Math.max(0, map.width - canvas.width), camera.x));
+
+            // Cập nhật Quái vật
+            const combat = getPlayerCombatStats();
+            mobs.forEach(m => {
+                if (m.dead) {
+                    m.respawn -= dt;
+                    if (m.respawn <= 0) { m.dead = false; m.hp = m.maxHp; m.x = m.homeX; m.y = m.homeY; m.stunTimer = 0; }
+                    return;
+                }
+                if (m.hurtTimer > 0) m.hurtTimer -= dt;
+                if (m.stunTimer > 0) { m.stunTimer -= dt; return; }
+
+                const dist = (player.x + player.w / 2) - (m.x + m.w / 2);
+                if (Math.abs(dist) < 320 && Math.abs(player.y - m.y) < 120) {
+                    m.facing = dist >= 0 ? 1 : -1;
+                    if (Math.abs(dist) > 28) m.vx += (m.facing * m.speed - m.vx) * 0.1;
+                } else {
+                    m.aiTimer -= dt;
+                    if (m.aiTimer <= 0) { m.aiTimer = 1.6 + Math.random() * 2; m.facing = Math.random() < 0.5 ? 1 : -1; }
+                    m.vx += (m.facing * m.speed * 0.45 - m.vx) * 0.08;
+                }
+
+                m.x += m.vx * dt;
+                m.x = Math.max(80, Math.min(map.width - m.w - 80, m.x));
+
+                if (player.invuln <= 0 && checkOverlap(getPlayerBox(), getMobBox(m))) {
+                    if (Math.random() * 100 < combat.dodgeRate) {
+                        player.invuln = 0.5;
+                        addFloatingDamage(player.x + player.w / 2, player.y - player.h, 'Né!', '#38bdf8', 13);
+                    } else {
+                        const shieldMult = player.buffShieldTimer > 0 ? 0.55 : 1.0;
+                        const rawDmg = Math.max(2, (m.atk - combat.def * 0.4) * shieldMult);
+                        const dmg = Math.max(1, Math.round(rawDmg * (0.9 + Math.random() * 0.2)));
+                        player.hp = Math.max(0, player.hp - dmg);
+                        player.invuln = 0.8;
+                        player.vy = -220;
+                        player.vx = (player.x < m.x ? -1 : 1) * 200;
+                        audio.sfx('hit');
+                        addFloatingDamage(player.x + player.w / 2, player.y - player.h, `-${formatNumber(dmg)}`, '#f43f5e', 15);
+
+                        if (player.hp <= 0) {
+                            autoTrain = false;
+                            document.getElementById('autoDot').className = 'w-2 h-2 rounded-full bg-stone-400';
+                            showNsoToast('💀 Bạn đã kiệt sức! Hồi sinh tại Trường Hirosaki.');
+                            player.hp = player.maxHp; player.mp = player.maxMp;
+                            changeMap(0);
+                        }
+                    }
+                }
+            });
+
+            // Đạn / Phi tiêu
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+                const box = { x: p.x - p.size, y: p.y - p.size, w: p.size * 2, h: p.size * 2 };
+                for (const m of mobs) {
+                    if (!m.dead && !p.hitList.includes(m.uid) && checkOverlap(box, getMobBox(m))) {
+                        p.hitList.push(m.uid);
+                        selectedTarget = m;
+                        const crit = Math.random() * 100 < combat.critRate;
+                        hitMob(m, Math.round(p.dmg * (crit ? 1.65 : 1.0)), crit);
+                        p.pierce--;
+                        if (p.pierce <= 0) { p.life = 0; break; }
+                    }
+                }
+                if (p.life <= 0) projectiles.splice(i, 1);
+            }
+
+            // Vật phẩm rơi
+            for (let i = groundItems.length - 1; i >= 0; i--) {
+                const it = groundItems[i];
+                it.vy += 880 * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.life -= dt;
+                if (it.y >= groundY) { it.y = groundY; it.vy = 0; it.vx *= 0.7; }
+
+                const dist = Math.hypot((player.x + player.w / 2) - it.x, (player.y - player.h / 2) - it.y);
+                if (dist < 140) {
+                    it.x += ((player.x + player.w / 2) - it.x) * 0.18;
+                    it.y += ((player.y - player.h / 2) - it.y) * 0.18;
+                }
+                if (dist < 36) {
+                    audio.sfx('pickup');
+                    if (it.kind === 'yen') player.yen += it.amount;
+                    else if (it.kind === 'xu') player.xu += it.amount;
+                    else if (it.kind === 'stone') player.stones[it.stoneLv] = (player.stones[it.stoneLv] || 0) + 1;
+                    else if (it.kind === 'hp') player.potions.hp++;
+                    else if (it.kind === 'mp') player.potions.mp++;
+                    addFloatingDamage(player.x + player.w / 2, player.y - player.h - 10, `+${it.label}`, '#fde047', 12);
+                    it.life = 0;
+                }
+                if (it.life <= 0) groundItems.splice(i, 1);
+            }
+
+            envParticles.forEach(pt => {
+                pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+                if (pt.y > groundY) { pt.y = -10; pt.x = Math.random() * map.width; }
+                if (pt.x < 0) pt.x = map.width;
+            });
+
+            for (let i = slashVfx.length - 1; i >= 0; i--) { slashVfx[i].life -= dt; if (slashVfx[i].life <= 0) slashVfx.splice(i, 1); }
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 380 * dt; pt.life -= dt;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+            for (let i = floatingDamages.length - 1; i >= 0; i--) {
+                const fd = floatingDamages[i]; fd.y -= 42 * dt; fd.life -= dt;
+                if (fd.life <= 0) floatingDamages.splice(i, 1);
+            }
+
+            refreshHUD();
+            renderMiniMap(map);
+        }
+
+        // ============================================================================
+        // 14. RENDER ĐỒ HỌA TỪNG VÙNG ĐẤT & HÀO QUANG +16
+        // ============================================================================
+        function renderWorld() {
+            const map = NSO_MAPS[player.mapId];
+            const groundY = getGroundY();
+
+            const grad = ctx.createLinearGradient(0, 0, 0, groundY);
+            grad.addColorStop(0, map.skyTop);
+            grad.addColorStop(1, map.skyBot);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Núi non nền xa
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
+            for (let i = -1; i < Math.ceil(canvas.width / 360) + 2; i++) {
+                const mx = i * 360 - (camera.x * 0.2) % 360;
+                ctx.beginPath();
+                ctx.moveTo(mx, groundY); ctx.lineTo(mx + 180, groundY - 210); ctx.lineTo(mx + 360, groundY);
+                ctx.fill();
+            }
+
+            ctx.save();
+            ctx.translate(-camera.x, 0);
+
+            drawNsoScenery(map, groundY);
+
+            // Hiệu ứng thời tiết theo từng map (Hoa anh đào, Tuyết rơi, Tro tàn dung nham, Sấm sét)
+            if (['hirosaki', 'sakura', 'snow', 'lava', 'void'].includes(map.theme)) {
+                ctx.fillStyle = map.theme === 'snow' ? '#ffffff' : map.theme === 'lava' ? '#fb923c' : map.theme === 'void' ? '#c084fc' : '#fbcfe8';
+                envParticles.forEach(pt => ctx.fillRect(pt.x, pt.y, pt.size, pt.size));
+            }
+
+            // Mặt đất & Bệ nhảy
+            ctx.fillStyle = map.groundFill;
+            ctx.fillRect(0, groundY, map.width, canvas.height - groundY);
+            ctx.fillStyle = map.grassFill;
+            ctx.fillRect(0, groundY, map.width, 12);
+
+            map.platforms.forEach(p => {
+                const py = groundY - p.y;
+                ctx.fillStyle = '#5c3a21';
+                ctx.fillRect(p.x, py, p.w, 14);
+                ctx.fillStyle = map.grassFill;
+                ctx.fillRect(p.x, py, p.w, 5);
+            });
+
+            if (player.mapId > 0) drawZoneArrow(45, groundY, `◀ ${NSO_MAPS[player.mapId - 1].name}`);
+            if (player.mapId < NSO_MAPS.length - 1) drawZoneArrow(map.width - 75, groundY, `${NSO_MAPS[player.mapId + 1].name} ▶`);
+
+            if (map.npcs) map.npcs.forEach(npc => drawNsoNpc(npc, groundY));
+
+            groundItems.forEach(it => {
+                ctx.save();
+                ctx.translate(it.x, it.y - 8);
+                ctx.fillStyle = it.kind === 'yen' ? '#34d399' : it.kind === 'xu' ? '#facc15' : it.kind === 'stone' ? '#38bdf8' : '#f43f5e';
+                ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.font = 'bold 11px "Chakra Petch", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000'; ctx.fillText(it.label, 1, -12);
+                ctx.fillStyle = '#fef08a'; ctx.fillText(it.label, 0, -13);
+                ctx.restore();
+            });
+
+            mobs.forEach(m => { if (!m.dead) drawNsoMob(m); });
+            drawNsoPlayer();
+
+            projectiles.forEach(p => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(performance.now() * 0.025);
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            });
+
+            slashVfx.forEach(s => {
+                ctx.save();
+                ctx.globalAlpha = s.life / s.maxLife;
+                if (s.ult) {
+                    const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+                    const g = ctx.createRadialGradient(cx, cy, 15, cx, cy, s.w / 2);
+                    g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, s.color); g.addColorStop(1, 'transparent');
+                    ctx.fillStyle = g;
+                    ctx.beginPath(); ctx.arc(cx, cy, s.w / 2, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.strokeStyle = s.color; ctx.lineWidth = 7;
+                    ctx.beginPath();
+                    const cx = s.facing === 1 ? s.x : s.x + s.w, cy = s.y + s.h / 2;
+                    ctx.arc(cx, cy, s.w * 0.85, s.facing === 1 ? -0.85 : Math.PI - 0.85, s.facing === 1 ? 0.85 : Math.PI + 0.85);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            });
+
+            particles.forEach(pt => { ctx.fillStyle = pt.color; ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size); });
+            floatingDamages.forEach(fd => {
+                ctx.font = `bold ${fd.size}px "Chakra Petch", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000'; ctx.fillText(fd.text, fd.x + 1, fd.y + 1);
+                ctx.fillStyle = fd.color; ctx.fillText(fd.text, fd.x, fd.y);
+            });
+
+            ctx.restore();
+        }
+
+        function drawNsoScenery(map, groundY) {
+            if (map.theme === 'hirosaki') {
+                const tx = 190;
+                ctx.fillStyle = '#b91c1c';
+                ctx.fillRect(tx, groundY - 135, 14, 135); ctx.fillRect(tx + 100, groundY - 135, 14, 135);
+                ctx.fillRect(tx - 18, groundY - 140, 150, 15);
+                ctx.fillStyle = '#1e293b'; ctx.fillRect(tx - 24, groundY - 148, 162, 8);
+
+                const bx = 520;
+                ctx.fillStyle = '#fef3c7'; ctx.fillRect(bx, groundY - 110, 210, 110);
+                ctx.fillStyle = '#1e3a8a';
+                ctx.beginPath(); ctx.moveTo(bx - 25, groundY - 108); ctx.quadraticCurveTo(bx + 105, groundY - 165, bx + 235, groundY - 108); ctx.fill();
+                ctx.font = 'bold 13px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fde047';
+                ctx.fillText('⛩️ TRƯỜNG HIROSAKI', bx + 105, groundY - 155);
+            } else if (map.theme === 'sakura') {
+                for (let sx = 240; sx < map.width - 200; sx += 360) {
+                    ctx.fillStyle = '#5c3a21'; ctx.fillRect(sx - 8, groundY - 120, 16, 120);
+                    ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(sx, groundY - 135, 58, 0, Math.PI * 2); ctx.fill();
+                }
+            } else if (map.theme === 'bamboo') {
+                for (let bx = 180; bx < map.width - 150; bx += 210) {
+                    ctx.fillStyle = '#15803d'; ctx.fillRect(bx, groundY - 250, 13, 250);
+                }
+            }
+        }
+
+        function drawZoneArrow(x, groundY, label) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.25)'; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(x + 15, groundY - 40, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.font = 'bold 12px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#86efac';
+            ctx.fillText(label, x + 15, groundY - 72);
+            ctx.restore();
+        }
+
+        function drawNsoNpc(npc, groundY) {
+            ctx.save();
+            const nx = npc.x, ny = groundY;
+            ctx.fillStyle = npc.color; ctx.fillRect(nx - 12, ny - 36, 24, 36);
+            ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(nx, ny - 46, 13, 0, Math.PI * 2); ctx.fill();
+            const bounce = Math.sin(performance.now() * 0.008) * 4;
+            ctx.font = 'bold 18px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#facc15';
+            ctx.fillText('!', nx, ny - 82 + bounce);
+            ctx.font = 'bold 12px "Chakra Petch", sans-serif';
+            ctx.fillStyle = '#000'; ctx.fillText(npc.name, nx + 1, ny - 64);
+            ctx.fillStyle = '#fde047'; ctx.fillText(npc.name, nx, ny - 65);
+            ctx.restore();
+        }
+
+        function drawNsoPlayer() {
+            const cls = SCHOOLS[player.classId];
+            ctx.save();
+            if (player.invuln > 0 && Math.floor(player.invuln * 16) % 2 === 0) ctx.globalAlpha = 0.5;
+            const cx = player.x + player.w / 2, cy = player.y;
+
+            // Hào quang cường hóa (+8 trắng/vàng, +12 rồng đỏ/xanh, +16 ngũ sắc sấm sét)
+            if (player.weaponPlus >= 8) {
+                const t = performance.now() * 0.008;
+                if (player.weaponPlus >= 16) {
+                    const hue = (performance.now() * 0.25) % 360;
+                    ctx.strokeStyle = `hsl(${hue}, 100%, 60%)`;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.ellipse(cx, cy - 28, 34 + Math.sin(t) * 5, 42, 0, 0, Math.PI * 2); ctx.stroke();
+                    ctx.fillStyle = `hsla(${hue}, 100%, 55%, 0.28)`;
+                    ctx.fill();
+                } else if (player.weaponPlus >= 12) {
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.36)';
+                    ctx.beginPath(); ctx.ellipse(cx, cy - 26, 30 + Math.sin(t) * 4, 38, 0, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
+                    ctx.beginPath(); ctx.ellipse(cx, cy - 26, 28 + Math.sin(t) * 4, 34, 0, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            if (player.buffShieldTimer > 0) {
+                ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(cx, cy - 26, 32, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath(); ctx.ellipse(cx, cy, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.translate(cx, cy);
+            ctx.scale(player.facing, 1);
+
+            const wave = Math.sin(performance.now() * 0.014) * 5;
+            ctx.fillStyle = cls.color;
+            ctx.beginPath(); ctx.moveTo(-5, -30); ctx.lineTo(-24, -26 + wave); ctx.lineTo(-20, -18 + wave); ctx.lineTo(-5, -24); ctx.fill();
+
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(-10, -28, 20, 18);
+            ctx.fillStyle = cls.color; ctx.fillRect(-10, -20, 20, 4);
+
+            const step = Math.abs(player.vx) > 20 ? Math.sin(performance.now() * 0.022) * 5 : 0;
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(-8 + step, -10, 6, 10); ctx.fillRect(2 - step, -10, 6, 10);
+
+            ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(0, -40, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, -43, 14, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = cls.headband; ctx.fillRect(-14, -46, 28, 5);
+            ctx.fillStyle = '#e2e8f0'; ctx.fillRect(2, -46, 8, 5);
+
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(4, -40, 4, 5);
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(5, -39, 2, 2);
+
+            ctx.save();
+            ctx.translate(9, -22);
+            ctx.rotate(player.atkAnim > 0 ? 1.15 : -0.35);
+            ctx.fillStyle = player.weaponPlus >= 8 ? '#fde047' : '#e2e8f0';
+            ctx.fillRect(0, -2.5, cls.type === 'melee' ? 28 : 16, 5);
+            ctx.restore();
+
+            ctx.restore();
+
+            ctx.font = 'bold 12px "Chakra Petch", sans-serif';
+            ctx.textAlign = 'center';
+            const tag = player.weaponPlus > 0 ? `${player.name} [Lv.${player.level}] (+${player.weaponPlus})` : `${player.name} [Lv.${player.level}]`;
+            ctx.fillStyle = '#000'; ctx.fillText(tag, cx + 1, player.y - player.h - 7);
+            ctx.fillStyle = '#fff'; ctx.fillText(tag, cx, player.y - player.h - 8);
+        }
+
+        function drawNsoMob(m) {
+            ctx.save();
+            const cx = m.x + m.w / 2, cy = m.y;
+
+            if (selectedTarget === m) {
+                ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(cx, cy, m.w * 0.55, 6, 0, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            if (m.isBoss) {
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+                ctx.beginPath(); ctx.ellipse(cx, cy - m.h / 2, m.w * 0.68, m.h * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+            }
+
+            ctx.translate(cx, cy);
+            if (m.hurtTimer > 0) ctx.filter = 'brightness(2.2)';
+
+            ctx.fillStyle = m.color;
+            ctx.fillRect(-m.w / 2, -m.h, m.w, m.h);
+            ctx.strokeStyle = m.shell; ctx.lineWidth = 2.5;
+            ctx.strokeRect(-m.w / 2, -m.h, m.w, m.h);
+
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(-10, -m.h + 12, 6, 5);
+            ctx.fillRect(4, -m.h + 12, 6, 5);
+
+            if (m.stunTimer > 0) {
+                ctx.font = 'bold 14px sans-serif';
+                ctx.fillText('💫', 0, -m.h - 20);
+            }
+            ctx.restore();
+
+            const bw = m.isBoss ? 88 : 48;
+            const bx = cx - bw / 2, by = m.y - m.h - 13;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.78)'; ctx.fillRect(bx, by, bw, 5);
+            ctx.fillStyle = m.isBoss ? '#f59e0b' : '#ef4444'; ctx.fillRect(bx, by, bw * (m.hp / m.maxHp), 5);
+
+            ctx.font = `bold ${m.isBoss ? 11 : 10}px "Chakra Petch", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = m.isBoss ? '#fde047' : '#ffffff';
+            ctx.fillText(`${m.name} [Lv.${m.lv}]`, cx, by - 3);
+        }
+
+        function renderMiniMap(map) {
+            const mc = document.getElementById('miniMapCanvas');
+            const mctx = mc.getContext('2d');
+            mctx.clearRect(0, 0, mc.width, mc.height);
+            mctx.fillStyle = '#4ade80'; mctx.fillRect(2, mc.height - 6, mc.width - 4, 3);
+            if (map.npcs) {
+                mctx.fillStyle = '#facc15';
+                map.npcs.forEach(n => { mctx.fillRect((n.x / map.width) * (mc.width - 6) + 2, mc.height - 11, 3, 4); });
+            }
+            mctx.fillStyle = '#ef4444';
+            mobs.forEach(m => { if (!m.dead) mctx.fillRect((m.x / map.width) * (mc.width - 6) + 2, mc.height - 10, 2, 3); });
+            const px = (player.x / map.width) * (mc.width - 6) + 3;
+            mctx.fillStyle = '#38bdf8'; mctx.beginPath(); mctx.arc(px, mc.height - 10, 2.5, 0, Math.PI * 2); mctx.fill();
+        }
+
+        // ============================================================================
+        // 15. TIỆN ÍCH & ĐIỀU KHIỂN CẢM ỨNG / BÀN PHÍM
+        // ============================================================================
+        function getPlayerBox() { return { x: player.x, y: player.y - player.h, w: player.w, h: player.h }; }
+        function getMobBox(m) { return { x: m.x, y: m.y - m.h, w: m.w, h: m.h }; }
+        function checkOverlap(a, b) { return !(b.x > a.x + a.w || b.x + b.w < a.x || b.y > a.y + a.h || b.y + b.h < a.y); }
+
+        function spawnParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y, vx: (Math.random() - 0.5) * 320, vy: (Math.random() - 0.8) * 300,
+                    size: 3 + Math.random() * 3, color, life: 0.3 + Math.random() * 0.25
+                });
+            }
+        }
+
+        function addFloatingDamage(x, y, text, color, size = 14) {
+            floatingDamages.push({ x, y, text, color, size, life: 0.85 });
+        }
+
+        function mainLoop(now) {
+            if (!gameRunning) return;
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+            updateWorld(dt);
+            renderWorld();
+            requestAnimationFrame(mainLoop);
+        }
+
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+
+        window.addEventListener('keydown', e => {
+            if (!gameRunning) return;
+            const k = e.key.toLowerCase();
+            if (k === 'arrowleft' || k === 'a') inputKeys.left = true;
+            if (k === 'arrowright' || k === 'd') inputKeys.right = true;
+            if (k === 'arrowup' || k === 'w' || k === ' ') doJump();
+            if (k === 'j' || k === 'z' || k === 'enter') handlePrimaryAction();
+            if (k === 'k' || k === 'x') triggerSkillSlot(0);
+            if (k === 'l' || k === 'c') triggerSkillSlot(1);
+            if (k === 'u' || k === 'v') triggerSkillSlot(2);
+            if (k === 'i' || k === 'b') triggerSkillSlot(3);
+            if (k === '1') useQuickPotion('hp');
+            if (k === '2') useQuickPotion('mp');
+            if (k === 'tab') { e.preventDefault(); cycleTarget(); }
+        });
+
+        window.addEventListener('keyup', e => {
+            const k = e.key.toLowerCase();
+            if (k === 'arrowleft' || k === 'a') inputKeys.left = false;
+            if (k === 'arrowright' || k === 'd') inputKeys.right = false;
+        });
+
+        function bindHoldPad(id, prop) {
+            const el = document.getElementById(id);
+            const onStart = e => { e.preventDefault(); inputKeys[prop] = true; el.classList.add('active'); };
+            const onEnd = e => { e.preventDefault(); inputKeys[prop] = false; el.classList.remove('active'); };
+            el.addEventListener('touchstart', onStart, { passive: false });
+            el.addEventListener('touchend', onEnd, { passive: false });
+            el.addEventListener('touchcancel', onEnd, { passive: false });
+            el.addEventListener('mousedown', onStart);
+            el.addEventListener('mouseup', onEnd);
+            el.addEventListener('mouseleave', onEnd);
+        }
+
+        function bindTapPad(id, fn) {
+            const el = document.getElementById(id);
+            const onTap = e => {
+                e.preventDefault();
+                el.classList.add('active');
+                fn();
+                setTimeout(() => el.classList.remove('active'), 90);
+            };
+            el.addEventListener('touchstart', onTap, { passive: false });
+            el.addEventListener('mousedown', onTap);
+        }
+
+        bindHoldPad('padLeft', 'left');
+        bindHoldPad('padRight', 'right');
+        bindTapPad('padJump', doJump);
+        bindTapPad('padAttack', handlePrimaryAction);
+        bindTapPad('padSkill0', () => triggerSkillSlot(0));
+        bindTapPad('padSkill1', () => triggerSkillSlot(1));
+        bindTapPad('padSkill2', () => triggerSkillSlot(2));
+        bindTapPad('padSkill3', () => triggerSkillSlot(3));
+
+        window.onload = () => { resizeCanvas(); initLoginScreen(); };
+    </script>
+</body>
+</html>

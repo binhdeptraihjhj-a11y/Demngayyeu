@@ -436,7 +436,7 @@
       <div class="controls">
         <div class="search-wrap">
           <span class="search-icon">🔍</span>
-          <input type="text" id="searchInput" class="search-input" placeholder="Tìm thành phố (VD: Hà Nội, Tokyo, Paris...)" autocomplete="off" />
+          <input type="text" id="searchInput" class="search-input" placeholder="Tìm thành phố (VD: Nho Quan, Hà Nội, Tokyo...)" autocomplete="off" />
           <div id="searchResults" class="search-results"></div>
         </div>
         <button id="gpsBtn" class="icon-btn" title="Vị trí hiện tại">📍 Định vị</button>
@@ -453,7 +453,7 @@
       <div class="glass-card hero-card">
         <div class="hero-header">
           <div>
-            <div class="city-name" id="cityName">Hà Nội, Việt Nam</div>
+            <div class="city-name" id="cityName">Nho Quan, Ninh Bình</div>
             <div class="city-sub" id="updatedTime">Đang tải dữ liệu thời tiết...</div>
           </div>
         </div>
@@ -526,6 +526,7 @@
 
   <script>
     const VN_CITIES = [
+      { name: "Nho Quan", country: "Ninh Bình", lat: 20.3217, lon: 105.7508 },
       { name: "Hà Nội", country: "Việt Nam", lat: 21.0285, lon: 105.8542 },
       { name: "TP. Hồ Chí Minh", country: "Việt Nam", lat: 10.8231, lon: 106.6297 },
       { name: "Đà Nẵng", country: "Việt Nam", lat: 16.0544, lon: 108.2022 },

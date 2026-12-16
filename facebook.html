@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facebook - Kết nối & Chia sẻ</title>
+  <style>
+    :root {
+      --bg-body: #f0f2f5;
+      --bg-card: #ffffff;
+      --bg-hover: #f2f2f2;
+      --bg-input: #f0f2f5;
+      --text-primary: #050505;
+      --text-secondary: #65676b;
+      --border-color: #ced0d4;
+      --divider: #e4e6eb;
+      --fb-blue: #0866ff;
+      --fb-blue-hover: #075ce5;
+      --fb-blue-light: #e7f3ff;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.1);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.15);
+      --header-h: 56px;
+    }
+
+    body.dark {
+      --bg-body: #18191a;
+      --bg-card: #242526;
+      --bg-hover: #3a3b3c;
+      --bg-input: #3a3b3c;
+      --text-primary: #e4e6eb;
+      --text-secondary: #b0b3b8;
+      --border-color: #3e4042;
+      --divider: #3e4042;
+      --fb-blue: #2d88ff;
+      --fb-blue-hover: #4599ff;
+      --fb-blue-light: rgba(45, 136, 255, 0.2);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      padding-top: var(--header-h);
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* NAVBAR */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-h);
+      background: var(--bg-card);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 100;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 260px;
+    }
+
+    .fb-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #18acfe 0%, #0163e0 100%);
+      color: #fff;
+      font-size: 28px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      flex-shrink: 0;
+      letter-spacing: -1px;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border-radius: 999px;
+      padding: 8px 14px;
+      gap: 8px;
+      width: 230px;
+    }
+
+    .search-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 14px;
+      width: 100%;
+    }
+
+    .nav-center {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      gap: 6px;
+    }
+
+    .nav-tab {
+      width: 105px;
+      height: 48px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background 0.15s;
+    }
+
+    .nav-tab:hover {
+      background: var(--bg-hover);
+    }
+
+    .nav-tab.active {
+      color: var(--fb-blue);
+    }
+
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--fb-blue);
+      border-radius: 3px 3px 0 0;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      min-width: 260px;
+    }
+
+    .circle-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-input);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background 0.15s;
+    }
+
+    .circle-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background: #e41e3f;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: linear-gradient(135deg, #0866ff, #38bdf8);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* MAIN 3-COLUMN LAYOUT */
+    .layout {
+      display: flex;
+      justify-content: space-between;
+      max-width: 1460px;
+      margin: 0 auto;
+    }
+
+    .sidebar-left, .sidebar-right {
+      width: 300px;
+      position: sticky;
+      top: var(--header-h);
+      height: calc(100vh - var(--header-h));
+      overflow-y: auto;
+      padding: 14px 8px;
+      scrollbar-width: thin;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 15px;
+      text-decoration: none;
+      color: var(--text-primary);
+      transition: background 0.15s;
+    }
+
+    .menu-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .menu-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      background: var(--bg-input);
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: var(--divider);
+      margin: 10px 12px;
+    }
+
+    .sidebar-heading {
+      padding: 6px 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* FEED CENTER */
+    .feed-wrap {
+      flex: 1;
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 16px 12px 60px;
+    }
+
+    /* STORIES */
+    .stories-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+    }
+    .stories-row::-webkit-scrollbar { display: none; }
+
+    .story-card {
+      width: 112px;
+      height: 196px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .story-card:hover {
+      transform: scale(1.02);
+    }
+
+    .story-bg {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      color: #fff;
+    }
+
+    .story-ring {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 3px solid var(--fb-blue);
+      background: var(--bg-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .story-author {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+      line-height: 1.25;
+    }
+
+    .story-create-top {
+      height: 138px;
+      background: linear-gradient(135deg, #0866ff, #60a5fa);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 44px;
+      color: #fff;
+    }
+
+    .story-create-bottom {
+      height: 58px;
+      background: var(--bg-card);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .story-plus {
+      position: absolute;
+      top: -18px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--fb-blue);
+      border: 4px solid var(--bg-card);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* CARDS */
+    .card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    /* COMPOSER */
+    .composer-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .composer-trigger {
+      flex: 1;
+      text-align: left;
+      background: var(--bg-input);
+      border: none;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .composer-trigger:hover {
+      background: var(--bg-hover);
+    }
+
+    .composer-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding-top: 8px;
+    }
+
+    .comp-btn {
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+
+    .comp-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    /* POST ITEM */
+    .post-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .post-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 8px;
+    }
+
+    .post-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .post-author-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .post-feeling {
+      font-weight: 400;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .post-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .post-more {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text-secondary);
+    }
+
+    .post-more:hover {
+      background: var(--bg-hover);
+    }
+
+    .post-text {
+      padding: 4px 16px 12px;
+      font-size: 15px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .post-bg-banner {
+      min-height: 240px;
+      padding: 28px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.35;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .post-image {
+      width: 100%;
+      max-height: 500px;
+      object-fit: cover;
+      display: block;
+      background: #000;
+    }
+
+    .post-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .reaction-summary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .post-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 0 12px;
+      padding: 4px 0;
+      border-top: 1px solid var(--divider);
+      border-bottom: 1px solid var(--divider);
+      position: relative;
+    }
+
+    .action-btn-wrap {
+      position: relative;
+    }
+
+    .action-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      padding: 8px 4px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+
+    .action-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .action-btn.liked {
+      color: var(--fb-blue);
+    }
+    .action-btn.love { color: #f33e58; }
+    .action-btn.haha, .action-btn.wow, .action-btn.sad { color: #f7b125; }
+    .action-btn.angry { color: #e9710f; }
+
+    /* REACTION PICKER POPUP */
+    .reaction-dock {
+      position: absolute;
+      bottom: 105%;
+      left: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--divider);
+      border-radius: 999px;
+      padding: 5px 8px;
+      display: flex;
+      gap: 6px;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: all 0.18s ease;
+      z-index: 20;
+    }
+
+    .action-btn-wrap:hover .reaction-dock {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .react-emoji {
+      font-size: 24px;
+      cursor: pointer;
+      transition: transform 0.15s;
+      user-select: none;
+    }
+
+    .react-emoji:hover {
+      transform: scale(1.32) translateY(-4px);
+    }
+
+    /* COMMENTS */
+    .comments-section {
+      padding: 10px 16px 14px;
+    }
+
+    .comment-item {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .comment-bubble {
+      background: var(--bg-input);
+      border-radius: 16px;
+      padding: 8px 12px;
+      max-width: 88%;
+    }
+
+    .comment-author {
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .comment-text {
+      font-size: 14px;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .comment-time {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-left: 12px;
+      margin-top: 2px;
+    }
+
+    .comment-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .comment-input-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+
+    .comment-input-wrap input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .send-comment-btn {
+      border: none;
+      background: transparent;
+      color: var(--fb-blue);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+      font-size: 15px;
+    }
+
+    /* CONTACTS RIGHT SIDEBAR */
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .contact-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .online-wrap {
+      position: relative;
+    }
+
+    .online-dot {
+      position: absolute;
+      bottom: 1px;
+      right: 1px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #31a24c;
+      border: 2px solid var(--bg-card);
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      background: var(--bg-card);
+      border-radius: 14px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      animation: popIn 0.18s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--divider);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 16px;
+    }
+
+    .modal-textarea {
+      width: 100%;
+      min-height: 110px;
+      border: none;
+      background: transparent;
+      outline: none;
+      resize: none;
+      font-size: 17px;
+      margin-top: 12px;
+    }
+
+    .bg-swatches {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0;
+      align-items: center;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+
+    .swatch.active {
+      border-color: var(--text-primary);
+      transform: scale(1.1);
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      background: var(--fb-blue);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    .primary-btn:hover {
+      background: var(--fb-blue-hover);
+    }
+
+    /* FLOATING MINI CHAT */
+    .chat-dock {
+      position: fixed;
+      bottom: 0;
+      right: 24px;
+      width: 320px;
+      background: var(--bg-card);
+      border-radius: 12px 12px 0 0;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--divider);
+      display: none;
+      flex-direction: column;
+      z-index: 150;
+      overflow: hidden;
+    }
+
+    .chat-dock.open {
+      display: flex;
+    }
+
+    .chat-header {
+      padding: 10px 12px;
+      background: var(--fb-blue);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .chat-messages {
+      height: 240px;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-body);
+    }
+
+    .msg {
+      max-width: 78%;
+      padding: 8px 12px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .msg.them {
+      background: var(--bg-card);
+      align-self: flex-start;
+    }
+
+    .msg.me {
+      background: var(--fb-blue);
+      color: #fff;
+      align-self: flex-end;
+    }
+
+    .chat-input-bar {
+      display: flex;
+      padding: 8px;
+      gap: 6px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--divider);
+    }
+
+    .chat-input-bar input {
+      flex: 1;
+      border: none;
+      background: var(--bg-input);
+      border-radius: 999px;
+      padding: 7px 12px;
+      outline: none;
+      font-size: 13px;
+    }
+
+    /* DROPDOWN POPOVER */
+    .popover {
+      position: fixed;
+      top: 62px;
+      right: 16px;
+      width: 340px;
+      background: var(--bg-card);
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--divider);
+      padding: 12px;
+      display: none;
+      z-index: 160;
+    }
+    .popover.open { display: block; }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #1c1e21;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 300;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 1120px) {
+      .sidebar-left { display: none; }
+    }
+    @media (max-width: 860px) {
+      .sidebar-right { display: none; }
+      .nav-center { display: none; }
+      .search-box { width: 170px; }
+      .nav-left, .nav-right { min-width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP NAVBAR -->
+  <header class="navbar">
+    <div class="nav-left">
+      <a href="#" class="fb-logo" title="Facebook">f</a>
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Tìm kiếm trên Facebook..." />
+      </div>
+    </div>
+
+    <nav class="nav-center">
+      <button class="nav-tab active" data-filter="all" title="Trang chủ">🏠</button>
+      <button class="nav-tab" data-filter="friends" title="Bạn bè">👥</button>
+      <button class="nav-tab" data-filter="photos" title="Ảnh & Video">🎬</button>
+      <button class="nav-tab" data-filter="saved" title="Đã lưu">🔖</button>
+    </nav>
+
+    <div class="nav-right">
+      <button class="circle-btn" id="darkModeBtn" title="Chế độ tối / sáng">🌙</button>
+      <button class="circle-btn" id="msgPopoverBtn" title="Messenger">
+        💬
+        <span class="badge">2</span>
+      </button>
+      <button class="circle-btn" id="notifPopoverBtn" title="Thông báo">
+        🔔
+        <span class="badge" id="notifBadge">3</span>
+      </button>
+      <button class="circle-btn" id="profileEditBtn" title="Trang cá nhân">
+        <div class="avatar" id="navAvatar">KĐ</div>
+      </button>
+    </div>
+  </header>
+
+  <!-- NOTIFICATIONS / MESSENGER POPOVER -->
+  <div class="popover" id="notifPopover">
+    <div style="font-weight:700;font-size:18px;margin-bottom:10px;">Thông báo</div>
+    <div id="notifList"></div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="layout">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar-left">
+      <a href="index.html" class="menu-item"><div class="menu-icon">🏠</div><span>Trang chủ Website</span></a>
+      <div class="menu-item" id="leftProfileBtn">
+        <div class="avatar" id="leftAvatar">KĐ</div>
+        <span id="leftUserName">Kẹo Đẹp Trai</span>
+      </div>
+      <div class="menu-item" onclick="setFilter('friends')">
+        <div class="menu-icon">👥</div>
+        <span>Bạn bè</span>
+      </div>
+      <div class="menu-item" onclick="setFilter('saved')">
+        <div class="menu-icon">🔖</div>
+        <span>Đã lưu</span>
+      </div>
+      <div class="menu-item" onclick="setFilter('photos')">
+        <div class="menu-icon">🖼️</div>
+        <span>Kho ảnh</span>
+      </div>
+      <a href="weather.html" class="menu-item">
+        <div class="menu-icon">🌤️</div>
+        <span>Thời tiết Nho Quan</span>
+      </a>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-heading">Lối tắt của bạn</div>
+      <div class="menu-item" onclick="openChat('Hội Đồng Hương Ninh Bình')">
+        <div class="menu-icon">⛰️</div>
+        <span>Hội Đồng Hương Ninh Bình</span>
+      </div>
+      <div class="menu-item" onclick="openChat('Cộng đồng Lập Trình Web')">
+        <div class="menu-icon">💻</div>
+        <span>Cộng đồng Lập Trình Web</span>
+      </div>
+    </aside>
+
+    <!-- CENTER FEED -->
+    <main class="feed-wrap">
+      <!-- STORIES -->
+      <div class="stories-row" id="storiesRow"></div>
+
+      <!-- POST COMPOSER -->
+      <div class="card">
+        <div class="composer-top">
+          <div class="avatar" id="composerAvatar">KĐ</div>
+          <button class="composer-trigger" id="openComposerBtn">Kẹo ơi, bạn đang nghĩ gì thế?</button>
+        </div>
+        <div class="composer-actions">
+          <button class="comp-btn" onclick="openComposer('video')">🎥 Video trực tiếp</button>
+          <button class="comp-btn" onclick="openComposer('photo')">🖼️ Ảnh/video</button>
+          <button class="comp-btn" onclick="openComposer('feeling')">😊 Cảm xúc/hoạt động</button>
+        </div>
+      </div>
+
+      <!-- POSTS LIST -->
+      <div id="postsContainer"></div>
+    </main>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="sidebar-right">
+      <div class="sidebar-heading">Được tài trợ</div>
+      <a href="weather.html" class="menu-item" style="align-items:flex-start;">
+        <div style="width:76px;height:76px;border-radius:10px;background:linear-gradient(135deg,#1e6091,#56ccf2);display:flex;align-items:center;justify-content:center;font-size:34px;flex-shrink:0;">⛅</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;">Dự Báo Thời Tiết Nho Quan</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">Xem thời tiết 7 ngày tới & hiệu ứng trực quan</div>
+        </div>
+      </a>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-heading">
+        <span>Người liên hệ</span>
+        <span style="font-size:13px;font-weight:400;">🟢 Trực tuyến</span>
+      </div>
+      <div id="contactsList"></div>
+    </aside>
+  </div>
+
+  <!-- CREATE POST MODAL -->
+  <div class="modal-backdrop" id="composerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Tạo bài viết</span>
+        <button class="circle-btn" onclick="closeComposer()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar" id="modalAvatar">KĐ</div>
+          <div>
+            <div style="font-weight:700;font-size:15px;" id="modalUserName">Kẹo Đẹp Trai</div>
+            <select id="feelingSelect" style="margin-top:3px;padding:3px 8px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-input);font-size:12px;">
+              <option value="">🌐 Công khai</option>
+              <option value="đang cảm thấy vui vẻ 😊">😊 đang cảm thấy vui vẻ</option>
+              <option value="đang đi du lịch tại Tràng An 🏞️">🏞️ đang đi du lịch tại Tràng An</option>
+              <option value="đang thưởng thức cà phê ☕">☕ đang thưởng thức cà phê</option>
+              <option value="đang tập trung làm việc 💻">💻 đang tập trung làm việc</option>
+            </select>
+          </div>
+        </div>
+
+        <textarea id="postTextarea" class="modal-textarea" placeholder="Bạn đang nghĩ gì thế?"></textarea>
+
+        <div class="bg-swatches">
+          <span style="font-size:12px;color:var(--text-secondary);">Nền chữ:</span>
+          <div class="swatch active" data-bg="" style="background:var(--bg-input);border:1px solid var(--border-color);" title="Mặc định"></div>
+          <div class="swatch" data-bg="linear-gradient(135deg, #0866ff, #00c6ff)" style="background:linear-gradient(135deg, #0866ff, #00c6ff);"></div>
+          <div class="swatch" data-bg="linear-gradient(135deg, #f43f5e, #fb923c)" style="background:linear-gradient(135deg, #f43f5e, #fb923c);"></div>
+          <div class="swatch" data-bg="linear-gradient(135deg, #8b5cf6, #ec4899)" style="background:linear-gradient(135deg, #8b5cf6, #ec4899);"></div>
+          <div class="swatch" data-bg="linear-gradient(135deg, #10b981, #059669)" style="background:linear-gradient(135deg, #10b981, #059669);"></div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:var(--bg-input);cursor:pointer;font-size:13px;font-weight:600;">
+            🖼️ Chọn ảnh từ máy tính
+            <input type="file" id="imageUploadInput" accept="image/*" style="display:none;" />
+          </label>
+          <div id="imagePreviewWrap" style="margin-top:8px;display:none;position:relative;">
+            <img id="imagePreview" style="width:100%;max-height:200px;object-fit:cover;border-radius:8px;" />
+            <button onclick="clearUploadedImage()" style="position:absolute;top:6px;right:6px;border:none;background:rgba(0,0,0,0.65);color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;">✕</button>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="publishPostBtn">Đăng bài</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE EDIT MODAL -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Chỉnh sửa trang cá nhân</span>
+        <button class="circle-btn" onclick="document.getElementById('profileModal').classList.remove('open')">✕</button>
+      </div>
+      <div class="modal-body">
+        <label style="font-size:13px;font-weight:600;color:var(--text-secondary);">Tên hiển thị</label>
+        <input type="text" id="profileNameInput" style="width:100%;padding:10px 12px;margin:6px 0 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input);font-size:15px;" />
+        <label style="font-size:13px;font-weight:600;color:var(--text-secondary);">Tiểu sử ngắn</label>
+        <input type="text" id="profileBioInput" style="width:100%;padding:10px 12px;margin:6px 0 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input);font-size:15px;" />
+        <button class="primary-btn" id="saveProfileBtn">Lưu thay đổi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORY VIEWER MODAL -->
+  <div class="modal-backdrop" id="storyModal">
+    <div class="modal" style="max-width:360px;background:#111;color:#fff;">
+      <div style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="avatar" id="storyModalAvatar">NB</div>
+          <div>
+            <div style="font-weight:700;font-size:14px;" id="storyModalName">Tên bạn bè</div>
+            <div style="font-size:11px;opacity:0.75;" id="storyModalTime">2 giờ trước</div>
+          </div>
+        </div>
+        <button class="circle-btn" style="background:rgba(255,255,255,0.18);color:#fff;" onclick="document.getElementById('storyModal').classList.remove('open')">✕</button>
+      </div>
+      <div id="storyModalContent" style="height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:22px;font-weight:700;"></div>
+    </div>
+  </div>
+
+  <!-- MINI MESSENGER CHAT -->
+  <div class="chat-dock" id="chatDock">
+    <div class="chat-header">
+      <span id="chatPartnerName">Minh Anh</span>
+      <button onclick="document.getElementById('chatDock').classList.remove('open')" style="border:none;background:transparent;color:#fff;font-size:16px;cursor:pointer;">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-bar">
+      <input type="text" id="chatInput" placeholder="Aa" />
+      <button class="send-comment-btn" id="sendChatBtn">➤</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "fb_clone_data_v1";
+
+    const REACTIONS = {
+      like: { label: "Thích", emoji: "👍", cls: "liked" },
+      love: { label: "Yêu thích", emoji: "❤️", cls: "love" },
+      haha: { label: "Haha", emoji: "😆", cls: "haha" },
+      wow: { label: "Wow", emoji: "😮", cls: "wow" },
+      sad: { label: "Buồn", emoji: "😢", cls: "sad" },
+      angry: { label: "Phẫn nộ", emoji: "😡", cls: "angry" }
+    };
+
+    const STORIES = [
+      { name: "Minh Anh", initials: "MA", time: "1 giờ trước", emoji: "🌄", text: "Sáng sớm ở Cúc Phương không khí trong lành quá!", bg: "linear-gradient(135deg, #059669, #34d399)" },
+      { name: "Hoàng Nam", initials: "HN", time: "3 giờ trước", emoji: "☕", text: "Cà phê sáng thứ Năm đầy năng lượng!", bg: "linear-gradient(135deg, #b45309, #f59e0b)" },
+      { name: "Thu Hà", initials: "TH", time: "5 giờ trước", emoji: "🌸", text: "Cuối tuần này có ai đi Tràng An không?", bg: "linear-gradient(135deg, #db2777, #f472b6)" },
+      { name: "Đức Anh", initials: "ĐA", time: "7 giờ trước", emoji: "⚽", text: "Tối nay làm kèo bóng đá anh em ơi!", bg: "linear-gradient(135deg, #1d4ed8, #38bdf8)" }
+    ];
+
+    const CONTACTS = [
+      { name: "Minh Anh", initials: "MA", reply: "Chào Kẹo nhé! Hôm nay Nho Quan thời tiết đẹp lắm ☀️" },
+      { name: "Hoàng Nam", initials: "HN", reply: "Ok luôn bạn ơi, tối nay rảnh làm ván game nhé!" },
+      { name: "Thu Hà", initials: "TH", reply: "Haha chuẩn luôn, mình vừa xem bài đăng của bạn xong 😆" },
+      { name: "Đức Anh", initials: "ĐA", reply: "5h chiều nay ra sân nhé anh em!" },
+      { name: "Lan Phương", initials: "LP", reply: "Cảm ơn bạn nhiều nha ❤️" }
+    ];
+
+    const DEFAULT_STATE = {
+      user: {
+        name: "Kẹo Đẹp Trai",
+        bio: "Sống tại Nho Quan, Ninh Bình • Yêu công nghệ & khám phá",
+        dark: false
+      },
+      savedIds: [],
+      posts: [
+        {
+          id: "p1",
+          author: "Kẹo Đẹp Trai",
+          feeling: "đang cảm thấy hào hứng 🌤️",
+          time: "Vừa xong • Nho Quan, Ninh Bình",
+          text: "Chào mừng mọi người đến với trang mạng xã hội cá nhân! Hôm nay thời tiết Nho Quan thật dễ chịu, chúc cả nhà một ngày làm việc và học tập thật hiệu quả nhé!",
+          bg: "linear-gradient(135deg, #0866ff, #00c6ff)",
+          image: "",
+          userReaction: "love",
+          counts: { like: 24, love: 18, haha: 3, wow: 2, sad: 0, angry: 0 },
+          shares: 4,
+          comments: [
+            { id: "c1", author: "Minh Anh", text: "Giao diện xịn quá Kẹo ơi! 🔥", time: "2 phút trước" },
+            { id: "c2", author: "Hoàng Nam", text: "Chúc ông bạn ngày mới nhiều năng lượng nhé!", time: "1 phút trước" }
+          ]
+        },
+        {
+          id: "p2",
+          author: "Thu Hà",
+          feeling: "đang đi du lịch tại Ninh Bình 🏞️",
+          time: "2 giờ trước",
+          text: "Một buổi chiều bình yên giữa núi non non nước hữu tình. Ai về quê hương Ninh Bình nhớ ghé chơi nhé!",
+          bg: "",
+          image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=80",
+          userReaction: null,
+          counts: { like: 56, love: 31, haha: 1, wow: 9, sad: 0, angry: 0 },
+          shares: 7,
+          comments: [
+            { id: "c3", author: "Đức Anh", text: "Cảnh đẹp xuất sắc luôn!", time: "1 giờ trước" }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+    let activeFilter = "all";
+    let searchQuery = "";
+    let selectedBg = "";
+    let uploadedImageData = "";
+    let currentChatPartner = "Minh Anh";
+    const chatHistories = {
+      "Minh Anh": [{ from: "them", text: "Chào Kẹo! Đang làm gì đấy?" }]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getInitials(name) {
+      const parts = name.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2500);
+    }
+
+    function syncUserUI() {
+      const initials = getInitials(state.user.name);
+      ["navAvatar", "leftAvatar", "composerAvatar", "modalAvatar"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = initials;
+      });
+      document.getElementById("leftUserName").textContent = state.user.name;
+      document.getElementById("modalUserName").textContent = state.user.name;
+      const firstName = state.user.name.trim().split(/\s+/)[0];
+      document.getElementById("openComposerBtn").textContent = `${firstName} ơi, bạn đang nghĩ gì thế?`;
+
+      if (state.user.dark) {
+        document.body.classList.add("dark");
+        document.getElementById("darkModeBtn").textContent = "☀️";
+      } else {
+        document.body.classList.remove("dark");
+        document.getElementById("darkModeBtn").textContent = "🌙";
+      }
+    }
+
+    function renderStories() {
+      const row = document.getElementById("storiesRow");
+      row.innerHTML = `
+        <div class="story-card" onclick="openComposer('story')">
+          <div class="story-create-top">📸</div>
+          <div class="story-create-bottom">
+            <div class="story-plus">+</div>
+            <span>Tạo tin</span>
+          </div>
+        </div>
+      `;
+      STORIES.forEach((s, i) => {
+        const div = document.createElement("div");
+        div.className = "story-card";
+        div.innerHTML = `
+          <div class="story-bg" style="background:${s.bg};">${s.emoji}</div>
+          <div class="story-ring" style="color:#050505;">${s.initials}</div>
+          <div class="story-author">${s.name}</div>
+        `;
+        div.onclick = () => openStoryModal(i);
+        row.appendChild(div);
+      });
+    }
+
+    function openStoryModal(idx) {
+      const s = STORIES[idx];
+      document.getElementById("storyModalAvatar").textContent = s.initials;
+      document.getElementById("storyModalName").textContent = s.name;
+      document.getElementById("storyModalTime").textContent = s.time;
+      const content = document.getElementById("storyModalContent");
+      content.style.background = s.bg;
+      content.innerHTML = `<div style="font-size:64px;margin-bottom:16px;">${s.emoji}</div><div>${s.text}</div>`;
+      document.getElementById("storyModal").classList.add("open");
+    }
+
+    function renderContacts() {
+      const list = document.getElementById("contactsList");
+      list.innerHTML = "";
+      CONTACTS.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "contact-item";
+        div.innerHTML = `
+          <div class="online-wrap">
+            <div class="avatar" style="width:34px;height:34px;font-size:13px;">${c.initials}</div>
+            <span class="online-dot"></span>
+          </div>
+          <span>${c.name}</span>
+        `;
+        div.onclick = () => openChat(c.name);
+        list.appendChild(div);
+      });
+    }
+
+    function renderNotifications() {
+      const list = document.getElementById("notifList");
+      const items = [
+        { icon: "❤️", text: "<b>Minh Anh</b> đã bày tỏ cảm xúc về bài viết của bạn.", time: "5 phút trước" },
+        { icon: "💬", text: "<b>Hoàng Nam</b> đã bình luận: "Chúc ông bạn ngày mới nhiều năng lượng nhé!"", time: "10 phút trước" },
+        { icon: "🌤️", text: "Cập nhật thời tiết Nho Quan: Trời quang đãng, nhiệt độ dễ chịu.", time: "1 giờ trước" }
+      ];
+      list.innerHTML = items.map(it => `
+        <div class="menu-item" style="font-weight:400;font-size:14px;">
+          <div class="menu-icon">${it.icon}</div>
+          <div>
+            <div>${it.text}</div>
+            <div style="font-size:12px;color:var(--fb-blue);margin-top:2px;">${it.time}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderPosts() {
+      const container = document.getElementById("postsContainer");
+      let filtered = state.posts;
+
+      if (activeFilter === "saved") {
+        filtered = filtered.filter(p => state.savedIds.includes(p.id));
+      } else if (activeFilter === "photos") {
+        filtered = filtered.filter(p => Boolean(p.image));
+      } else if (activeFilter === "friends") {
+        filtered = filtered.filter(p => p.author !== state.user.name);
+      }
+
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        filtered = filtered.filter(p =>
+          p.text.toLowerCase().includes(q) ||
+          p.author.toLowerCase().includes(q) ||
+          p.comments.some(c => c.text.toLowerCase().includes(q))
+        );
+      }
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="card" style="text-align:center;padding:32px 16px;color:var(--text-secondary);">
+            <div style="font-size:36px;margin-bottom:8px;">📭</div>
+            <div style="font-weight:700;font-size:16px;">Chưa có bài viết nào ở mục này</div>
+            <div style="font-size:13px;margin-top:4px;">Hãy đăng bài mới hoặc chuyển sang tab Trang chủ nhé!</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = "";
+      filtered.forEach(post => {
+        const totalReacts = Object.values(post.counts).reduce((a, b) => a + b, 0);
+        const topIcons = Object.entries(post.counts)
+          .filter(([, v]) => v > 0)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([k]) => REACTIONS[k].emoji)
+          .join("");
+
+        const userReactObj = post.userReaction ? REACTIONS[post.userReaction] : null;
+        const isSaved = state.savedIds.includes(post.id);
+
+        const article = document.createElement("article");
+        article.className = "card post-card";
+        article.innerHTML = `
+          <div class="post-header">
+            <div class="post-user">
+              <div class="avatar">${getInitials(post.author)}</div>
+              <div>
+                <div class="post-author-name">
+                  ${escapeHtml(post.author)}
+                  ${post.feeling ? `<span class="post-feeling">${escapeHtml(post.feeling)}</span>` : ""}
+                </div>
+                <div class="post-meta">${escapeHtml(post.time)}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <button class="post-more" title="${isSaved ? "Bỏ lưu" : "Lưu bài viết"}" onclick="toggleSave('${post.id}')">${isSaved ? "🔖" : "📑"}</button>
+              <button class="post-more" title="Xóa bài viết" onclick="deletePost('${post.id}')">🗑️</button>
+            </div>
+          </div>
+
+          ${post.bg && !post.image
+            ? `<div class="post-bg-banner" style="background:${post.bg};">${escapeHtml(post.text)}</div>`
+            : `<div class="post-text">${escapeHtml(post.text)}</div>`
+          }
+
+          ${post.image ? `<img src="${post.image}" class="post-image" alt="Ảnh bài viết" />` : ""}
+
+          <div class="post-stats">
+            <div class="reaction-summary">
+              <span>${topIcons || "👍"}</span>
+              <span>${totalReacts}</span>
+            </div>
+            <div>
+              <span>${post.comments.length} bình luận</span> •
+              <span>${post.shares} lượt chia sẻ</span>
+            </div>
+          </div>
+
+          <div class="post-actions">
+            <div class="action-btn-wrap">
+              <div class="reaction-dock">
+                ${Object.entries(REACTIONS).map(([key, r]) =>
+                  `<span class="react-emoji" title="${r.label}" onclick="setReaction('${post.id}', '${key}')">${r.emoji}</span>`
+                ).join("")}
+              </div>
+              <button class="action-btn ${userReactObj ? userReactObj.cls : ""}" onclick="toggleLike('${post.id}')">
+                <span>${userReactObj ? userReactObj.emoji : "👍"}</span>
+                <span>${userReactObj ? userReactObj.label : "Thích"}</span>
+              </button>
+            </div>
+            <button class="action-btn" onclick="document.getElementById('cinput-${post.id}').focus()">
+              <span>💬</span><span>Bình luận</span>
+            </button>
+            <button class="action-btn" onclick="sharePost('${post.id}')">
+              <span>↗️</span><span>Chia sẻ</span>
+            </button>
+          </div>
+
+          <div class="comments-section">
+            ${post.comments.map(c => `
+              <div class="comment-item">
+                <div class="avatar" style="width:32px;height:32px;font-size:12px;">${getInitials(c.author)}</div>
+                <div>
+                  <div class="comment-bubble">
+                    <div class="comment-author">${escapeHtml(c.author)}</div>
+                    <div class="comment-text">${escapeHtml(c.text)}</div>
+                  </div>
+                  <div class="comment-time">${escapeHtml(c.time)}</div>
+                </div>
+              </div>
+            `).join("")}
+
+            <div class="comment-input-row">
+              <div class="avatar" style="width:32px;height:32px;font-size:12px;">${getInitials(state.user.name)}</div>
+              <div class="comment-input-wrap">
+                <input type="text" id="cinput-${post.id}" placeholder="Viết bình luận..." onkeydown="if(event.key==='Enter') addComment('${post.id}')" />
+                <button class="send-comment-btn" onclick="addComment('${post.id}')">➤</button>
+              </div>
+            </div>
+          </div>
+        `;
+        container.appendChild(article);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toggleLike(postId) {
+      const p = state.posts.find(x => x.id === postId);
+      if (!p) return;
+      if (p.userReaction) {
+        p.counts[p.userReaction] = Math.max(0, p.counts[p.userReaction] - 1);
+        p.userReaction = null;
+      } else {
+        p.userReaction = "like";
+        p.counts.like += 1;
+      }
+      saveState();
+      renderPosts();
+    }
+
+    function setReaction(postId, type) {
+      const p = state.posts.find(x => x.id === postId);
+      if (!p) return;
+      if (p.userReaction) {
+        p.counts[p.userReaction] = Math.max(0, p.counts[p.userReaction] - 1);
+      }
+      p.userReaction = type;
+      p.counts[type] += 1;
+      saveState();
+      renderPosts();
+    }
+
+    function addComment(postId) {
+      const input = document.getElementById(`cinput-${postId}`);
+      const text = input.value.trim();
+      if (!text) return;
+      const p = state.posts.find(x => x.id === postId);
+      if (!p) return;
+      p.comments.push({
+        id: "c" + Date.now(),
+        author: state.user.name,
+        text,
+        time: "Vừa xong"
+      });
+      saveState();
+      renderPosts();
+    }
+
+    function sharePost(postId) {
+      const p = state.posts.find(x => x.id === postId);
+      if (!p) return;
+      p.shares += 1;
+      saveState();
+      renderPosts();
+      showToast("Đã chia sẻ bài viết lên bảng tin của bạn!");
+    }
+
+    function toggleSave(postId) {
+      const idx = state.savedIds.indexOf(postId);
+      if (idx >= 0) {
+        state.savedIds.splice(idx, 1);
+        showToast("Đã bỏ lưu bài viết");
+      } else {
+        state.savedIds.push(postId);
+        showToast("Đã lưu bài viết vào mục Đã lưu");
+      }
+      saveState();
+      renderPosts();
+    }
+
+    function deletePost(postId) {
+      if (!confirm("Bạn có chắc muốn xóa bài viết này?")) return;
+      state.posts = state.posts.filter(p => p.id !== postId);
+      saveState();
+      renderPosts();
+      showToast("Đã xóa bài viết");
+    }
+
+    /* COMPOSER LOGIC */
+    function openComposer(mode) {
+      document.getElementById("composerModal").classList.add("open");
+      if (mode === "feeling") {
+        document.getElementById("feelingSelect").focus();
+      } else if (mode === "photo") {
+        document.getElementById("imageUploadInput").click();
+      } else {
+        document.getElementById("postTextarea").focus();
+      }
+    }
+
+    function closeComposer() {
+      document.getElementById("composerModal").classList.remove("open");
+    }
+
+    document.getElementById("openComposerBtn").onclick = () => openComposer("text");
+
+    document.querySelectorAll(".swatch").forEach(sw => {
+      sw.onclick = () => {
+        document.querySelectorAll(".swatch").forEach(x => x.classList.remove("active"));
+        sw.classList.add("active");
+        selectedBg = sw.dataset.bg;
+      };
+    });
+
+    document.getElementById("imageUploadInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedImageData = ev.target.result;
+        document.getElementById("imagePreview").src = uploadedImageData;
+        document.getElementById("imagePreviewWrap").style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function clearUploadedImage() {
+      uploadedImageData = "";
+      document.getElementById("imageUploadInput").value = "";
+      document.getElementById("imagePreviewWrap").style.display = "none";
+    }
+
+    document.getElementById("publishPostBtn").onclick = () => {
+      const text = document.getElementById("postTextarea").value.trim();
+      const feeling = document.getElementById("feelingSelect").value;
+      if (!text && !uploadedImageData) {
+        showToast("Hãy viết nội dung hoặc chọn ảnh trước khi đăng!");
+        return;
+      }
+
+      state.posts.unshift({
+        id: "p" + Date.now(),
+        author: state.user.name,
+        feeling,
+        time: "Vừa xong • Nho Quan, Ninh Bình",
+        text,
+        bg: uploadedImageData ? "" : selectedBg,
+        image: uploadedImageData,
+        userReaction: null,
+        counts: { like: 0, love: 0, haha: 0, wow: 0, sad: 0, angry: 0 },
+        shares: 0,
+        comments: []
+      });
+
+      document.getElementById("postTextarea").value = "";
+      document.getElementById("feelingSelect").value = "";
+      clearUploadedImage();
+      closeComposer();
+      saveState();
+      renderPosts();
+      showToast("Đăng bài viết thành công!");
+    };
+
+    /* TABS & SEARCH */
+    function setFilter(filter) {
+      activeFilter = filter;
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.filter === filter);
+      });
+      renderPosts();
+    }
+
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.onclick = () => setFilter(btn.dataset.filter);
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim();
+      renderPosts();
+    });
+
+    /* DARK MODE */
+    document.getElementById("darkModeBtn").onclick = () => {
+      state.user.dark = !state.user.dark;
+      saveState();
+      syncUserUI();
+    };
+
+    /* NOTIFICATIONS POPOVER */
+    document.getElementById("notifPopoverBtn").onclick = (e) => {
+      e.stopPropagation();
+      document.getElementById("notifPopover").classList.toggle("open");
+      document.getElementById("notifBadge").style.display = "none";
+    };
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#notifPopover")) {
+        document.getElementById("notifPopover").classList.remove("open");
+      }
+    });
+
+    /* PROFILE EDIT */
+    function openProfileModal() {
+      document.getElementById("profileNameInput").value = state.user.name;
+      document.getElementById("profileBioInput").value = state.user.bio;
+      document.getElementById("profileModal").classList.add("open");
+    }
+
+    document.getElementById("profileEditBtn").onclick = openProfileModal;
+    document.getElementById("leftProfileBtn").onclick = openProfileModal;
+
+    document.getElementById("saveProfileBtn").onclick = () => {
+      const newName = document.getElementById("profileNameInput").value.trim();
+      const newBio = document.getElementById("profileBioInput").value.trim();
+      if (newName) state.user.name = newName;
+      if (newBio) state.user.bio = newBio;
+      saveState();
+      syncUserUI();
+      renderPosts();
+      document.getElementById("profileModal").classList.remove("open");
+      showToast("Đã cập nhật thông tin cá nhân!");
+    };
+
+    /* MESSENGER CHAT */
+    function openChat(partnerName) {
+      currentChatPartner = partnerName;
+      document.getElementById("chatPartnerName").textContent = partnerName;
+      if (!chatHistories[partnerName]) {
+        chatHistories[partnerName] = [{ from: "them", text: `Xin chào ${state.user.name}! 👋` }];
+      }
+      renderChatMessages();
+      document.getElementById("chatDock").classList.add("open");
+      document.getElementById("chatInput").focus();
+    }
+
+    document.getElementById("msgPopoverBtn").onclick = () => openChat("Minh Anh");
+
+    function renderChatMessages() {
+      const box = document.getElementById("chatMessages");
+      const msgs = chatHistories[currentChatPartner] || [];
+      box.innerHTML = msgs.map(m => `<div class="msg ${m.from}">${escapeHtml(m.text)}</div>`).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChatMessage() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      chatHistories[currentChatPartner].push({ from: "me", text });
+      input.value = "";
+      renderChatMessages();
+
+      setTimeout(() => {
+        const contact = CONTACTS.find(c => c.name === currentChatPartner);
+        const reply = contact ? contact.reply : "Tin nhắn đã nhận! 👍";
+        chatHistories[currentChatPartner].push({ from: "them", text: reply });
+        renderChatMessages();
+      }, 650);
+    }
+
+    document.getElementById("sendChatBtn").onclick = sendChatMessage;
+    document.getElementById("chatInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendChatMessage();
+    });
+
+    /* INIT */
+    syncUserUI();
+    renderStories();
+    renderContacts();
+    renderNotifications();
+    renderPosts();
+  </script>
+</body>
+</html>

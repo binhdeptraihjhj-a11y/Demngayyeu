@@ -16,7 +16,8 @@
       --divider: #e4e6eb;
       --fb-blue: #0866ff;
       --fb-blue-hover: #075ce5;
-      --fb-blue-light: #e7f3ff;
+      --fb-green: #42b72a;
+      --fb-green-hover: #36a420;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.1);
       --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.15);
       --header-h: 56px;
@@ -33,36 +34,153 @@
       --divider: #3e4042;
       --fb-blue: #2d88ff;
       --fb-blue-hover: #4599ff;
-      --fb-blue-light: rgba(45, 136, 255, 0.2);
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
       --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: var(--bg-body);
       color: var(--text-primary);
-      padding-top: var(--header-h);
       transition: background-color 0.2s, color 0.2s;
     }
 
-    button, input, textarea {
+    body.logged-in {
+      padding-top: var(--header-h);
+    }
+
+    button, input, textarea, select {
       font-family: inherit;
       color: inherit;
+    }
+
+    /* LOGIN SCREEN */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: var(--bg-body);
+    }
+
+    .auth-wrap {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 40px;
+    }
+
+    .auth-brand {
+      flex: 1;
+      max-width: 480px;
+    }
+
+    .auth-brand h1 {
+      color: #0866ff;
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      margin-bottom: 12px;
+    }
+
+    .auth-brand p {
+      font-size: 22px;
+      line-height: 1.35;
+      color: var(--text-primary);
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-card);
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 13px 15px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-input);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .auth-input:focus {
+      border-color: var(--fb-blue);
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--fb-blue);
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-login:hover { background: var(--fb-blue-hover); }
+
+    .btn-register {
+      display: block;
+      margin: 14px auto 4px;
+      padding: 11px 20px;
+      border: none;
+      border-radius: 8px;
+      background: var(--fb-green);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-register:hover { background: var(--fb-green-hover); }
+
+    .quick-accounts {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--divider);
+    }
+
+    .quick-acc-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      margin-top: 6px;
+      border: 1px solid var(--divider);
+      border-radius: 8px;
+      background: var(--bg-input);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    .quick-acc-btn:hover { background: var(--bg-hover); }
+
+    @media (max-width: 820px) {
+      .auth-wrap { flex-direction: column; text-align: center; gap: 24px; }
+      .auth-brand h1 { font-size: 42px; }
+      .auth-brand p { font-size: 17px; }
     }
 
     /* NAVBAR */
     .navbar {
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
+      top: 0; left: 0; right: 0;
       height: var(--header-h);
       background: var(--bg-card);
       box-shadow: var(--shadow-sm);
@@ -73,997 +191,329 @@
       z-index: 100;
     }
 
-    .nav-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 260px;
-    }
+    .nav-left { display: flex; align-items: center; gap: 10px; min-width: 240px; }
 
     .fb-logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
+      width: 40px; height: 40px; border-radius: 50%;
       background: linear-gradient(180deg, #18acfe 0%, #0163e0 100%);
-      color: #fff;
-      font-size: 28px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-decoration: none;
-      flex-shrink: 0;
-      letter-spacing: -1px;
+      color: #fff; font-size: 28px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      text-decoration: none; flex-shrink: 0;
     }
 
     .search-box {
-      display: flex;
-      align-items: center;
-      background: var(--bg-input);
-      border-radius: 999px;
-      padding: 8px 14px;
-      gap: 8px;
-      width: 230px;
+      display: flex; align-items: center;
+      background: var(--bg-input); border-radius: 999px;
+      padding: 8px 14px; gap: 8px; width: 220px;
     }
 
     .search-box input {
-      border: none;
-      background: transparent;
-      outline: none;
-      font-size: 14px;
-      width: 100%;
+      border: none; background: transparent; outline: none; font-size: 14px; width: 100%;
     }
 
-    .nav-center {
-      display: flex;
-      align-items: center;
-      height: 100%;
-      gap: 6px;
-    }
+    .nav-center { display: flex; align-items: center; height: 100%; gap: 6px; }
 
     .nav-tab {
-      width: 105px;
-      height: 48px;
-      border-radius: 10px;
-      border: none;
-      background: transparent;
-      font-size: 22px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      transition: background 0.15s;
+      width: 100px; height: 48px; border-radius: 10px; border: none;
+      background: transparent; font-size: 22px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; transition: background 0.15s;
     }
-
-    .nav-tab:hover {
-      background: var(--bg-hover);
-    }
-
-    .nav-tab.active {
-      color: var(--fb-blue);
-    }
-
+    .nav-tab:hover { background: var(--bg-hover); }
+    .nav-tab.active { color: var(--fb-blue); }
     .nav-tab.active::after {
-      content: "";
-      position: absolute;
-      bottom: -4px;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: var(--fb-blue);
-      border-radius: 3px 3px 0 0;
+      content: ""; position: absolute; bottom: -4px; left: 0; right: 0;
+      height: 3px; background: var(--fb-blue); border-radius: 3px 3px 0 0;
     }
 
-    .nav-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      min-width: 260px;
-    }
+    .nav-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 240px; }
 
     .circle-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      border: none;
-      background: var(--bg-input);
-      font-size: 18px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      transition: background 0.15s;
+      width: 40px; height: 40px; border-radius: 50%; border: none;
+      background: var(--bg-input); font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; transition: background 0.15s;
     }
-
-    .circle-btn:hover {
-      background: var(--bg-hover);
-    }
+    .circle-btn:hover { background: var(--bg-hover); }
 
     .badge {
-      position: absolute;
-      top: -3px;
-      right: -3px;
-      background: #e41e3f;
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 999px;
+      position: absolute; top: -3px; right: -3px;
+      background: #e41e3f; color: #fff; font-size: 11px; font-weight: 700;
+      padding: 1px 5px; border-radius: 999px;
     }
 
     .avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      object-fit: cover;
+      width: 38px; height: 38px; border-radius: 50%;
       background: linear-gradient(135deg, #0866ff, #38bdf8);
-      color: #fff;
-      font-weight: 700;
-      font-size: 15px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      overflow: hidden;
+      color: #fff; font-weight: 700; font-size: 15px;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; overflow: hidden;
     }
 
-    .avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    /* MAIN 3-COLUMN LAYOUT */
-    .layout {
-      display: flex;
-      justify-content: space-between;
-      max-width: 1460px;
-      margin: 0 auto;
-    }
+    /* MAIN LAYOUT */
+    .layout { display: flex; justify-content: space-between; max-width: 1460px; margin: 0 auto; }
 
     .sidebar-left, .sidebar-right {
-      width: 300px;
-      position: sticky;
-      top: var(--header-h);
-      height: calc(100vh - var(--header-h));
-      overflow-y: auto;
-      padding: 14px 8px;
-      scrollbar-width: thin;
+      width: 300px; position: sticky; top: var(--header-h);
+      height: calc(100vh - var(--header-h)); overflow-y: auto; padding: 14px 8px;
     }
 
     .menu-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 15px;
-      text-decoration: none;
-      color: var(--text-primary);
-      transition: background 0.15s;
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 15px;
+      text-decoration: none; color: var(--text-primary); transition: background 0.15s;
     }
-
-    .menu-item:hover {
-      background: var(--bg-hover);
-    }
+    .menu-item:hover { background: var(--bg-hover); }
 
     .menu-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      background: var(--bg-input);
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; background: var(--bg-input);
     }
 
-    .sidebar-divider {
-      height: 1px;
-      background: var(--divider);
-      margin: 10px 12px;
-    }
+    .sidebar-divider { height: 1px; background: var(--divider); margin: 10px 12px; }
+    .sidebar-heading { padding: 6px 12px; font-size: 16px; font-weight: 700; color: var(--text-secondary); display: flex; justify-content: space-between; }
 
-    .sidebar-heading {
-      padding: 6px 12px;
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--text-secondary);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    /* FEED CENTER */
-    .feed-wrap {
-      flex: 1;
-      max-width: 620px;
-      margin: 0 auto;
-      padding: 16px 12px 60px;
-    }
+    .feed-wrap { flex: 1; max-width: 620px; margin: 0 auto; padding: 16px 12px 60px; }
 
     /* STORIES */
-    .stories-row {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 16px;
-      scrollbar-width: none;
-    }
+    .stories-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 16px; scrollbar-width: none; }
     .stories-row::-webkit-scrollbar { display: none; }
 
     .story-card {
-      width: 112px;
-      height: 196px;
-      border-radius: 14px;
-      background: var(--bg-card);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-      position: relative;
-      flex-shrink: 0;
-      cursor: pointer;
-      transition: transform 0.2s;
+      width: 112px; height: 196px; border-radius: 14px;
+      background: var(--bg-card); box-shadow: var(--shadow-sm);
+      overflow: hidden; position: relative; flex-shrink: 0; cursor: pointer;
     }
-
-    .story-card:hover {
-      transform: scale(1.02);
-    }
-
-    .story-bg {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 42px;
-      color: #fff;
-    }
-
+    .story-bg { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 42px; color: #fff; }
     .story-ring {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      border: 3px solid var(--fb-blue);
-      background: var(--bg-card);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 13px;
+      position: absolute; top: 10px; left: 10px; width: 38px; height: 38px; border-radius: 50%;
+      border: 3px solid var(--fb-blue); background: var(--bg-card);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;
     }
+    .story-author { position: absolute; bottom: 8px; left: 8px; right: 8px; color: #fff; font-size: 12px; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,0.75); }
+    .story-create-top { height: 138px; background: linear-gradient(135deg, #0866ff, #60a5fa); display: flex; align-items: center; justify-content: center; font-size: 44px; color: #fff; }
+    .story-create-bottom { height: 58px; background: var(--bg-card); position: relative; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; font-size: 12px; font-weight: 700; }
+    .story-plus { position: absolute; top: -18px; width: 36px; height: 36px; border-radius: 50%; background: var(--fb-blue); border: 4px solid var(--bg-card); color: #fff; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 
-    .story-author {
-      position: absolute;
-      bottom: 8px;
-      left: 8px;
-      right: 8px;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
-      line-height: 1.25;
-    }
+    /* CARDS & COMPOSER */
+    .card { background: var(--bg-card); border-radius: 12px; box-shadow: var(--shadow-sm); padding: 14px 16px; margin-bottom: 16px; }
+    .composer-top { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--divider); }
+    .composer-trigger { flex: 1; text-align: left; background: var(--bg-input); border: none; border-radius: 999px; padding: 10px 16px; font-size: 15px; color: var(--text-secondary); cursor: pointer; }
+    .composer-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-top: 8px; }
+    .comp-btn { border: none; background: transparent; border-radius: 8px; padding: 8px; font-size: 14px; font-weight: 600; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .comp-btn:hover { background: var(--bg-hover); }
 
-    .story-create-top {
-      height: 138px;
-      background: linear-gradient(135deg, #0866ff, #60a5fa);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 44px;
-      color: #fff;
-    }
-
-    .story-create-bottom {
-      height: 58px;
-      background: var(--bg-card);
-      position: relative;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      padding-bottom: 8px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .story-plus {
-      position: absolute;
-      top: -18px;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: var(--fb-blue);
-      border: 4px solid var(--bg-card);
-      color: #fff;
-      font-size: 20px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* CARDS */
-    .card {
-      background: var(--bg-card);
-      border-radius: 12px;
-      box-shadow: var(--shadow-sm);
-      padding: 14px 16px;
-      margin-bottom: 16px;
-    }
-
-    /* COMPOSER */
-    .composer-top {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--divider);
-    }
-
-    .composer-trigger {
-      flex: 1;
-      text-align: left;
-      background: var(--bg-input);
-      border: none;
-      border-radius: 999px;
-      padding: 10px 16px;
-      font-size: 15px;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    .composer-trigger:hover {
-      background: var(--bg-hover);
-    }
-
-    .composer-actions {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      padding-top: 8px;
-    }
-
-    .comp-btn {
-      border: none;
-      background: transparent;
-      border-radius: 8px;
-      padding: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.15s;
-    }
-
-    .comp-btn:hover {
-      background: var(--bg-hover);
-    }
-
-    /* POST ITEM */
-    .post-card {
-      padding: 0;
-      overflow: hidden;
-    }
-
-    .post-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px 8px;
-    }
-
-    .post-user {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .post-author-name {
-      font-weight: 700;
-      font-size: 15px;
-    }
-
-    .post-feeling {
-      font-weight: 400;
-      color: var(--text-secondary);
-      font-size: 14px;
-    }
-
-    .post-meta {
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }
-
-    .post-more {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: none;
-      background: transparent;
-      font-size: 18px;
-      cursor: pointer;
-      color: var(--text-secondary);
-    }
-
-    .post-more:hover {
-      background: var(--bg-hover);
-    }
-
-    .post-text {
-      padding: 4px 16px 12px;
-      font-size: 15px;
-      line-height: 1.45;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .post-bg-banner {
-      min-height: 240px;
-      padding: 28px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      font-size: 24px;
-      font-weight: 800;
-      color: #fff;
-      line-height: 1.35;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-    }
-
-    .post-image {
-      width: 100%;
-      max-height: 500px;
-      object-fit: cover;
-      display: block;
-      background: #000;
-    }
-
-    .post-stats {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 16px;
-      font-size: 14px;
-      color: var(--text-secondary);
-    }
-
-    .reaction-summary {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .post-actions {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      margin: 0 12px;
-      padding: 4px 0;
-      border-top: 1px solid var(--divider);
-      border-bottom: 1px solid var(--divider);
-      position: relative;
-    }
-
-    .action-btn-wrap {
-      position: relative;
-    }
-
-    .action-btn {
-      width: 100%;
-      border: none;
-      background: transparent;
-      border-radius: 6px;
-      padding: 8px 4px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.15s;
-    }
-
-    .action-btn:hover {
-      background: var(--bg-hover);
-    }
-
-    .action-btn.liked {
-      color: var(--fb-blue);
-    }
+    /* POSTS */
+    .post-card { padding: 0; overflow: hidden; }
+    .post-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; }
+    .post-user { display: flex; align-items: center; gap: 10px; }
+    .post-author-name { font-weight: 700; font-size: 15px; }
+    .post-feeling { font-weight: 400; color: var(--text-secondary); font-size: 14px; }
+    .post-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .post-more { width: 34px; height: 34px; border-radius: 50%; border: none; background: transparent; font-size: 18px; cursor: pointer; color: var(--text-secondary); }
+    .post-text { padding: 4px 16px 12px; font-size: 15px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .post-bg-banner { min-height: 220px; padding: 28px 24px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 23px; font-weight: 800; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.28); }
+    .post-image { width: 100%; max-height: 500px; object-fit: cover; display: block; }
+    .post-stats { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; font-size: 14px; color: var(--text-secondary); }
+    .post-actions { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 12px; padding: 4px 0; border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
+    .action-btn-wrap { position: relative; }
+    .action-btn { width: 100%; border: none; background: transparent; border-radius: 6px; padding: 8px 4px; font-size: 14px; font-weight: 600; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .action-btn:hover { background: var(--bg-hover); }
+    .action-btn.liked { color: var(--fb-blue); }
     .action-btn.love { color: #f33e58; }
     .action-btn.haha, .action-btn.wow, .action-btn.sad { color: #f7b125; }
     .action-btn.angry { color: #e9710f; }
 
-    /* REACTION PICKER POPUP */
     .reaction-dock {
-      position: absolute;
-      bottom: 105%;
-      left: 0;
-      background: var(--bg-card);
-      border: 1px solid var(--divider);
-      border-radius: 999px;
-      padding: 5px 8px;
-      display: flex;
-      gap: 6px;
-      box-shadow: var(--shadow-md);
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(6px);
-      transition: all 0.18s ease;
-      z-index: 20;
+      position: absolute; bottom: 105%; left: 0; background: var(--bg-card); border: 1px solid var(--divider);
+      border-radius: 999px; padding: 5px 8px; display: flex; gap: 6px; box-shadow: var(--shadow-md);
+      opacity: 0; pointer-events: none; transform: translateY(6px); transition: all 0.18s ease; z-index: 20;
     }
-
-    .action-btn-wrap:hover .reaction-dock {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateY(0);
-    }
-
-    .react-emoji {
-      font-size: 24px;
-      cursor: pointer;
-      transition: transform 0.15s;
-      user-select: none;
-    }
-
-    .react-emoji:hover {
-      transform: scale(1.32) translateY(-4px);
-    }
+    .action-btn-wrap:hover .reaction-dock { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .react-emoji { font-size: 24px; cursor: pointer; user-select: none; }
 
     /* COMMENTS */
-    .comments-section {
-      padding: 10px 16px 14px;
-    }
+    .comments-section { padding: 10px 16px 14px; }
+    .comment-item { display: flex; gap: 8px; margin-bottom: 8px; }
+    .comment-bubble { background: var(--bg-input); border-radius: 16px; padding: 8px 12px; max-width: 88%; }
+    .comment-author { font-weight: 700; font-size: 13px; }
+    .comment-text { font-size: 14px; margin-top: 2px; }
+    .comment-time { font-size: 11px; color: var(--text-secondary); margin-left: 12px; margin-top: 2px; }
+    .comment-input-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .comment-input-wrap { flex: 1; display: flex; align-items: center; background: var(--bg-input); border-radius: 999px; padding: 6px 12px; }
+    .comment-input-wrap input { flex: 1; border: none; background: transparent; outline: none; font-size: 14px; }
+    .send-comment-btn { border: none; background: transparent; color: var(--fb-blue); font-weight: 700; cursor: pointer; padding: 4px 6px; font-size: 15px; }
 
-    .comment-item {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
+    /* CONTACTS & MODALS */
+    .contact-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .contact-item:hover { background: var(--bg-hover); }
+    .online-wrap { position: relative; }
+    .online-dot { position: absolute; bottom: 1px; right: 1px; width: 10px; height: 10px; border-radius: 50%; background: #31a24c; border: 2px solid var(--bg-card); }
 
-    .comment-bubble {
-      background: var(--bg-input);
-      border-radius: 16px;
-      padding: 8px 12px;
-      max-width: 88%;
-    }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 500px; background: var(--bg-card); border-radius: 14px; box-shadow: var(--shadow-md); overflow: hidden; }
+    .modal-header { padding: 14px 16px; border-bottom: 1px solid var(--divider); display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: 700; }
+    .modal-body { padding: 16px; }
+    .modal-textarea { width: 100%; min-height: 110px; border: none; background: transparent; outline: none; resize: none; font-size: 17px; margin-top: 12px; }
+    .bg-swatches { display: flex; gap: 8px; margin: 10px 0; align-items: center; }
+    .swatch { width: 28px; height: 28px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; }
+    .swatch.active { border-color: var(--text-primary); transform: scale(1.1); }
+    .primary-btn { width: 100%; padding: 10px; border-radius: 8px; border: none; background: var(--fb-blue); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 12px; }
 
-    .comment-author {
-      font-weight: 700;
-      font-size: 13px;
-    }
+    /* CHAT & POPOVER & TOAST */
+    .chat-dock { position: fixed; bottom: 0; right: 24px; width: 310px; background: var(--bg-card); border-radius: 12px 12px 0 0; box-shadow: var(--shadow-md); border: 1px solid var(--divider); display: none; flex-direction: column; z-index: 150; overflow: hidden; }
+    .chat-dock.open { display: flex; }
+    .chat-header { padding: 10px 12px; background: var(--fb-blue); color: #fff; display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; }
+    .chat-messages { height: 230px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--bg-body); }
+    .msg { max-width: 78%; padding: 8px 12px; border-radius: 16px; font-size: 14px; }
+    .msg.them { background: var(--bg-card); align-self: flex-start; }
+    .msg.me { background: var(--fb-blue); color: #fff; align-self: flex-end; }
+    .chat-input-bar { display: flex; padding: 8px; gap: 6px; background: var(--bg-card); border-top: 1px solid var(--divider); }
+    .chat-input-bar input { flex: 1; border: none; background: var(--bg-input); border-radius: 999px; padding: 7px 12px; outline: none; font-size: 13px; }
 
-    .comment-text {
-      font-size: 14px;
-      margin-top: 2px;
-      line-height: 1.35;
-    }
-
-    .comment-time {
-      font-size: 11px;
-      color: var(--text-secondary);
-      margin-left: 12px;
-      margin-top: 2px;
-    }
-
-    .comment-input-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .comment-input-wrap {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      background: var(--bg-input);
-      border-radius: 999px;
-      padding: 6px 12px;
-    }
-
-    .comment-input-wrap input {
-      flex: 1;
-      border: none;
-      background: transparent;
-      outline: none;
-      font-size: 14px;
-    }
-
-    .send-comment-btn {
-      border: none;
-      background: transparent;
-      color: var(--fb-blue);
-      font-weight: 700;
-      cursor: pointer;
-      padding: 4px 6px;
-      font-size: 15px;
-    }
-
-    /* CONTACTS RIGHT SIDEBAR */
-    .contact-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 14px;
-    }
-
-    .contact-item:hover {
-      background: var(--bg-hover);
-    }
-
-    .online-wrap {
-      position: relative;
-    }
-
-    .online-dot {
-      position: absolute;
-      bottom: 1px;
-      right: 1px;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #31a24c;
-      border: 2px solid var(--bg-card);
-    }
-
-    /* MODAL */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 200;
-      padding: 16px;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal {
-      width: 100%;
-      max-width: 500px;
-      background: var(--bg-card);
-      border-radius: 14px;
-      box-shadow: var(--shadow-md);
-      overflow: hidden;
-      animation: popIn 0.18s ease;
-    }
-
-    @keyframes popIn {
-      from { transform: scale(0.95); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-
-    .modal-header {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--divider);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .modal-body {
-      padding: 16px;
-    }
-
-    .modal-textarea {
-      width: 100%;
-      min-height: 110px;
-      border: none;
-      background: transparent;
-      outline: none;
-      resize: none;
-      font-size: 17px;
-      margin-top: 12px;
-    }
-
-    .bg-swatches {
-      display: flex;
-      gap: 8px;
-      margin: 10px 0;
-      align-items: center;
-    }
-
-    .swatch {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      cursor: pointer;
-      border: 2px solid transparent;
-    }
-
-    .swatch.active {
-      border-color: var(--text-primary);
-      transform: scale(1.1);
-    }
-
-    .primary-btn {
-      width: 100%;
-      padding: 10px;
-      border-radius: 8px;
-      border: none;
-      background: var(--fb-blue);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 12px;
-    }
-
-    .primary-btn:hover {
-      background: var(--fb-blue-hover);
-    }
-
-    /* FLOATING MINI CHAT */
-    .chat-dock {
-      position: fixed;
-      bottom: 0;
-      right: 24px;
-      width: 320px;
-      background: var(--bg-card);
-      border-radius: 12px 12px 0 0;
-      box-shadow: var(--shadow-md);
-      border: 1px solid var(--divider);
-      display: none;
-      flex-direction: column;
-      z-index: 150;
-      overflow: hidden;
-    }
-
-    .chat-dock.open {
-      display: flex;
-    }
-
-    .chat-header {
-      padding: 10px 12px;
-      background: var(--fb-blue);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .chat-messages {
-      height: 240px;
-      overflow-y: auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      background: var(--bg-body);
-    }
-
-    .msg {
-      max-width: 78%;
-      padding: 8px 12px;
-      border-radius: 16px;
-      font-size: 14px;
-      line-height: 1.35;
-    }
-
-    .msg.them {
-      background: var(--bg-card);
-      align-self: flex-start;
-    }
-
-    .msg.me {
-      background: var(--fb-blue);
-      color: #fff;
-      align-self: flex-end;
-    }
-
-    .chat-input-bar {
-      display: flex;
-      padding: 8px;
-      gap: 6px;
-      background: var(--bg-card);
-      border-top: 1px solid var(--divider);
-    }
-
-    .chat-input-bar input {
-      flex: 1;
-      border: none;
-      background: var(--bg-input);
-      border-radius: 999px;
-      padding: 7px 12px;
-      outline: none;
-      font-size: 13px;
-    }
-
-    /* DROPDOWN POPOVER */
-    .popover {
-      position: fixed;
-      top: 62px;
-      right: 16px;
-      width: 340px;
-      background: var(--bg-card);
-      border-radius: 12px;
-      box-shadow: var(--shadow-md);
-      border: 1px solid var(--divider);
-      padding: 12px;
-      display: none;
-      z-index: 160;
-    }
+    .popover { position: fixed; top: 62px; right: 16px; width: 330px; background: var(--bg-card); border-radius: 12px; box-shadow: var(--shadow-md); border: 1px solid var(--divider); padding: 12px; display: none; z-index: 160; }
     .popover.open { display: block; }
 
-    /* TOAST */
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 20px;
-      background: #1c1e21;
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 14px;
-      box-shadow: var(--shadow-md);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s;
-      z-index: 300;
-    }
+    .toast { position: fixed; bottom: 20px; left: 20px; background: #1c1e21; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; box-shadow: var(--shadow-md); opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 300; }
     .toast.show { opacity: 1; }
 
-    @media (max-width: 1120px) {
-      .sidebar-left { display: none; }
-    }
-    @media (max-width: 860px) {
-      .sidebar-right { display: none; }
-      .nav-center { display: none; }
-      .search-box { width: 170px; }
-      .nav-left, .nav-right { min-width: auto; }
-    }
+    @media (max-width: 1120px) { .sidebar-left { display: none; } }
+    @media (max-width: 860px) { .sidebar-right, .nav-center { display: none; } .search-box { width: 150px; } .nav-left, .nav-right { min-width: auto; } }
   </style>
 </head>
 <body>
-  <!-- TOP NAVBAR -->
-  <header class="navbar">
-    <div class="nav-left">
-      <a href="#" class="fb-logo" title="Facebook">f</a>
-      <div class="search-box">
-        <span>🔍</span>
-        <input type="text" id="searchInput" placeholder="Tìm kiếm trên Facebook..." />
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-wrap">
+      <div class="auth-brand">
+        <h1>facebook</h1>
+        <p>Facebook giúp bạn kết nối và chia sẻ với mọi người trong cuộc sống của bạn.</p>
+      </div>
+
+      <div class="auth-box">
+        <form id="loginForm">
+          <input type="text" id="loginUserInput" class="auth-input" placeholder="Email, số điện thoại hoặc tên tài khoản" required />
+          <input type="password" id="loginPassInput" class="auth-input" placeholder="Mật khẩu" required />
+          <button type="submit" class="btn-login">Đăng nhập</button>
+        </form>
+
+        <button type="button" class="btn-register" id="openRegisterBtn">Tạo tài khoản mới</button>
+
+        <div class="quick-accounts">
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Đăng nhập nhanh tài khoản đã lưu:</div>
+          <div id="savedAccountsList"></div>
+        </div>
       </div>
     </div>
+  </section>
 
-    <nav class="nav-center">
-      <button class="nav-tab active" data-filter="all" title="Trang chủ">🏠</button>
-      <button class="nav-tab" data-filter="friends" title="Bạn bè">👥</button>
-      <button class="nav-tab" data-filter="photos" title="Ảnh & Video">🎬</button>
-      <button class="nav-tab" data-filter="saved" title="Đã lưu">🔖</button>
-    </nav>
-
-    <div class="nav-right">
-      <button class="circle-btn" id="darkModeBtn" title="Chế độ tối / sáng">🌙</button>
-      <button class="circle-btn" id="msgPopoverBtn" title="Messenger">
-        💬
-        <span class="badge">2</span>
-      </button>
-      <button class="circle-btn" id="notifPopoverBtn" title="Thông báo">
-        🔔
-        <span class="badge" id="notifBadge">3</span>
-      </button>
-      <button class="circle-btn" id="profileEditBtn" title="Trang cá nhân">
-        <div class="avatar" id="navAvatar">KĐ</div>
-      </button>
+  <!-- MODAL ĐĂNG KÝ -->
+  <div class="modal-backdrop" id="registerModal">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <span>Đăng ký tài khoản mới</span>
+        <button class="circle-btn" onclick="document.getElementById('registerModal').classList.remove('open')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="registerForm">
+          <input type="text" id="regNameInput" class="auth-input" placeholder="Họ và tên hiển thị (VD: Đỗ Văn Bình)" required />
+          <input type="text" id="regUserInput" class="auth-input" placeholder="Email hoặc số điện thoại" required />
+          <input type="password" id="regPassInput" class="auth-input" placeholder="Mật khẩu mới" required />
+          <button type="submit" class="btn-register" style="width:100%;">Đăng ký & Vào ngay</button>
+        </form>
+      </div>
     </div>
-  </header>
-
-  <!-- NOTIFICATIONS / MESSENGER POPOVER -->
-  <div class="popover" id="notifPopover">
-    <div style="font-weight:700;font-size:18px;margin-bottom:10px;">Thông báo</div>
-    <div id="notifList"></div>
   </div>
 
-  <!-- MAIN CONTENT -->
-  <div class="layout">
-    <!-- LEFT SIDEBAR -->
-    <aside class="sidebar-left">
-      <a href="index.html" class="menu-item"><div class="menu-icon">🏠</div><span>Trang chủ Website</span></a>
-      <div class="menu-item" id="leftProfileBtn">
-        <div class="avatar" id="leftAvatar">KĐ</div>
-        <span id="leftUserName">Kẹo Đẹp Trai</span>
-      </div>
-      <div class="menu-item" onclick="setFilter('friends')">
-        <div class="menu-icon">👥</div>
-        <span>Bạn bè</span>
-      </div>
-      <div class="menu-item" onclick="setFilter('saved')">
-        <div class="menu-icon">🔖</div>
-        <span>Đã lưu</span>
-      </div>
-      <div class="menu-item" onclick="setFilter('photos')">
-        <div class="menu-icon">🖼️</div>
-        <span>Kho ảnh</span>
-      </div>
-      <a href="weather.html" class="menu-item">
-        <div class="menu-icon">🌤️</div>
-        <span>Thời tiết Nho Quan</span>
-      </a>
-      <div class="sidebar-divider"></div>
-      <div class="sidebar-heading">Lối tắt của bạn</div>
-      <div class="menu-item" onclick="openChat('Hội Đồng Hương Ninh Bình')">
-        <div class="menu-icon">⛰️</div>
-        <span>Hội Đồng Hương Ninh Bình</span>
-      </div>
-      <div class="menu-item" onclick="openChat('Cộng đồng Lập Trình Web')">
-        <div class="menu-icon">💻</div>
-        <span>Cộng đồng Lập Trình Web</span>
-      </div>
-    </aside>
-
-    <!-- CENTER FEED -->
-    <main class="feed-wrap">
-      <!-- STORIES -->
-      <div class="stories-row" id="storiesRow"></div>
-
-      <!-- POST COMPOSER -->
-      <div class="card">
-        <div class="composer-top">
-          <div class="avatar" id="composerAvatar">KĐ</div>
-          <button class="composer-trigger" id="openComposerBtn">Kẹo ơi, bạn đang nghĩ gì thế?</button>
-        </div>
-        <div class="composer-actions">
-          <button class="comp-btn" onclick="openComposer('video')">🎥 Video trực tiếp</button>
-          <button class="comp-btn" onclick="openComposer('photo')">🖼️ Ảnh/video</button>
-          <button class="comp-btn" onclick="openComposer('feeling')">😊 Cảm xúc/hoạt động</button>
+  <!-- GIAO DIỆN CHÍNH SAU KHI ĐĂNG NHẬP -->
+  <div id="appShell" style="display:none;">
+    <header class="navbar">
+      <div class="nav-left">
+        <a href="#" class="fb-logo" title="Facebook">f</a>
+        <div class="search-box">
+          <span>🔍</span>
+          <input type="text" id="searchInput" placeholder="Tìm kiếm trên Facebook..." />
         </div>
       </div>
 
-      <!-- POSTS LIST -->
-      <div id="postsContainer"></div>
-    </main>
+      <nav class="nav-center">
+        <button class="nav-tab active" data-filter="all" title="Trang chủ">🏠</button>
+        <button class="nav-tab" data-filter="friends" title="Bạn bè">👥</button>
+        <button class="nav-tab" data-filter="photos" title="Ảnh & Video">🎬</button>
+        <button class="nav-tab" data-filter="saved" title="Đã lưu">🔖</button>
+      </nav>
 
-    <!-- RIGHT SIDEBAR -->
-    <aside class="sidebar-right">
-      <div class="sidebar-heading">Được tài trợ</div>
-      <a href="weather.html" class="menu-item" style="align-items:flex-start;">
-        <div style="width:76px;height:76px;border-radius:10px;background:linear-gradient(135deg,#1e6091,#56ccf2);display:flex;align-items:center;justify-content:center;font-size:34px;flex-shrink:0;">⛅</div>
-        <div>
-          <div style="font-size:14px;font-weight:700;">Dự Báo Thời Tiết Nho Quan</div>
-          <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;">Xem thời tiết 7 ngày tới & hiệu ứng trực quan</div>
-        </div>
-      </a>
-
-      <div class="sidebar-divider"></div>
-      <div class="sidebar-heading">
-        <span>Người liên hệ</span>
-        <span style="font-size:13px;font-weight:400;">🟢 Trực tuyến</span>
+      <div class="nav-right">
+        <button class="circle-btn" id="darkModeBtn" title="Chế độ tối / sáng">🌙</button>
+        <button class="circle-btn" id="msgPopoverBtn" title="Messenger">
+          💬
+          <span class="badge">2</span>
+        </button>
+        <button class="circle-btn" id="notifPopoverBtn" title="Thông báo">
+          🔔
+          <span class="badge" id="notifBadge">3</span>
+        </button>
+        <button class="circle-btn" id="profileEditBtn" title="Trang cá nhân">
+          <div class="avatar" id="navAvatar">KĐ</div>
+        </button>
+        <button class="circle-btn" id="logoutBtn" title="Đăng xuất">🚪</button>
       </div>
-      <div id="contactsList"></div>
-    </aside>
+    </header>
+
+    <div class="popover" id="notifPopover">
+      <div style="font-weight:700;font-size:18px;margin-bottom:10px;">Thông báo</div>
+      <div id="notifList"></div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar-left">
+        <div class="menu-item" id="leftProfileBtn">
+          <div class="avatar" id="leftAvatar">KĐ</div>
+          <span id="leftUserName">Kẹo Đẹp Trai</span>
+        </div>
+        <div class="menu-item" onclick="setFilter('all')"><div class="menu-icon">🏠</div><span>Bảng tin</span></div>
+        <div class="menu-item" onclick="setFilter('friends')"><div class="menu-icon">👥</div><span>Bạn bè</span></div>
+        <div class="menu-item" onclick="setFilter('saved')"><div class="menu-icon">🔖</div><span>Đã lưu</span></div>
+        <div class="menu-item" onclick="setFilter('photos')"><div class="menu-icon">🖼️</div><span>Kho ảnh</span></div>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-heading">Lối tắt của bạn</div>
+        <div class="menu-item" onclick="openChat('Hội Đồng Hương Ninh Bình')"><div class="menu-icon">⛰️</div><span>Hội Đồng Hương Ninh Bình</span></div>
+        <div class="menu-item" onclick="openChat('Cộng đồng Lập Trình Web')"><div class="menu-icon">💻</div><span>Cộng đồng Lập Trình Web</span></div>
+        <div class="menu-item" onclick="logoutAccount()" style="color:#e41e3f;"><div class="menu-icon">🚪</div><span>Đăng xuất tài khoản</span></div>
+      </aside>
+
+      <main class="feed-wrap">
+        <div class="stories-row" id="storiesRow"></div>
+
+        <div class="card">
+          <div class="composer-top">
+            <div class="avatar" id="composerAvatar">KĐ</div>
+            <button class="composer-trigger" id="openComposerBtn">Bạn đang nghĩ gì thế?</button>
+          </div>
+          <div class="composer-actions">
+            <button class="comp-btn" onclick="openComposer('video')">🎥 Video trực tiếp</button>
+            <button class="comp-btn" onclick="openComposer('photo')">🖼️ Ảnh/video</button>
+            <button class="comp-btn" onclick="openComposer('feeling')">😊 Cảm xúc/hoạt động</button>
+          </div>
+        </div>
+
+        <div id="postsContainer"></div>
+      </main>
+
+      <aside class="sidebar-right">
+        <div class="sidebar-heading">
+          <span>Người liên hệ</span>
+          <span style="font-size:13px;font-weight:400;">🟢 Trực tuyến</span>
+        </div>
+        <div id="contactsList"></div>
+      </aside>
+    </div>
   </div>
 
-  <!-- CREATE POST MODAL -->
+  <!-- MODAL TẠO BÀI VIẾT -->
   <div class="modal-backdrop" id="composerModal">
     <div class="modal">
       <div class="modal-header">
@@ -1089,7 +539,7 @@
 
         <div class="bg-swatches">
           <span style="font-size:12px;color:var(--text-secondary);">Nền chữ:</span>
-          <div class="swatch active" data-bg="" style="background:var(--bg-input);border:1px solid var(--border-color);" title="Mặc định"></div>
+          <div class="swatch active" data-bg="" style="background:var(--bg-input);border:1px solid var(--border-color);"></div>
           <div class="swatch" data-bg="linear-gradient(135deg, #0866ff, #00c6ff)" style="background:linear-gradient(135deg, #0866ff, #00c6ff);"></div>
           <div class="swatch" data-bg="linear-gradient(135deg, #f43f5e, #fb923c)" style="background:linear-gradient(135deg, #f43f5e, #fb923c);"></div>
           <div class="swatch" data-bg="linear-gradient(135deg, #8b5cf6, #ec4899)" style="background:linear-gradient(135deg, #8b5cf6, #ec4899);"></div>
@@ -1098,12 +548,12 @@
 
         <div style="margin-top:8px;">
           <label style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;background:var(--bg-input);cursor:pointer;font-size:13px;font-weight:600;">
-            🖼️ Chọn ảnh từ máy tính
+            🖼️ Chọn ảnh từ thiết bị
             <input type="file" id="imageUploadInput" accept="image/*" style="display:none;" />
           </label>
           <div id="imagePreviewWrap" style="margin-top:8px;display:none;position:relative;">
             <img id="imagePreview" style="width:100%;max-height:200px;object-fit:cover;border-radius:8px;" />
-            <button onclick="clearUploadedImage()" style="position:absolute;top:6px;right:6px;border:none;background:rgba(0,0,0,0.65);color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;">✕</button>
+            <button type="button" onclick="clearUploadedImage()" style="position:absolute;top:6px;right:6px;border:none;background:rgba(0,0,0,0.65);color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;">✕</button>
           </div>
         </div>
 
@@ -1112,7 +562,7 @@
     </div>
   </div>
 
-  <!-- PROFILE EDIT MODAL -->
+  <!-- MODAL CHỈNH SỬA TRANG CÁ NHÂN -->
   <div class="modal-backdrop" id="profileModal">
     <div class="modal">
       <div class="modal-header">
@@ -1121,15 +571,15 @@
       </div>
       <div class="modal-body">
         <label style="font-size:13px;font-weight:600;color:var(--text-secondary);">Tên hiển thị</label>
-        <input type="text" id="profileNameInput" style="width:100%;padding:10px 12px;margin:6px 0 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input);font-size:15px;" />
+        <input type="text" id="profileNameInput" class="auth-input" style="margin-top:6px;" />
         <label style="font-size:13px;font-weight:600;color:var(--text-secondary);">Tiểu sử ngắn</label>
-        <input type="text" id="profileBioInput" style="width:100%;padding:10px 12px;margin:6px 0 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input);font-size:15px;" />
+        <input type="text" id="profileBioInput" class="auth-input" style="margin-top:6px;" />
         <button class="primary-btn" id="saveProfileBtn">Lưu thay đổi</button>
       </div>
     </div>
   </div>
 
-  <!-- STORY VIEWER MODAL -->
+  <!-- MODAL XEM STORY -->
   <div class="modal-backdrop" id="storyModal">
     <div class="modal" style="max-width:360px;background:#111;color:#fff;">
       <div style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
@@ -1142,11 +592,11 @@
         </div>
         <button class="circle-btn" style="background:rgba(255,255,255,0.18);color:#fff;" onclick="document.getElementById('storyModal').classList.remove('open')">✕</button>
       </div>
-      <div id="storyModalContent" style="height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:22px;font-weight:700;"></div>
+      <div id="storyModalContent" style="height:400px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:22px;font-weight:700;"></div>
     </div>
   </div>
 
-  <!-- MINI MESSENGER CHAT -->
+  <!-- KHUNG CHAT MINI -->
   <div class="chat-dock" id="chatDock">
     <div class="chat-header">
       <span id="chatPartnerName">Minh Anh</span>
@@ -1162,7 +612,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = "fb_clone_data_v1";
+    const STORAGE_KEY = "fb_clone_data_v2";
 
     const REACTIONS = {
       like: { label: "Thích", emoji: "👍", cls: "liked" },
@@ -1181,7 +631,7 @@
     ];
 
     const CONTACTS = [
-      { name: "Minh Anh", initials: "MA", reply: "Chào Kẹo nhé! Hôm nay Nho Quan thời tiết đẹp lắm ☀️" },
+      { name: "Minh Anh", initials: "MA", reply: "Chào bạn nhé! Hôm nay thời tiết đẹp lắm ☀️" },
       { name: "Hoàng Nam", initials: "HN", reply: "Ok luôn bạn ơi, tối nay rảnh làm ván game nhé!" },
       { name: "Thu Hà", initials: "TH", reply: "Haha chuẩn luôn, mình vừa xem bài đăng của bạn xong 😆" },
       { name: "Đức Anh", initials: "ĐA", reply: "5h chiều nay ra sân nhé anh em!" },
@@ -1189,26 +639,26 @@
     ];
 
     const DEFAULT_STATE = {
-      user: {
-        name: "Kẹo Đẹp Trai",
-        bio: "Sống tại Nho Quan, Ninh Bình • Yêu công nghệ & khám phá",
-        dark: false
-      },
+      currentUser: null,
+      accounts: [
+        { username: "admin", password: "123", name: "Kẹo Đẹp Trai", bio: "Sống tại Ninh Bình • Yêu công nghệ & khám phá" }
+      ],
+      dark: false,
       savedIds: [],
       posts: [
         {
           id: "p1",
           author: "Kẹo Đẹp Trai",
           feeling: "đang cảm thấy hào hứng 🌤️",
-          time: "Vừa xong • Nho Quan, Ninh Bình",
-          text: "Chào mừng mọi người đến với trang mạng xã hội cá nhân! Hôm nay thời tiết Nho Quan thật dễ chịu, chúc cả nhà một ngày làm việc và học tập thật hiệu quả nhé!",
+          time: "Vừa xong • Ninh Bình",
+          text: "Chào mừng mọi người đến với trang mạng xã hội cá nhân! Chúc cả nhà một ngày làm việc và học tập thật hiệu quả nhé!",
           bg: "linear-gradient(135deg, #0866ff, #00c6ff)",
           image: "",
           userReaction: "love",
           counts: { like: 24, love: 18, haha: 3, wow: 2, sad: 0, angry: 0 },
           shares: 4,
           comments: [
-            { id: "c1", author: "Minh Anh", text: "Giao diện xịn quá Kẹo ơi! 🔥", time: "2 phút trước" },
+            { id: "c1", author: "Minh Anh", text: "Giao diện xịn quá! 🔥", time: "2 phút trước" },
             { id: "c2", author: "Hoàng Nam", text: "Chúc ông bạn ngày mới nhiều năng lượng nhé!", time: "1 phút trước" }
           ]
         },
@@ -1217,7 +667,7 @@
           author: "Thu Hà",
           feeling: "đang đi du lịch tại Ninh Bình 🏞️",
           time: "2 giờ trước",
-          text: "Một buổi chiều bình yên giữa núi non non nước hữu tình. Ai về quê hương Ninh Bình nhớ ghé chơi nhé!",
+          text: "Một buổi chiều bình yên giữa non nước hữu tình. Ai về quê hương Ninh Bình nhớ ghé chơi nhé!",
           bg: "",
           image: "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=80",
           userReaction: null,
@@ -1237,13 +687,16 @@
     let uploadedImageData = "";
     let currentChatPartner = "Minh Anh";
     const chatHistories = {
-      "Minh Anh": [{ from: "them", text: "Chào Kẹo! Đang làm gì đấy?" }]
+      "Minh Anh": [{ from: "them", text: "Chào bạn! Đang làm gì đấy?" }]
     };
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+        }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
@@ -1255,7 +708,7 @@
     }
 
     function getInitials(name) {
-      const parts = name.trim().split(/\s+/);
+      const parts = String(name || "U").trim().split(/\s+/);
       if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
@@ -1267,18 +720,130 @@
       setTimeout(() => t.classList.remove("show"), 2500);
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* HỆ THỐNG ĐĂNG NHẬP / ĐĂNG KÝ / ĐĂNG XUẤT */
+    function renderSavedAccounts() {
+      const box = document.getElementById("savedAccountsList");
+      box.innerHTML = state.accounts.map((acc, idx) => `
+        <button type="button" class="quick-acc-btn" onclick="quickLogin(${idx})">
+          <div class="avatar" style="width:32px;height:32px;font-size:12px;">${getInitials(acc.name)}</div>
+          <div>
+            <div>${escapeHtml(acc.name)}</div>
+            <div style="font-size:11px;color:var(--text-secondary);font-weight:400;">Tài khoản: ${escapeHtml(acc.username)}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function quickLogin(idx) {
+      const acc = state.accounts[idx];
+      if (!acc) return;
+      state.currentUser = { ...acc };
+      saveState();
+      updateAuthView();
+      showToast(`Chào mừng ${acc.name} quay trở lại!`);
+    }
+
+    function logoutAccount() {
+      state.currentUser = null;
+      saveState();
+      document.getElementById("chatDock").classList.remove("open");
+      updateAuthView();
+      showToast("Đã đăng xuất khỏi tài khoản");
+    }
+
+    document.getElementById("logoutBtn").onclick = logoutAccount;
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = document.getElementById("loginUserInput").value.trim();
+      const p = document.getElementById("loginPassInput").value.trim();
+      if (!u || !p) return;
+
+      const found = state.accounts.find(a => a.username.toLowerCase() === u.toLowerCase());
+      if (found) {
+        if (found.password !== p) {
+          showToast("Sai mật khẩu! (Mật khẩu tài khoản mẫu là 123)");
+          return;
+        }
+        state.currentUser = { ...found };
+      } else {
+        const newAcc = { username: u, password: p, name: u, bio: "Thành viên mới của Facebook" };
+        state.accounts.push(newAcc);
+        state.currentUser = { ...newAcc };
+      }
+      saveState();
+      updateAuthView();
+      showToast(`Đăng nhập thành công: ${state.currentUser.name}`);
+    });
+
+    document.getElementById("openRegisterBtn").onclick = () => {
+      document.getElementById("registerModal").classList.add("open");
+    };
+
+    document.getElementById("registerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("regNameInput").value.trim();
+      const username = document.getElementById("regUserInput").value.trim();
+      const password = document.getElementById("regPassInput").value.trim();
+      if (!name || !username || !password) return;
+
+      const exists = state.accounts.find(a => a.username.toLowerCase() === username.toLowerCase());
+      if (exists) {
+        showToast("Tên đăng nhập / email này đã tồn tại!");
+        return;
+      }
+
+      const newAcc = { username, password, name, bio: "Thành viên mới trên Facebook" };
+      state.accounts.push(newAcc);
+      state.currentUser = { ...newAcc };
+      saveState();
+      document.getElementById("registerModal").classList.remove("open");
+      updateAuthView();
+      showToast(`Đã tạo tài khoản ${name}!`);
+    });
+
+    function updateAuthView() {
+      const authScreen = document.getElementById("authScreen");
+      const appShell = document.getElementById("appShell");
+
+      if (!state.currentUser) {
+        document.body.classList.remove("logged-in");
+        authScreen.style.display = "flex";
+        appShell.style.display = "none";
+        renderSavedAccounts();
+      } else {
+        document.body.classList.add("logged-in");
+        authScreen.style.display = "none";
+        appShell.style.display = "block";
+        syncUserUI();
+        renderStories();
+        renderContacts();
+        renderNotifications();
+        renderPosts();
+      }
+    }
+
     function syncUserUI() {
-      const initials = getInitials(state.user.name);
+      if (!state.currentUser) return;
+      const initials = getInitials(state.currentUser.name);
       ["navAvatar", "leftAvatar", "composerAvatar", "modalAvatar"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = initials;
       });
-      document.getElementById("leftUserName").textContent = state.user.name;
-      document.getElementById("modalUserName").textContent = state.user.name;
-      const firstName = state.user.name.trim().split(/\s+/)[0];
+      document.getElementById("leftUserName").textContent = state.currentUser.name;
+      document.getElementById("modalUserName").textContent = state.currentUser.name;
+      const firstName = state.currentUser.name.trim().split(/\s+/).pop();
       document.getElementById("openComposerBtn").textContent = `${firstName} ơi, bạn đang nghĩ gì thế?`;
 
-      if (state.user.dark) {
+      if (state.dark) {
         document.body.classList.add("dark");
         document.getElementById("darkModeBtn").textContent = "☀️";
       } else {
@@ -1343,9 +908,9 @@
     function renderNotifications() {
       const list = document.getElementById("notifList");
       const items = [
-        { icon: "❤️", text: "<b>Minh Anh</b> đã bày tỏ cảm xúc về bài viết của bạn.", time: "5 phút trước" },
-        { icon: "💬", text: "<b>Hoàng Nam</b> đã bình luận: "Chúc ông bạn ngày mới nhiều năng lượng nhé!"", time: "10 phút trước" },
-        { icon: "🌤️", text: "Cập nhật thời tiết Nho Quan: Trời quang đãng, nhiệt độ dễ chịu.", time: "1 giờ trước" }
+        { icon: "❤️", text: '<b>Minh Anh</b> đã bày tỏ cảm xúc về bài viết của bạn.', time: "5 phút trước" },
+        { icon: "💬", text: '<b>Hoàng Nam</b> đã bình luận: "Chúc ông bạn ngày mới nhiều năng lượng nhé!"', time: "10 phút trước" },
+        { icon: "🔒", text: "Tài khoản của bạn đã được bảo vệ an toàn.", time: "1 giờ trước" }
       ];
       list.innerHTML = items.map(it => `
         <div class="menu-item" style="font-weight:400;font-size:14px;">
@@ -1367,7 +932,7 @@
       } else if (activeFilter === "photos") {
         filtered = filtered.filter(p => Boolean(p.image));
       } else if (activeFilter === "friends") {
-        filtered = filtered.filter(p => p.author !== state.user.name);
+        filtered = filtered.filter(p => p.author !== state.currentUser.name);
       }
 
       if (searchQuery) {
@@ -1384,7 +949,6 @@
           <div class="card" style="text-align:center;padding:32px 16px;color:var(--text-secondary);">
             <div style="font-size:36px;margin-bottom:8px;">📭</div>
             <div style="font-weight:700;font-size:16px;">Chưa có bài viết nào ở mục này</div>
-            <div style="font-size:13px;margin-top:4px;">Hãy đăng bài mới hoặc chuyển sang tab Trang chủ nhé!</div>
           </div>
         `;
         return;
@@ -1431,14 +995,8 @@
           ${post.image ? `<img src="${post.image}" class="post-image" alt="Ảnh bài viết" />` : ""}
 
           <div class="post-stats">
-            <div class="reaction-summary">
-              <span>${topIcons || "👍"}</span>
-              <span>${totalReacts}</span>
-            </div>
-            <div>
-              <span>${post.comments.length} bình luận</span> •
-              <span>${post.shares} lượt chia sẻ</span>
-            </div>
+            <div><span>${topIcons || "👍"}</span> <span>${totalReacts}</span></div>
+            <div><span>${post.comments.length} bình luận</span> • <span>${post.shares} lượt chia sẻ</span></div>
           </div>
 
           <div class="post-actions">
@@ -1453,12 +1011,8 @@
                 <span>${userReactObj ? userReactObj.label : "Thích"}</span>
               </button>
             </div>
-            <button class="action-btn" onclick="document.getElementById('cinput-${post.id}').focus()">
-              <span>💬</span><span>Bình luận</span>
-            </button>
-            <button class="action-btn" onclick="sharePost('${post.id}')">
-              <span>↗️</span><span>Chia sẻ</span>
-            </button>
+            <button class="action-btn" onclick="document.getElementById('cinput-${post.id}').focus()"><span>💬</span><span>Bình luận</span></button>
+            <button class="action-btn" onclick="sharePost('${post.id}')"><span>↗️</span><span>Chia sẻ</span></button>
           </div>
 
           <div class="comments-section">
@@ -1476,7 +1030,7 @@
             `).join("")}
 
             <div class="comment-input-row">
-              <div class="avatar" style="width:32px;height:32px;font-size:12px;">${getInitials(state.user.name)}</div>
+              <div class="avatar" style="width:32px;height:32px;font-size:12px;">${getInitials(state.currentUser.name)}</div>
               <div class="comment-input-wrap">
                 <input type="text" id="cinput-${post.id}" placeholder="Viết bình luận..." onkeydown="if(event.key==='Enter') addComment('${post.id}')" />
                 <button class="send-comment-btn" onclick="addComment('${post.id}')">➤</button>
@@ -1486,14 +1040,6 @@
         `;
         container.appendChild(article);
       });
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
     }
 
     function toggleLike(postId) {
@@ -1513,9 +1059,7 @@
     function setReaction(postId, type) {
       const p = state.posts.find(x => x.id === postId);
       if (!p) return;
-      if (p.userReaction) {
-        p.counts[p.userReaction] = Math.max(0, p.counts[p.userReaction] - 1);
-      }
+      if (p.userReaction) p.counts[p.userReaction] = Math.max(0, p.counts[p.userReaction] - 1);
       p.userReaction = type;
       p.counts[type] += 1;
       saveState();
@@ -1528,12 +1072,7 @@
       if (!text) return;
       const p = state.posts.find(x => x.id === postId);
       if (!p) return;
-      p.comments.push({
-        id: "c" + Date.now(),
-        author: state.user.name,
-        text,
-        time: "Vừa xong"
-      });
+      p.comments.push({ id: "c" + Date.now(), author: state.currentUser.name, text, time: "Vừa xong" });
       saveState();
       renderPosts();
     }
@@ -1554,30 +1093,24 @@
         showToast("Đã bỏ lưu bài viết");
       } else {
         state.savedIds.push(postId);
-        showToast("Đã lưu bài viết vào mục Đã lưu");
+        showToast("Đã lưu bài viết");
       }
       saveState();
       renderPosts();
     }
 
     function deletePost(postId) {
-      if (!confirm("Bạn có chắc muốn xóa bài viết này?")) return;
       state.posts = state.posts.filter(p => p.id !== postId);
       saveState();
       renderPosts();
       showToast("Đã xóa bài viết");
     }
 
-    /* COMPOSER LOGIC */
     function openComposer(mode) {
       document.getElementById("composerModal").classList.add("open");
-      if (mode === "feeling") {
-        document.getElementById("feelingSelect").focus();
-      } else if (mode === "photo") {
-        document.getElementById("imageUploadInput").click();
-      } else {
-        document.getElementById("postTextarea").focus();
-      }
+      if (mode === "feeling") document.getElementById("feelingSelect").focus();
+      else if (mode === "photo") document.getElementById("imageUploadInput").click();
+      else document.getElementById("postTextarea").focus();
     }
 
     function closeComposer() {
@@ -1622,9 +1155,9 @@
 
       state.posts.unshift({
         id: "p" + Date.now(),
-        author: state.user.name,
+        author: state.currentUser.name,
         feeling,
-        time: "Vừa xong • Nho Quan, Ninh Bình",
+        time: "Vừa xong",
         text,
         bg: uploadedImageData ? "" : selectedBg,
         image: uploadedImageData,
@@ -1643,7 +1176,6 @@
       showToast("Đăng bài viết thành công!");
     };
 
-    /* TABS & SEARCH */
     function setFilter(filter) {
       activeFilter = filter;
       document.querySelectorAll(".nav-tab").forEach(btn => {
@@ -1661,14 +1193,12 @@
       renderPosts();
     });
 
-    /* DARK MODE */
     document.getElementById("darkModeBtn").onclick = () => {
-      state.user.dark = !state.user.dark;
+      state.dark = !state.dark;
       saveState();
       syncUserUI();
     };
 
-    /* NOTIFICATIONS POPOVER */
     document.getElementById("notifPopoverBtn").onclick = (e) => {
       e.stopPropagation();
       document.getElementById("notifPopover").classList.toggle("open");
@@ -1681,10 +1211,9 @@
       }
     });
 
-    /* PROFILE EDIT */
     function openProfileModal() {
-      document.getElementById("profileNameInput").value = state.user.name;
-      document.getElementById("profileBioInput").value = state.user.bio;
+      document.getElementById("profileNameInput").value = state.currentUser.name;
+      document.getElementById("profileBioInput").value = state.currentUser.bio || "";
       document.getElementById("profileModal").classList.add("open");
     }
 
@@ -1694,8 +1223,13 @@
     document.getElementById("saveProfileBtn").onclick = () => {
       const newName = document.getElementById("profileNameInput").value.trim();
       const newBio = document.getElementById("profileBioInput").value.trim();
-      if (newName) state.user.name = newName;
-      if (newBio) state.user.bio = newBio;
+      if (newName) state.currentUser.name = newName;
+      state.currentUser.bio = newBio;
+      const acc = state.accounts.find(a => a.username === state.currentUser.username);
+      if (acc) {
+        acc.name = state.currentUser.name;
+        acc.bio = state.currentUser.bio;
+      }
       saveState();
       syncUserUI();
       renderPosts();
@@ -1703,12 +1237,11 @@
       showToast("Đã cập nhật thông tin cá nhân!");
     };
 
-    /* MESSENGER CHAT */
     function openChat(partnerName) {
       currentChatPartner = partnerName;
       document.getElementById("chatPartnerName").textContent = partnerName;
       if (!chatHistories[partnerName]) {
-        chatHistories[partnerName] = [{ from: "them", text: `Xin chào ${state.user.name}! 👋` }];
+        chatHistories[partnerName] = [{ from: "them", text: `Xin chào ${state.currentUser.name}! 👋` }];
       }
       renderChatMessages();
       document.getElementById("chatDock").classList.add("open");
@@ -1745,12 +1278,8 @@
       if (e.key === "Enter") sendChatMessage();
     });
 
-    /* INIT */
-    syncUserUI();
-    renderStories();
-    renderContacts();
-    renderNotifications();
-    renderPosts();
+    /* KHỞI CHẠY */
+    updateAuthView();
   </script>
 </body>
 </html>

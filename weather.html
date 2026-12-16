@@ -11,7 +11,7 @@
       --glass-border: rgba(255, 255, 255, 0.22);
       --glass-hover: rgba(255, 255, 255, 0.18);
       --text-main: #ffffff;
-      --text-muted: rgba(255, 255, 255, 0.75);
+      --text-muted: rgba(255, 255, 255, 0.78);
       --accent: #38bdf8;
     }
 
@@ -38,12 +38,107 @@
       min-height: 100vh;
       transition: background 0.8s ease;
       padding-bottom: 40px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Floating Weather Ambient Effects Layer */
+    .weather-fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .fx-item {
+      position: absolute;
+      user-select: none;
+      will-change: transform, opacity;
+    }
+
+    /* Sunny effect: glowing sun drifting across sky + warm sparkles */
+    .fx-sun {
+      font-size: 54px;
+      filter: drop-shadow(0 0 24px rgba(253, 224, 71, 0.85));
+      animation: sunFloat linear infinite;
+    }
+
+    .fx-sun-spark {
+      font-size: 22px;
+      opacity: 0.7;
+      filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.8));
+      animation: sparkDrift ease-in-out infinite alternate;
+    }
+
+    @keyframes sunFloat {
+      0% {
+        transform: translate(-15vw, 8vh) rotate(0deg) scale(0.95);
+        opacity: 0;
+      }
+      10% { opacity: 0.9; }
+      50% {
+        transform: translate(48vw, 3vh) rotate(180deg) scale(1.08);
+        opacity: 0.95;
+      }
+      90% { opacity: 0.9; }
+      100% {
+        transform: translate(112vw, 10vh) rotate(360deg) scale(0.95);
+        opacity: 0;
+      }
+    }
+
+    @keyframes sparkDrift {
+      0% { transform: translateY(0px) scale(0.85); opacity: 0.35; }
+      100% { transform: translateY(-18px) scale(1.15); opacity: 0.85; }
+    }
+
+    /* Rain effect: 🌧️ falling diagonally across screen */
+    .fx-rain {
+      font-size: 28px;
+      filter: drop-shadow(0 4px 8px rgba(14, 165, 233, 0.45));
+      animation: rainFall linear infinite;
+    }
+
+    @keyframes rainFall {
+      0% {
+        transform: translate(10vw, -12vh) rotate(-8deg);
+        opacity: 0;
+      }
+      12% { opacity: 0.85; }
+      88% { opacity: 0.85; }
+      100% {
+        transform: translate(-12vw, 110vh) rotate(-8deg);
+        opacity: 0;
+      }
+    }
+
+    /* Cloudy effect: ☁️ drifting smoothly across screen */
+    .fx-cloud {
+      font-size: 48px;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.22));
+      animation: cloudDrift linear infinite;
+    }
+
+    @keyframes cloudDrift {
+      0% {
+        transform: translateX(-20vw);
+        opacity: 0;
+      }
+      10% { opacity: 0.82; }
+      90% { opacity: 0.82; }
+      100% {
+        transform: translateX(115vw);
+        opacity: 0;
+      }
     }
 
     .container {
       max-width: 1080px;
       margin: 0 auto;
       padding: 18px 16px;
+      position: relative;
+      z-index: 2;
     }
 
     /* Top Bar */
@@ -230,6 +325,36 @@
       gap: 10px;
     }
 
+    .day-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .back-today-btn {
+      margin-top: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.4);
+      background: rgba(56, 189, 248, 0.25);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      transition: all 0.2s;
+    }
+    .back-today-btn:hover { background: rgba(56, 189, 248, 0.42); }
+    .back-today-btn.show { display: inline-block; }
+
     .city-name { font-size: 26px; font-weight: 800; line-height: 1.2; }
     .city-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
 
@@ -331,6 +456,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
       color: rgba(255,255,255,0.92);
     }
 
@@ -356,7 +483,7 @@
     .hourly-strip::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.25); border-radius: 99px; }
 
     .hour-item {
-      min-width: 72px;
+      min-width: 76px;
       background: rgba(255,255,255,0.07);
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 14px;
@@ -365,8 +492,8 @@
       flex-shrink: 0;
     }
     .hour-item.now {
-      background: rgba(255,255,255,0.2);
-      border-color: rgba(255,255,255,0.45);
+      background: rgba(255,255,255,0.22);
+      border-color: rgba(255,255,255,0.5);
     }
     .hour-time { font-size: 12px; color: var(--text-muted); }
     .hour-icon { font-size: 22px; margin: 6px 0; }
@@ -382,14 +509,36 @@
 
     .day-row {
       display: grid;
-      grid-template-columns: 110px 44px 52px 1fr 48px;
+      grid-template-columns: 135px 44px 52px 1fr 56px;
       align-items: center;
       gap: 10px;
-      padding: 10px 12px;
+      padding: 11px 14px;
       background: rgba(255,255,255,0.06);
+      border: 1px solid transparent;
       border-radius: 14px;
       font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
     }
+    .day-row:hover {
+      background: rgba(255,255,255,0.14);
+      transform: translateY(-1px);
+    }
+    .day-row.active {
+      background: rgba(255,255,255,0.22);
+      border-color: rgba(255,255,255,0.55);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+    }
+
+    @media (max-width: 560px) {
+      .day-row {
+        grid-template-columns: 105px 36px 46px 1fr 44px;
+        gap: 6px;
+        padding: 10px;
+        font-size: 13px;
+      }
+    }
+
     .day-name { font-weight: 600; }
     .day-icon { font-size: 22px; text-align: center; }
     .day-rain { font-size: 12px; color: #7dd3fc; text-align: center; }
@@ -415,16 +564,12 @@
       border-radius: 99px;
       background: linear-gradient(90deg, #38bdf8, #facc15, #fb7185);
     }
-
-    .status-banner {
-      text-align: center;
-      padding: 10px;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
   </style>
 </head>
 <body class="theme-clear-day">
+  <!-- Ambient Weather Effects Layer -->
+  <div id="weatherFxLayer" class="weather-fx-layer" aria-hidden="true"></div>
+
   <div class="container">
     <!-- Top Navigation -->
     <div class="topbar">
@@ -449,12 +594,17 @@
 
     <!-- Main Grid -->
     <div class="grid-main">
-      <!-- Current Weather -->
+      <!-- Current / Selected Day Weather -->
       <div class="glass-card hero-card">
         <div class="hero-header">
           <div>
             <div class="city-name" id="cityName">Nho Quan, Ninh Bình</div>
             <div class="city-sub" id="updatedTime">Đang tải dữ liệu thời tiết...</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="day-badge" id="selectedDayBadge">📍 Hôm nay</div>
+            <br />
+            <button id="backTodayBtn" class="back-today-btn">↩ Về hôm nay</button>
           </div>
         </div>
 
@@ -473,13 +623,15 @@
         <div class="hero-footer">
           <span>🌅 Bình minh: <b id="sunriseTime">--:--</b></span>
           <span>🌇 Hoàng hôn: <b id="sunsetTime">--:--</b></span>
-          <span>🌡️ Hôm nay: <b id="todayRange">--° / --°</b></span>
+          <span>🌡️ Biên độ nhiệt: <b id="todayRange">--° / --°</b></span>
         </div>
       </div>
 
       <!-- Detailed Metrics -->
       <div class="glass-card">
-        <div class="sec-title"><span>📊 Chỉ số chi tiết</span></div>
+        <div class="sec-title">
+          <span id="metricsTitle">📊 Chỉ số chi tiết hôm nay</span>
+        </div>
         <div class="metrics-grid">
           <div class="metric-box">
             <div class="metric-label">💧 Độ ẩm</div>
@@ -505,10 +657,10 @@
       </div>
     </div>
 
-    <!-- 24h Hourly Forecast + Canvas Chart -->
+    <!-- Hourly Forecast + Canvas Chart -->
     <div class="glass-card" style="margin-bottom: 16px;">
       <div class="sec-title">
-        <span>🕒 Biểu đồ & Dự báo 24 giờ tới</span>
+        <span id="hourlyTitle">🕒 Biểu đồ & Dự báo 24 giờ tới</span>
         <span style="font-size:12px;font-weight:400;color:var(--text-muted)">Dữ liệu Open-Meteo</span>
       </div>
       <div class="chart-container">
@@ -519,7 +671,10 @@
 
     <!-- 7-Day Forecast -->
     <div class="glass-card">
-      <div class="sec-title"><span>📅 Dự báo 7 ngày tới</span></div>
+      <div class="sec-title">
+        <span>📅 Dự báo 7 ngày tới</span>
+        <span style="font-size:12px;font-weight:400;color:var(--text-muted)">👆 Nhấn vào từng ngày để xem chi tiết</span>
+      </div>
       <div class="daily-list" id="dailyList"></div>
     </div>
   </div>
@@ -539,42 +694,102 @@
     let currentCity = VN_CITIES[0];
     let isFahrenheit = false;
     let lastWeatherData = null;
+    let selectedDayIndex = 0;
+    let currentEffectType = "";
 
     const WMO_MAP = {
-      0: { text: "Trời quang đãng", icon: "☀️", theme: "theme-clear-day" },
-      1: { text: "Chủ yếu quang mây", icon: "🌤️", theme: "theme-clear-day" },
-      2: { text: "Có mây rải rác", icon: "⛅", theme: "theme-cloudy" },
-      3: { text: "Nhiều mây u ám", icon: "☁️", theme: "theme-cloudy" },
-      45: { text: "Có sương mù", icon: "🌫️", theme: "theme-cloudy" },
-      48: { text: "Sương mù dày", icon: "🌫️", theme: "theme-cloudy" },
-      51: { text: "Mưa phùn nhẹ", icon: "🌦️", theme: "theme-rain" },
-      53: { text: "Mưa phùn vừa", icon: "🌦️", theme: "theme-rain" },
-      55: { text: "Mưa phùn dày", icon: "🌧️", theme: "theme-rain" },
-      61: { text: "Mưa nhỏ", icon: "🌧️", theme: "theme-rain" },
-      63: { text: "Mưa vừa", icon: "🌧️", theme: "theme-rain" },
-      65: { text: "Mưa to", icon: "⛈️", theme: "theme-rain" },
-      80: { text: "Mưa rào nhẹ", icon: "🌦️", theme: "theme-rain" },
-      81: { text: "Mưa rào vừa", icon: "🌧️", theme: "theme-rain" },
-      82: { text: "Mưa rào rất to", icon: "⛈️", theme: "theme-rain" },
-      95: { text: "Dông bão", icon: "⛈️", theme: "theme-rain" },
-      96: { text: "Dông kèm mưa đá", icon: "⛈️", theme: "theme-rain" },
-      99: { text: "Dông bão mạnh", icon: "⛈️", theme: "theme-rain" }
+      0: { text: "Trời quang đãng", icon: "☀️", theme: "theme-clear-day", fx: "sun" },
+      1: { text: "Chủ yếu quang mây", icon: "🌤️", theme: "theme-clear-day", fx: "sun" },
+      2: { text: "Có mây rải rác", icon: "⛅", theme: "theme-cloudy", fx: "cloud" },
+      3: { text: "Nhiều mây u ám", icon: "☁️", theme: "theme-cloudy", fx: "cloud" },
+      45: { text: "Có sương mù", icon: "🌫️", theme: "theme-cloudy", fx: "cloud" },
+      48: { text: "Sương mù dày", icon: "🌫️", theme: "theme-cloudy", fx: "cloud" },
+      51: { text: "Mưa phùn nhẹ", icon: "🌦️", theme: "theme-rain", fx: "rain" },
+      53: { text: "Mưa phùn vừa", icon: "🌦️", theme: "theme-rain", fx: "rain" },
+      55: { text: "Mưa phùn dày", icon: "🌧️", theme: "theme-rain", fx: "rain" },
+      61: { text: "Mưa nhỏ", icon: "🌧️", theme: "theme-rain", fx: "rain" },
+      63: { text: "Mưa vừa", icon: "🌧️", theme: "theme-rain", fx: "rain" },
+      65: { text: "Mưa to", icon: "⛈️", theme: "theme-rain", fx: "rain" },
+      80: { text: "Mưa rào nhẹ", icon: "🌦️", theme: "theme-rain", fx: "rain" },
+      81: { text: "Mưa rào vừa", icon: "🌧️", theme: "theme-rain", fx: "rain" },
+      82: { text: "Mưa rào rất to", icon: "⛈️", theme: "theme-rain", fx: "rain" },
+      95: { text: "Dông bão", icon: "⛈️", theme: "theme-rain", fx: "rain" },
+      96: { text: "Dông kèm mưa đá", icon: "⛈️", theme: "theme-rain", fx: "rain" },
+      99: { text: "Dông bão mạnh", icon: "⛈️", theme: "theme-rain", fx: "rain" }
     };
 
     function getWmo(code, isDay = 1) {
-      const info = WMO_MAP[code] || { text: "Thời tiết biến đổi", icon: "🌤️", theme: "theme-cloudy" };
+      const info = WMO_MAP[code] || { text: "Thời tiết biến đổi", icon: "🌤️", theme: "theme-cloudy", fx: "cloud" };
       if (!isDay) {
         return {
           text: info.text,
           icon: (code === 0 || code === 1) ? "🌙" : (code === 2 ? "☁️" : info.icon),
-          theme: "theme-night"
+          theme: "theme-night",
+          fx: info.fx
         };
       }
       return info;
     }
 
+    function updateWeatherEffect(fxType) {
+      if (currentEffectType === fxType) return;
+      currentEffectType = fxType;
+
+      const layer = document.getElementById("weatherFxLayer");
+      layer.innerHTML = "";
+
+      if (fxType === "sun") {
+        // 2 glowing suns drifting slowly across upper sky
+        for (let i = 0; i < 2; i++) {
+          const sun = document.createElement("div");
+          sun.className = "fx-item fx-sun";
+          sun.textContent = "☀️";
+          sun.style.top = (4 + i * 11) + "vh";
+          sun.style.fontSize = (54 - i * 14) + "px";
+          sun.style.animationDuration = (28 + i * 14) + "s";
+          sun.style.animationDelay = (-i * 12) + "s";
+          layer.appendChild(sun);
+        }
+        // Subtle floating sunbeams / sparkles
+        for (let i = 0; i < 10; i++) {
+          const spark = document.createElement("div");
+          spark.className = "fx-item fx-sun-spark";
+          spark.textContent = "✨";
+          spark.style.left = (5 + Math.random() * 90) + "vw";
+          spark.style.top = (5 + Math.random() * 55) + "vh";
+          spark.style.animationDuration = (2.5 + Math.random() * 3) + "s";
+          spark.style.animationDelay = (-Math.random() * 4) + "s";
+          layer.appendChild(spark);
+        }
+      } else if (fxType === "rain") {
+        // Falling 🌧️ icons across the screen
+        for (let i = 0; i < 18; i++) {
+          const drop = document.createElement("div");
+          drop.className = "fx-item fx-rain";
+          drop.textContent = "🌧️";
+          drop.style.left = (Math.random() * 100) + "vw";
+          drop.style.fontSize = (22 + Math.random() * 14) + "px";
+          drop.style.animationDuration = (3.5 + Math.random() * 3) + "s";
+          drop.style.animationDelay = (-Math.random() * 6) + "s";
+          layer.appendChild(drop);
+        }
+      } else {
+        // Drifting ☁️ clouds across the screen
+        for (let i = 0; i < 9; i++) {
+          const cloud = document.createElement("div");
+          cloud.className = "fx-item fx-cloud";
+          cloud.textContent = "☁️";
+          cloud.style.top = (4 + (i * 9) % 72) + "vh";
+          cloud.style.fontSize = (36 + Math.random() * 26) + "px";
+          cloud.style.animationDuration = (22 + Math.random() * 20) + "s";
+          cloud.style.animationDelay = (-Math.random() * 25) + "s";
+          layer.appendChild(cloud);
+        }
+      }
+    }
+
     function fmtTemp(c) {
-      if (c === null || c === undefined) return "--";
+      if (c === null || c === undefined || Number.isNaN(c)) return "--";
       return Math.round(isFahrenheit ? (c * 9 / 5 + 32) : c);
     }
 
@@ -592,6 +807,7 @@
         btn.textContent = c.name;
         btn.onclick = () => {
           currentCity = c;
+          selectedDayIndex = 0;
           renderChips();
           fetchWeather(c);
         };
@@ -603,71 +819,148 @@
       document.getElementById("cityName").textContent = `${city.name}${city.country ? ", " + city.country : ""}`;
       document.getElementById("updatedTime").textContent = "Đang cập nhật dữ liệu...";
 
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=auto`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=auto`;
 
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error("API error");
         const data = await res.json();
         lastWeatherData = data;
+        selectedDayIndex = 0;
         renderWeather(data);
       } catch (err) {
         document.getElementById("updatedTime").textContent = "Không thể kết nối máy chủ thời tiết. Vui lòng thử lại!";
       }
     }
 
+    function formatDayFullLabel(dateStr, index) {
+      const dayNames = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+      const d = new Date(dateStr + "T00:00:00");
+      const dateFormatted = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+      if (index === 0) return `Hôm nay • ${dayNames[d.getDay()]}, ${dateFormatted}`;
+      if (index === 1) return `Ngày mai • ${dayNames[d.getDay()]}, ${dateFormatted}`;
+      return `${dayNames[d.getDay()]} • ${dateFormatted}`;
+    }
+
     function renderWeather(data) {
       const cur = data.current;
       const daily = data.daily;
       const hourly = data.hourly;
+      const idx = selectedDayIndex;
 
-      const wmo = getWmo(cur.weather_code, cur.is_day);
+      const backBtn = document.getElementById("backTodayBtn");
+      if (idx === 0) {
+        backBtn.classList.remove("show");
+      } else {
+        backBtn.classList.add("show");
+      }
+
+      // Extract hourly indices for the selected day (YYYY-MM-DD)
+      const targetDate = daily.time[idx];
+      const dayHourIndices = [];
+      hourly.time.forEach((t, i) => {
+        if (t.startsWith(targetDate)) dayHourIndices.push(i);
+      });
+
+      let displayTemp, displayFeels, displayCode, displayIsDay, displayHumidity, displayWindSpeed, displayWindDir, displayPressure;
+
+      if (idx === 0) {
+        // Today: use live current values
+        displayTemp = cur.temperature_2m;
+        displayFeels = cur.apparent_temperature;
+        displayCode = cur.weather_code;
+        displayIsDay = cur.is_day;
+        displayHumidity = cur.relative_humidity_2m;
+        displayWindSpeed = cur.wind_speed_10m;
+        displayWindDir = cur.wind_direction_10m;
+        displayPressure = cur.surface_pressure;
+
+        const now = new Date();
+        document.getElementById("selectedDayBadge").textContent = "📍 Hôm nay";
+        document.getElementById("updatedTime").textContent = `Cập nhật lúc ${now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} • ${formatDayFullLabel(targetDate, 0)}`;
+        document.getElementById("metricsTitle").textContent = "📊 Chỉ số chi tiết hôm nay";
+        document.getElementById("hourlyTitle").textContent = "🕒 Biểu đồ & Dự báo 24 giờ tới";
+      } else {
+        // Future day: summarize from daily & midday (12:00-15:00) hourly data
+        displayTemp = daily.temperature_2m_max[idx];
+        displayCode = daily.weather_code[idx];
+        displayIsDay = 1;
+
+        const midIdx = dayHourIndices[Math.min(13, dayHourIndices.length - 1)] ?? 0;
+        displayFeels = hourly.apparent_temperature[midIdx];
+
+        const avg = (arr) => arr.reduce((a, b) => a + b, 0) / Math.max(1, arr.length);
+        displayHumidity = Math.round(avg(dayHourIndices.map(i => hourly.relative_humidity_2m[i])));
+        displayWindSpeed = Math.max(...dayHourIndices.map(i => hourly.wind_speed_10m[i]));
+        displayWindDir = hourly.wind_direction_10m[midIdx];
+        displayPressure = Math.round(avg(dayHourIndices.map(i => hourly.surface_pressure[i])));
+
+        const shortLabel = idx === 1 ? "Ngày mai" : formatDayFullLabel(targetDate, idx).split(" • ")[0];
+        document.getElementById("selectedDayBadge").textContent = `📅 ${shortLabel}`;
+        document.getElementById("updatedTime").textContent = `Dự báo chi tiết: ${formatDayFullLabel(targetDate, idx)}`;
+        document.getElementById("metricsTitle").textContent = `📊 Chỉ số dự báo (${shortLabel})`;
+        document.getElementById("hourlyTitle").textContent = `🕒 Diễn biến theo giờ (${shortLabel})`;
+      }
+
+      const wmo = getWmo(displayCode, displayIsDay);
       document.body.className = wmo.theme;
+      updateWeatherEffect(wmo.fx);
 
-      document.getElementById("currentTemp").textContent = fmtTemp(cur.temperature_2m);
+      document.getElementById("currentTemp").textContent = fmtTemp(displayTemp);
       document.getElementById("currentUnit").textContent = isFahrenheit ? "°F" : "°C";
       document.getElementById("weatherEmoji").textContent = wmo.icon;
       document.getElementById("weatherDesc").textContent = wmo.text;
-      document.getElementById("feelsLike").textContent = `Cảm giác như ${fmtTemp(cur.apparent_temperature)}°`;
+      document.getElementById("feelsLike").textContent = idx === 0
+        ? `Cảm giác như ${fmtTemp(displayFeels)}°`
+        : `Cao nhất ban ngày • Cảm giác ${fmtTemp(displayFeels)}°`;
 
-      const now = new Date();
-      document.getElementById("updatedTime").textContent = `Cập nhật lúc ${now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} • ${now.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit" })}`;
-
-      // Sunrise / Sunset / Range
-      const sr = daily.sunrise[0].split("T")[1];
-      const ss = daily.sunset[0].split("T")[1];
+      // Sunrise / Sunset / Range for selected day
+      const sr = daily.sunrise[idx].split("T")[1];
+      const ss = daily.sunset[idx].split("T")[1];
       document.getElementById("sunriseTime").textContent = sr;
       document.getElementById("sunsetTime").textContent = ss;
-      document.getElementById("todayRange").textContent = `${fmtTemp(daily.temperature_2m_min[0])}° / ${fmtTemp(daily.temperature_2m_max[0])}°`;
+      document.getElementById("todayRange").textContent = `${fmtTemp(daily.temperature_2m_min[idx])}° / ${fmtTemp(daily.temperature_2m_max[idx])}°`;
 
-      // Metrics
-      const hum = cur.relative_humidity_2m;
-      document.getElementById("humidityVal").textContent = `${hum}%`;
-      document.getElementById("humidityDesc").textContent = hum > 80 ? "Độ ẩm cao" : (hum < 45 ? "Không khí khô" : "Dễ chịu");
+      // Metrics for selected day
+      document.getElementById("humidityVal").textContent = `${displayHumidity}%`;
+      document.getElementById("humidityDesc").textContent = displayHumidity > 80 ? "Độ ẩm cao" : (displayHumidity < 45 ? "Không khí khô" : "Dễ chịu");
 
-      document.getElementById("windVal").textContent = `${Math.round(cur.wind_speed_10m)} km/h`;
-      document.getElementById("windDir").textContent = getWindDirection(cur.wind_direction_10m);
+      document.getElementById("windVal").textContent = `${Math.round(displayWindSpeed)} km/h`;
+      document.getElementById("windDir").textContent = (idx === 0 ? "" : "Tối đa • ") + getWindDirection(displayWindDir);
 
-      const uv = daily.uv_index_max[0];
+      const uv = daily.uv_index_max[idx];
       document.getElementById("uvVal").textContent = uv.toFixed(1);
       document.getElementById("uvDesc").textContent = uv >= 8 ? "Rất cao - Cần che chắn" : (uv >= 5 ? "Trung bình - Cao" : "Thấp - An toàn");
 
-      document.getElementById("pressureVal").textContent = `${Math.round(cur.surface_pressure)} hPa`;
+      document.getElementById("pressureVal").textContent = `${Math.round(displayPressure)} hPa`;
 
-      // Hourly 24h slice starting from current hour
-      const curIsoHour = cur.time.slice(0, 13);
-      let startIdx = hourly.time.findIndex(t => t.startsWith(curIsoHour));
-      if (startIdx < 0) startIdx = 0;
-
+      // Hourly 24h slice
       const slice24 = [];
-      for (let i = startIdx; i < Math.min(startIdx + 24, hourly.time.length); i++) {
-        slice24.push({
-          time: hourly.time[i].split("T")[1],
-          temp: hourly.temperature_2m[i],
-          rain: hourly.precipitation_probability[i] || 0,
-          code: hourly.weather_code[i],
-          isDay: hourly.is_day[i],
-          isNow: i === startIdx
+      if (idx === 0) {
+        const curIsoHour = cur.time.slice(0, 13);
+        let startIdx = hourly.time.findIndex(t => t.startsWith(curIsoHour));
+        if (startIdx < 0) startIdx = 0;
+
+        for (let i = startIdx; i < Math.min(startIdx + 24, hourly.time.length); i++) {
+          slice24.push({
+            time: hourly.time[i].split("T")[1],
+            temp: hourly.temperature_2m[i],
+            rain: hourly.precipitation_probability[i] || 0,
+            code: hourly.weather_code[i],
+            isDay: hourly.is_day[i],
+            isNow: i === startIdx
+          });
+        }
+      } else {
+        dayHourIndices.forEach(i => {
+          slice24.push({
+            time: hourly.time[i].split("T")[1],
+            temp: hourly.temperature_2m[i],
+            rain: hourly.precipitation_probability[i] || 0,
+            code: hourly.weather_code[i],
+            isDay: hourly.is_day[i],
+            isNow: false
+          });
         });
       }
 
@@ -763,7 +1056,7 @@
           ctx.font = "bold 12px system-ui";
           ctx.fillText(p.t + "°", p.x, p.y - 10);
 
-          ctx.fillStyle = "rgba(255,255,255,0.7)";
+          ctx.fillStyle = "rgba(255,255,255,0.75)";
           ctx.font = "11px system-ui";
           ctx.fillText(p.time, p.x, h - 6);
         }
@@ -781,7 +1074,9 @@
 
       for (let i = 0; i < daily.time.length; i++) {
         const d = new Date(daily.time[i] + "T00:00:00");
-        const label = i === 0 ? "Hôm nay" : `${dayNames[d.getDay()]} (${d.getDate()}/${d.getMonth() + 1})`;
+        const label = i === 0
+          ? "Hôm nay"
+          : (i === 1 ? `Ngày mai (${d.getDate()}/${d.getMonth() + 1})` : `${dayNames[d.getDay()]} (${d.getDate()}/${d.getMonth() + 1})`);
         const info = getWmo(daily.weather_code[i], 1);
         const rain = daily.precipitation_probability_max[i] || 0;
         const minC = daily.temperature_2m_min[i];
@@ -791,7 +1086,8 @@
         const widthPct = Math.max(8, ((maxC - minC) / totalSpan) * 100);
 
         const row = document.createElement("div");
-        row.className = "day-row";
+        row.className = "day-row" + (i === selectedDayIndex ? " active" : "");
+        row.title = "Nhấn để xem chi tiết thời tiết ngày này";
         row.innerHTML = `
           <div class="day-name">${label}</div>
           <div class="day-icon">${info.icon}</div>
@@ -805,9 +1101,20 @@
           </div>
           <div style="text-align:right;font-size:12px;color:var(--text-muted)">UV ${Math.round(daily.uv_index_max[i])}</div>
         `;
+        row.onclick = () => {
+          selectedDayIndex = i;
+          renderWeather(lastWeatherData);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        };
         list.appendChild(row);
       }
     }
+
+    // Back to today button
+    document.getElementById("backTodayBtn").onclick = () => {
+      selectedDayIndex = 0;
+      if (lastWeatherData) renderWeather(lastWeatherData);
+    };
 
     // Search Geocoding
     let searchTimer = null;
@@ -835,6 +1142,7 @@
               div.innerHTML = `<b>${item.name}</b><small>${[item.admin1, item.country].filter(Boolean).join(", ")}</small>`;
               div.onclick = () => {
                 currentCity = { name: item.name, country: item.country || "", lat: item.latitude, lon: item.longitude };
+                selectedDayIndex = 0;
                 searchInput.value = "";
                 searchResults.classList.remove("open");
                 renderChips();
@@ -867,6 +1175,7 @@
             lat: pos.coords.latitude,
             lon: pos.coords.longitude
           };
+          selectedDayIndex = 0;
           renderChips();
           fetchWeather(currentCity);
         },

@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lumina Gallery — Kho Lưu Trữ Ảnh 1000 GB</title>
+<title>Lumina Gallery — Kho Ảnh Chung (Supabase)</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
     --bg: #f8fafc;
@@ -42,7 +43,39 @@
   button, input, select { font-family: inherit; color: inherit; }
   button { cursor: pointer; border: none; background: none; }
 
-  /* Sidebar */
+  /* Màn hình khóa mật khẩu phòng chung */
+  .lock-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .lock-screen.hidden { display: none; }
+  .lock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 390px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .lock-card h2 { font-size: 20px; font-weight: 800; margin: 12px 0 6px; }
+  .lock-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+  .lock-card .field { text-align: left; }
+  .lock-error {
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 18px;
+    margin-bottom: 10px;
+  }
+
   .sidebar {
     width: 270px;
     background: var(--surface);
@@ -61,7 +94,7 @@
     gap: 10px;
     font-size: 20px;
     font-weight: 800;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     padding: 0 6px;
   }
   .brand-badge {
@@ -72,7 +105,32 @@
     border-radius: 10px;
     display: grid;
     place-items: center;
+    flex-shrink: 0;
   }
+  .user-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .user-chip strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .user-chip button {
+    font-size: 12px;
+    color: var(--primary);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
   .btn-primary {
     background: var(--primary);
     color: #fff;
@@ -88,8 +146,9 @@
   }
   .btn-primary:hover { background: var(--primary-hover); }
   .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
-  .nav-group { margin-top: 22px; }
+  .nav-group { margin-top: 20px; }
   .nav-title {
     font-size: 11px;
     font-weight: 700;
@@ -129,9 +188,8 @@
     padding: 2px 8px;
     border-radius: 99px;
   }
-  .album-list { max-height: 210px; overflow-y: auto; }
+  .album-list { max-height: 190px; overflow-y: auto; }
 
-  /* Storage Widget */
   .storage-card {
     margin-top: auto;
     background: var(--surface-2);
@@ -188,7 +246,6 @@
   }
   .btn-outline:hover { background: var(--surface-2); }
 
-  /* Main Area */
   .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .topbar {
     height: 68px;
@@ -221,7 +278,7 @@
     width: 100%;
     font-size: 14px;
   }
-  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .icon-btn {
     padding: 9px 12px;
     border-radius: 10px;
@@ -249,11 +306,7 @@
   .content-header h1 { font-size: 22px; font-weight: 800; }
   .content-header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
 
-  /* Gallery Grids */
-  .gallery-masonry {
-    column-count: 4;
-    column-gap: 16px;
-  }
+  .gallery-masonry { column-count: 4; column-gap: 16px; }
   .gallery-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -279,6 +332,23 @@
     cursor: zoom-in;
   }
   .gallery-grid .photo-card img { aspect-ratio: 1 / 1; }
+  .uploader-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 99px;
+    backdrop-filter: blur(4px);
+    max-width: calc(100% - 92px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
   .photo-overlay {
     position: absolute;
     inset: 0;
@@ -306,9 +376,8 @@
   .overlay-btn.loved { color: #fb7185; }
   .overlay-bottom { color: #fff; }
   .overlay-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .overlay-meta { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+  .overlay-meta { font-size: 11px; opacity: 0.85; margin-top: 2px; }
 
-  /* Empty State */
   .empty-state {
     border: 2px dashed var(--border);
     border-radius: 20px;
@@ -320,7 +389,6 @@
   .empty-state h3 { font-size: 18px; margin: 12px 0 6px; }
   .empty-state p { color: var(--text-muted); font-size: 14px; margin-bottom: 18px; }
 
-  /* Modals */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -382,7 +450,6 @@
     font-weight: 600;
   }
 
-  /* Lightbox */
   .lightbox-modal {
     max-width: 960px;
     display: grid;
@@ -469,7 +536,6 @@
     gap: 5px;
   }
 
-  /* Drag overlay */
   .global-drop {
     position: fixed;
     inset: 0;
@@ -521,12 +587,32 @@
     body { flex-direction: column; }
     .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
     .album-list { max-height: 120px; }
+    .topbar { height: auto; padding: 12px 16px; flex-wrap: wrap; }
   }
 </style>
 </head>
 <body>
 
-<div class="global-drop" id="globalDrop">Thả ảnh vào đây để tải lên kho 1000 GB</div>
+<!-- Màn hình nhập mật khẩu phòng chung & tên người dùng -->
+<div class="lock-screen" id="lockScreen">
+  <form class="lock-card" id="unlockForm">
+    <div class="brand-badge" style="margin:0 auto">🔒</div>
+    <h2>Lumina Gallery</h2>
+    <p>Nhập mật khẩu phòng chung và tên của bạn để xem & đăng ảnh.</p>
+    <div class="field">
+      <label>Tên hiển thị của bạn</label>
+      <input type="text" id="loginNameInput" placeholder="vd: Bình, Linh, Minh..." required>
+    </div>
+    <div class="field">
+      <label>Mật khẩu phòng chung</label>
+      <input type="password" id="loginPasswordInput" placeholder="Nhập mật khẩu..." required>
+    </div>
+    <div class="lock-error" id="lockError"></div>
+    <button type="submit" class="btn-primary" style="width:100%">Vào kho ảnh chung</button>
+  </form>
+</div>
+
+<div class="global-drop" id="globalDrop">Thả ảnh vào đây để tải lên Supabase</div>
 <div class="toast" id="toast"></div>
 
 <aside class="sidebar">
@@ -535,6 +621,11 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
     </div>
     <span>Lumina Gallery</span>
+  </div>
+
+  <div class="user-chip">
+    <strong id="currentUserDisplay">👤 Ẩn danh</strong>
+    <button id="changeNameBtn">Đổi tên</button>
   </div>
 
   <button class="btn-primary" id="openUploadBtn">
@@ -570,15 +661,15 @@
 
   <div class="storage-card">
     <div class="storage-header">
-      <span>Bộ nhớ đám mây</span>
-      <span class="storage-tag">1000 GB (1 TB)</span>
+      <span>Supabase Cloud</span>
+      <span class="storage-tag">1 GB Free</span>
     </div>
     <div class="progress-track">
       <div class="progress-fill" id="storageFill"></div>
     </div>
     <div class="storage-sub">
       <span id="storageUsedText">0 MB</span>
-      <span>1000 GB</span>
+      <span>1 GB</span>
     </div>
     <button class="btn-outline" id="openStorageBtn">Quản lý dung lượng</button>
   </div>
@@ -588,12 +679,13 @@
   <header class="topbar">
     <div class="search-box">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="text" id="searchInput" placeholder="Tìm theo tên ảnh hoặc thẻ (tag)...">
+      <input type="text" id="searchInput" placeholder="Tìm theo tên ảnh, thẻ hoặc người đăng...">
     </div>
     <div class="topbar-actions">
-      <a class="icon-btn" href="index.html" title="Quay về trang chủ Kẹo Đẹp Trai">🏠 Trang chủ</a>
+      <a class="icon-btn" href="index.html" title="Quay về trang chủ">🏠 Trang chủ</a>
       <button class="icon-btn active" id="viewMasonryBtn">Masonry</button>
       <button class="icon-btn" id="viewGridBtn">Lưới đều</button>
+      <button class="icon-btn" id="lockRoomBtn" title="Khóa lại phòng chung">🔒 Khóa</button>
       <button class="icon-btn" id="themeToggleBtn" title="Đổi giao diện Sáng/Tối">🌓</button>
     </div>
   </header>
@@ -602,7 +694,7 @@
     <div class="content-header">
       <div>
         <h1 id="viewHeading">Tất cả ảnh</h1>
-        <p id="viewSubheading">Lưu trữ an toàn trên trình duyệt • Hạn mức 1000 GB</p>
+        <p id="viewSubheading">Đang kết nối Supabase Cloud...</p>
       </div>
       <div id="albumActions"></div>
     </div>
@@ -615,7 +707,7 @@
 <div class="modal-backdrop" id="uploadModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>Tải ảnh lên kho 1000 GB</h2>
+      <h2>Tải ảnh lên kho chung</h2>
       <button class="close-modal" data-close="uploadModal">✕</button>
     </div>
     <div class="drop-zone" id="modalDropZone">
@@ -624,6 +716,10 @@
       <input type="file" id="fileInput" accept="image/*" multiple hidden>
     </div>
     <div id="selectedFilesInfo" style="font-size:13px;color:var(--primary);font-weight:600;margin-bottom:12px"></div>
+    <div class="field">
+      <label>Người đăng ảnh</label>
+      <input type="text" id="uploadAuthorInput" placeholder="vd: Bình, Linh...">
+    </div>
     <div class="field">
       <label>Lưu vào Album</label>
       <select id="uploadAlbumSelect"></select>
@@ -634,7 +730,7 @@
     </div>
     <div class="modal-actions">
       <button class="icon-btn close-modal" data-close="uploadModal">Hủy</button>
-      <button class="btn-primary" id="confirmUploadBtn">Lưu vào kho</button>
+      <button class="btn-primary" id="confirmUploadBtn">Tải lên Supabase</button>
     </div>
   </div>
 </div>
@@ -643,14 +739,14 @@
 <div class="modal-backdrop" id="storageModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>Chi tiết dung lượng 1000 GB</h2>
+      <h2>Chi tiết dung lượng Supabase</h2>
       <button class="close-modal" data-close="storageModal">✕</button>
     </div>
     <div style="background:var(--surface-2);padding:16px;border-radius:12px;margin-bottom:14px">
       <div style="font-size:13px;color:var(--text-muted)">Tổng dung lượng gói</div>
-      <div style="font-size:24px;font-weight:800;margin:4px 0">1000 GB (1 TB)</div>
-      <div style="font-size:13px" id="storageDetailStats">Đã dùng: 0 MB • Còn trống: 1000.00 GB</div>
-      <div style="font-size:12px;color:var(--text-muted);margin-top:6px" id="storageEngineInfo">Công nghệ lưu trữ: IndexedDB Blob Engine</div>
+      <div style="font-size:24px;font-weight:800;margin:4px 0">1 GB (Supabase Free)</div>
+      <div style="font-size:13px" id="storageDetailStats">Đã dùng: 0 MB • Còn trống: 1.00 GB</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:6px">Công nghệ: Supabase Storage + Postgres Realtime</div>
     </div>
     <div class="modal-actions" style="justify-content:space-between">
       <button class="btn-danger" id="clearAllDataBtn">Xóa toàn bộ ảnh</button>
@@ -692,7 +788,7 @@
           <input type="text" id="lbTagInput" placeholder="Thêm thẻ mới...">
           <div class="tag-list" id="lbTagList"></div>
         </div>
-        <div style="font-size:12px;color:var(--text-muted)" id="lbMetaInfo"></div>
+        <div style="font-size:12px;color:var(--text-muted);line-height:1.5" id="lbMetaInfo"></div>
       </div>
       <div class="modal-actions" style="flex-wrap:wrap">
         <button class="icon-btn" id="lbFavBtn">❤️ Yêu thích</button>
@@ -706,26 +802,33 @@
 
 <script>
 (() => {
-  const DB_NAME = "LuminaGallery1TB_DB";
-  const DB_VERSION = 1;
-  const QUOTA_BYTES = 1000 * 1024 * 1024 * 1024; // 1000 GB
+  // === CẤU HÌNH SUPABASE & MẬT KHẨU PHÒNG CHUNG ===
+  const SUPABASE_URL = "https://thgmbvsglcndurkduqqp.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_R3kAqYQUlmaFwsspfT6USg_wStNbBf5";
+  const BUCKET_NAME = "gallery";
+  const ROOM_PASSWORD = "1234"; // Đổi mật khẩu phòng chung tại đây
+  // ================================================
 
-  let db = null;
-  let useMemoryFallback = false;
+  const QUOTA_BYTES = 1 * 1024 * 1024 * 1024; // 1 GB (Supabase Free Tier)
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let currentUserName = localStorage.getItem("lumina_user_name") || "";
   let photos = [];
-  let albums = [
-    { id: "kyniem", name: "Kỷ niệm đẹp" },
-    { id: "dulich", name: "Du lịch" }
-  ];
+  let albums = [];
   let currentFilter = "all";
   let currentAlbum = null;
   let viewMode = "masonry";
   let searchQuery = "";
   let pendingFiles = [];
   let activePhotoId = null;
-  const objectUrls = new Map();
 
   const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
 
   function showToast(msg) {
     const t = $("toast");
@@ -742,98 +845,78 @@
     return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
   }
 
-  function initDB() {
-    return new Promise((resolve) => {
-      if (!window.indexedDB) {
-        useMemoryFallback = true;
-        resolve();
-        return;
-      }
-      try {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (e) => {
-          const database = e.target.result;
-          if (!database.objectStoreNames.contains("photos")) {
-            database.createObjectStore("photos", { keyPath: "id" });
-          }
-          if (!database.objectStoreNames.contains("meta")) {
-            database.createObjectStore("meta", { keyPath: "key" });
-          }
-        };
-        req.onsuccess = (e) => {
-          db = e.target.result;
-          resolve();
-        };
-        req.onerror = () => {
-          useMemoryFallback = true;
-          resolve();
-        };
-      } catch {
-        useMemoryFallback = true;
-        resolve();
-      }
-    });
+  function isConfigured() {
+    return !SUPABASE_URL.includes("YOUR_PROJECT_ID") && !SUPABASE_ANON_KEY.includes("YOUR_ANON");
   }
 
-  function loadAllFromDB() {
-    return new Promise((resolve) => {
-      if (useMemoryFallback || !db) {
-        resolve();
-        return;
-      }
-      const tx = db.transaction(["photos", "meta"], "readonly");
-      const pReq = tx.objectStore("photos").getAll();
-      const mReq = tx.objectStore("meta").get("albums");
-      tx.oncomplete = () => {
-        photos = (pReq.result || []).sort((a, b) => b.createdAt - a.createdAt);
-        if (mReq.result && Array.isArray(mReq.result.value)) {
-          albums = mReq.result.value;
-        }
-        resolve();
-      };
-      tx.onerror = () => resolve();
-    });
+  function updateUserUI() {
+    const name = currentUserName.trim() || "Ẩn danh";
+    $("currentUserDisplay").textContent = "👤 " + name;
+    $("uploadAuthorInput").value = name;
   }
 
-  function savePhotoToDB(photo) {
-    return new Promise((resolve) => {
-      if (useMemoryFallback || !db) {
-        resolve();
-        return;
-      }
-      const tx = db.transaction("photos", "readwrite");
-      tx.objectStore("photos").put(photo);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => resolve();
-    });
-  }
-
-  function deletePhotoFromDB(id) {
-    return new Promise((resolve) => {
-      if (useMemoryFallback || !db) {
-        resolve();
-        return;
-      }
-      const tx = db.transaction("photos", "readwrite");
-      tx.objectStore("photos").delete(id);
-      tx.oncomplete = () => resolve();
-    });
-  }
-
-  function saveAlbumsToDB() {
-    if (useMemoryFallback || !db) return;
-    const tx = db.transaction("meta", "readwrite");
-    tx.objectStore("meta").put({ key: "albums", value: albums });
-  }
-
-  function getPhotoUrl(photo) {
-    if (objectUrls.has(photo.id)) return objectUrls.get(photo.id);
-    if (photo.blob) {
-      const url = URL.createObjectURL(photo.blob);
-      objectUrls.set(photo.id, url);
-      return url;
+  function checkRoomAuth() {
+    const unlocked = sessionStorage.getItem("lumina_unlocked") === "1";
+    $("loginNameInput").value = currentUserName;
+    if (unlocked && currentUserName.trim()) {
+      $("lockScreen").classList.add("hidden");
+      return true;
     }
-    return photo.dataUrl || "";
+    $("lockScreen").classList.remove("hidden");
+    return false;
+  }
+
+  async function loadAllFromSupabase() {
+    if (!isConfigured()) {
+      showToast("Hãy điền SUPABASE_URL và SUPABASE_ANON_KEY vào code!");
+      return;
+    }
+    const [albRes, phoRes] = await Promise.all([
+      supabase.from("albums").select("*").order("created_at", { ascending: true }),
+      supabase.from("photos").select("*").order("created_at", { ascending: false })
+    ]);
+
+    if (albRes.error) {
+      console.error(albRes.error);
+      showToast("Lỗi tải album: " + albRes.error.message);
+    } else {
+      albums = albRes.data || [];
+    }
+
+    if (phoRes.error) {
+      console.error(phoRes.error);
+      showToast("Lỗi tải ảnh: " + phoRes.error.message);
+    } else {
+      photos = (phoRes.data || []).map((row) => ({
+        id: row.id,
+        name: row.name,
+        uploaderName: row.uploader_name || "Ẩn danh",
+        size: row.size || 0,
+        type: row.type || "",
+        storagePath: row.storage_path,
+        url: row.url,
+        albumId: row.album_id || "",
+        tags: row.tags || [],
+        favorite: !!row.favorite,
+        createdAt: Number(row.created_at) || Date.now()
+      }));
+    }
+    renderAll();
+  }
+
+  let realtimeStarted = false;
+  function subscribeRealtime() {
+    if (!isConfigured() || realtimeStarted) return;
+    realtimeStarted = true;
+    supabase
+      .channel("lumina-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, () => {
+        loadAllFromSupabase();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "albums" }, () => {
+        loadAllFromSupabase();
+      })
+      .subscribe();
   }
 
   function getFilteredPhotos() {
@@ -843,8 +926,9 @@
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         const inName = (p.name || "").toLowerCase().includes(q);
+        const inUploader = (p.uploaderName || "").toLowerCase().includes(q);
         const inTags = (p.tags || []).some((t) => t.toLowerCase().includes(q));
-        return inName || inTags;
+        return inName || inUploader || inTags;
       }
       return true;
     });
@@ -855,11 +939,8 @@
     const pct = Math.min(100, (usedBytes / QUOTA_BYTES) * 100);
     $("storageUsedText").textContent = formatBytes(usedBytes);
     $("storageFill").style.width = Math.max(pct, usedBytes > 0 ? 1.5 : 0) + "%";
-    const freeGB = ((QUOTA_BYTES - usedBytes) / (1024 * 1024 * 1024)).toFixed(2);
+    const freeGB = Math.max(0, (QUOTA_BYTES - usedBytes) / (1024 * 1024 * 1024)).toFixed(2);
     $("storageDetailStats").textContent = `Đã dùng: ${formatBytes(usedBytes)} (${photos.length} ảnh) • Còn trống: ${freeGB} GB`;
-    $("storageEngineInfo").textContent = useMemoryFallback
-      ? "Chế độ: Bộ nhớ phiên (Trình duyệt đang chặn IndexedDB)"
-      : "Công nghệ lưu trữ: IndexedDB Blob Engine (Hạn mức 1000 GB)";
   }
 
   function renderSidebar() {
@@ -876,7 +957,7 @@
       const count = photos.filter((p) => p.albumId === alb.id).length;
       const btn = document.createElement("button");
       btn.className = "nav-item" + (currentFilter === "album" && currentAlbum === alb.id ? " active" : "");
-      btn.innerHTML = `<span class="nav-left"><span>📁 ${alb.name}</span></span><span class="count-pill">${count}</span>`;
+      btn.innerHTML = `<span class="nav-left"><span>📁 ${escapeHtml(alb.name)}</span></span><span class="count-pill">${count}</span>`;
       btn.addEventListener("click", () => {
         currentFilter = "album";
         currentAlbum = alb.id;
@@ -889,7 +970,7 @@
     selects.forEach((sel) => {
       const prev = sel.value;
       sel.innerHTML = `<option value="">-- Không chọn album --</option>` +
-        albums.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
+        albums.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join("");
       sel.value = prev;
     });
   }
@@ -912,20 +993,21 @@
         : "";
       const delBtn = $("deleteCurrentAlbumBtn");
       if (delBtn) {
-        delBtn.addEventListener("click", () => {
-          albums = albums.filter((a) => a.id !== currentAlbum);
-          photos.forEach((p) => { if (p.albumId === currentAlbum) { p.albumId = ""; savePhotoToDB(p); } });
-          saveAlbumsToDB();
+        delBtn.addEventListener("click", async () => {
+          await supabase.from("photos").update({ album_id: "" }).eq("album_id", currentAlbum);
+          await supabase.from("albums").delete().eq("id", currentAlbum);
           currentFilter = "all";
           currentAlbum = null;
-          renderAll();
+          await loadAllFromSupabase();
           showToast("Đã xóa album");
         });
       }
     }
 
     const filtered = getFilteredPhotos();
-    $("viewSubheading").textContent = `Hiển thị ${filtered.length} ảnh • Hạn mức 1000 GB (1 TB)`;
+    $("viewSubheading").textContent = isConfigured()
+      ? `Hiển thị ${filtered.length} ảnh • Đồng bộ chung qua Supabase Realtime`
+      : "Chưa cấu hình SUPABASE_URL và SUPABASE_ANON_KEY";
 
     if (filtered.length === 0) {
       container.className = "";
@@ -933,7 +1015,7 @@
         <div class="empty-state">
           <div style="font-size:42px">🖼️</div>
           <h3>Chưa có ảnh nào ở mục này</h3>
-          <p>Kéo thả ảnh vào màn hình hoặc nhấn nút "Tải ảnh lên" để bắt đầu lưu trữ.</p>
+          <p>Kéo thả ảnh vào màn hình hoặc nhấn nút "Tải ảnh lên" để chia sẻ cùng mọi người.</p>
           <button class="btn-primary" style="margin:0 auto" id="emptyUploadTrigger">+ Tải ảnh lên ngay</button>
         </div>`;
       $("emptyUploadTrigger").addEventListener("click", () => openModal("uploadModal"));
@@ -944,25 +1026,27 @@
     filtered.forEach((photo) => {
       const card = document.createElement("div");
       card.className = "photo-card";
-      const url = getPhotoUrl(photo);
       card.innerHTML = `
-        <img src="${url}" alt="${photo.name}" loading="lazy">
+        <img src="${photo.url}" alt="${escapeHtml(photo.name)}" loading="lazy">
+        <span class="uploader-badge">👤 ${escapeHtml(photo.uploaderName)}</span>
         <div class="photo-overlay">
           <div class="overlay-top">
             <button class="overlay-btn ${photo.favorite ? "loved" : ""}" data-action="fav" title="Yêu thích">${photo.favorite ? "❤️" : "🤍"}</button>
             <button class="overlay-btn" data-action="del" title="Xóa ảnh">🗑️</button>
           </div>
           <div class="overlay-bottom">
-            <div class="overlay-title">${photo.name}</div>
-            <div class="overlay-meta">${formatBytes(photo.size)} ${(photo.tags || []).map((t) => "#" + t).join(" ")}</div>
+            <div class="overlay-title">${escapeHtml(photo.name)}</div>
+            <div class="overlay-meta">${escapeHtml(photo.uploaderName)} • ${formatBytes(photo.size)} ${(photo.tags || []).map((t) => "#" + escapeHtml(t)).join(" ")}</div>
           </div>
         </div>
       `;
       card.querySelector("img").addEventListener("click", () => openLightbox(photo.id));
       card.querySelector('[data-action="fav"]').addEventListener("click", async (e) => {
         e.stopPropagation();
-        photo.favorite = !photo.favorite;
-        await savePhotoToDB(photo);
+        const nextFav = !photo.favorite;
+        const { error } = await supabase.from("photos").update({ favorite: nextFav }).eq("id", photo.id);
+        if (error) { showToast("Lỗi cập nhật: " + error.message); return; }
+        photo.favorite = nextFav;
         renderAll();
       });
       card.querySelector('[data-action="del"]').addEventListener("click", async (e) => {
@@ -979,12 +1063,8 @@
     updateStorageUI();
   }
 
-  function openModal(id) {
-    $(id).classList.add("open");
-  }
-  function closeModal(id) {
-    $(id).classList.remove("open");
-  }
+  function openModal(id) { $(id).classList.add("open"); }
+  function closeModal(id) { $(id).classList.remove("open"); }
 
   function handleSelectedFiles(fileList) {
     const imgs = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
@@ -995,20 +1075,28 @@
     pendingFiles = imgs;
     const totalSize = imgs.reduce((s, f) => s + f.size, 0);
     $("selectedFilesInfo").textContent = `Đã chọn ${imgs.length} ảnh (${formatBytes(totalSize)})`;
+    $("uploadAuthorInput").value = currentUserName.trim() || "Ẩn danh";
     openModal("uploadModal");
   }
 
   async function commitUpload() {
+    if (!isConfigured()) {
+      showToast("Chưa cấu hình Supabase!");
+      return;
+    }
     if (!pendingFiles.length) {
       showToast("Bạn chưa chọn ảnh nào");
       return;
     }
-    const usedBytes = photos.reduce((s, p) => s + (p.size || 0), 0);
-    const incomingBytes = pendingFiles.reduce((s, f) => s + f.size, 0);
-    if (usedBytes + incomingBytes > QUOTA_BYTES) {
-      showToast("Vượt quá hạn mức 1000 GB!");
-      return;
-    }
+
+    const author = $("uploadAuthorInput").value.trim() || currentUserName.trim() || "Ẩn danh";
+    currentUserName = author;
+    localStorage.setItem("lumina_user_name", author);
+    updateUserUI();
+
+    const btn = $("confirmUploadBtn");
+    btn.disabled = true;
+    btn.textContent = "Đang tải lên...";
 
     const albumId = $("uploadAlbumSelect").value;
     const tags = $("uploadTagsInput").value
@@ -1016,43 +1104,72 @@
       .map((t) => t.trim())
       .filter(Boolean);
 
+    let successCount = 0;
+
     for (const file of pendingFiles) {
       const id = "img_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-      const photoObj = {
+      const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "");
+      const storagePath = `uploads/${id}.${ext}`;
+
+      const { error: uploadErr } = await supabase.storage
+        .from(BUCKET_NAME)
+        .upload(storagePath, file, { contentType: file.type, upsert: false });
+
+      if (uploadErr) {
+        console.error(uploadErr);
+        showToast("Lỗi tải file: " + uploadErr.message);
+        continue;
+      }
+
+      const { data: pubData } = supabase.storage.from(BUCKET_NAME).getPublicUrl(storagePath);
+
+      const { error: dbErr } = await supabase.from("photos").insert({
         id,
         name: file.name.replace(/\.[^/.]+$/, ""),
+        uploader_name: author,
         size: file.size,
         type: file.type,
-        blob: file,
-        albumId,
+        storage_path: storagePath,
+        url: pubData.publicUrl,
+        album_id: albumId,
         tags: [...tags],
         favorite: false,
-        createdAt: Date.now()
-      };
-      photos.unshift(photoObj);
-      await savePhotoToDB(photoObj);
+        created_at: Date.now()
+      });
+
+      if (dbErr) {
+        console.error(dbErr);
+        showToast("Lỗi lưu database: " + dbErr.message);
+        continue;
+      }
+      successCount++;
     }
 
-    const count = pendingFiles.length;
+    btn.disabled = false;
+    btn.textContent = "Tải lên Supabase";
     pendingFiles = [];
     $("fileInput").value = "";
     $("selectedFilesInfo").textContent = "";
     $("uploadTagsInput").value = "";
     closeModal("uploadModal");
-    renderAll();
-    showToast(`Đã lưu ${count} ảnh vào kho 1000 GB`);
+    await loadAllFromSupabase();
+    if (successCount > 0) showToast(`Đã tải lên ${successCount} ảnh bởi ${author}!`);
   }
 
   async function deletePhoto(id) {
-    if (objectUrls.has(id)) {
-      URL.revokeObjectURL(objectUrls.get(id));
-      objectUrls.delete(id);
+    const photo = photos.find((p) => p.id === id);
+    if (!photo) return;
+    if (photo.storagePath) {
+      await supabase.storage.from(BUCKET_NAME).remove([photo.storagePath]);
     }
-    photos = photos.filter((p) => p.id !== id);
-    await deletePhotoFromDB(id);
+    const { error } = await supabase.from("photos").delete().eq("id", id);
+    if (error) {
+      showToast("Lỗi xóa ảnh: " + error.message);
+      return;
+    }
     if (activePhotoId === id) closeModal("lightboxModal");
-    renderAll();
-    showToast("Đã xóa ảnh");
+    await loadAllFromSupabase();
+    showToast("Đã xóa ảnh khỏi kho chung");
   }
 
   let lbScale = 1, lbX = 0, lbY = 0;
@@ -1062,9 +1179,7 @@
   function applyZoomTransform() {
     const img = $("lbImage");
     if (lbScale <= 1) {
-      lbScale = 1;
-      lbX = 0;
-      lbY = 0;
+      lbScale = 1; lbX = 0; lbY = 0;
       img.classList.remove("zoomed");
     } else {
       img.classList.add("zoomed");
@@ -1079,9 +1194,7 @@
   }
 
   function resetZoom() {
-    lbScale = 1;
-    lbX = 0;
-    lbY = 0;
+    lbScale = 1; lbX = 0; lbY = 0;
     applyZoomTransform();
   }
 
@@ -1090,11 +1203,12 @@
     if (!photo) return;
     activePhotoId = id;
     resetZoom();
-    $("lbImage").src = getPhotoUrl(photo);
+    $("lbImage").src = photo.url;
     $("lbNameInput").value = photo.name;
     $("lbAlbumSelect").value = photo.albumId || "";
     $("lbFavBtn").textContent = photo.favorite ? "❤️ Đã thích" : "🤍 Yêu thích";
-    $("lbMetaInfo").textContent = `Dung lượng: ${formatBytes(photo.size)} • Ngày tải: ${new Date(photo.createdAt).toLocaleString("vi-VN")}`;
+    $("lbMetaInfo").textContent =
+      `Người đăng: ${photo.uploaderName} • Dung lượng: ${formatBytes(photo.size)} • Ngày tải: ${new Date(photo.createdAt).toLocaleString("vi-VN")}`;
     renderLightboxTags(photo);
     openModal("lightboxModal");
   }
@@ -1105,7 +1219,7 @@
     (photo.tags || []).forEach((tag, idx) => {
       const chip = document.createElement("span");
       chip.className = "tag-chip";
-      chip.innerHTML = `#${tag} <button style="font-weight:700">×</button>`;
+      chip.innerHTML = `#${escapeHtml(tag)} <button style="font-weight:700">×</button>`;
       chip.querySelector("button").addEventListener("click", () => {
         photo.tags.splice(idx, 1);
         renderLightboxTags(photo);
@@ -1115,6 +1229,44 @@
   }
 
   function bindEvents() {
+    $("unlockForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = $("loginNameInput").value.trim();
+      const pass = $("loginPasswordInput").value;
+      if (!name) {
+        $("lockError").textContent = "Vui lòng nhập tên hiển thị của bạn.";
+        return;
+      }
+      if (pass !== ROOM_PASSWORD) {
+        $("lockError").textContent = "Mật khẩu phòng chung không đúng!";
+        return;
+      }
+      $("lockError").textContent = "";
+      currentUserName = name;
+      localStorage.setItem("lumina_user_name", name);
+      sessionStorage.setItem("lumina_unlocked", "1");
+      updateUserUI();
+      $("lockScreen").classList.add("hidden");
+      await loadAllFromSupabase();
+      subscribeRealtime();
+    });
+
+    $("changeNameBtn").addEventListener("click", () => {
+      const next = prompt("Nhập tên hiển thị mới của bạn:", currentUserName);
+      if (!next || !next.trim()) return;
+      currentUserName = next.trim();
+      localStorage.setItem("lumina_user_name", currentUserName);
+      updateUserUI();
+      showToast("Đã đổi tên thành " + currentUserName);
+    });
+
+    $("lockRoomBtn").addEventListener("click", () => {
+      sessionStorage.removeItem("lumina_unlocked");
+      $("loginPasswordInput").value = "";
+      $("lockError").textContent = "";
+      $("lockScreen").classList.remove("hidden");
+    });
+
     document.querySelectorAll(".nav-item[data-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
         currentFilter = btn.dataset.filter;
@@ -1123,19 +1275,22 @@
       });
     });
 
-    $("newAlbumBtn").addEventListener("click", () => {
+    $("newAlbumBtn").addEventListener("click", async () => {
       const name = prompt("Nhập tên Album mới:");
       if (!name || !name.trim()) return;
       const id = "alb_" + Date.now();
-      albums.push({ id, name: name.trim() });
-      saveAlbumsToDB();
+      const { error } = await supabase.from("albums").insert({ id, name: name.trim() });
+      if (error) { showToast("Lỗi tạo album: " + error.message); return; }
       currentFilter = "album";
       currentAlbum = id;
-      renderAll();
+      await loadAllFromSupabase();
       showToast("Đã tạo album " + name.trim());
     });
 
-    $("openUploadBtn").addEventListener("click", () => openModal("uploadModal"));
+    $("openUploadBtn").addEventListener("click", () => {
+      $("uploadAuthorInput").value = currentUserName.trim() || "Ẩn danh";
+      openModal("uploadModal");
+    });
     $("openStorageBtn").addEventListener("click", () => openModal("storageModal"));
 
     document.querySelectorAll(".close-modal").forEach((btn) => {
@@ -1146,29 +1301,18 @@
     $("fileInput").addEventListener("change", (e) => handleSelectedFiles(e.target.files));
     $("confirmUploadBtn").addEventListener("click", commitUpload);
 
-    // Drag & Drop toàn trang
     let dragCounter = 0;
     window.addEventListener("dragenter", (e) => {
-      e.preventDefault();
-      dragCounter++;
-      $("globalDrop").classList.add("active");
+      e.preventDefault(); dragCounter++; $("globalDrop").classList.add("active");
     });
     window.addEventListener("dragleave", (e) => {
-      e.preventDefault();
-      dragCounter--;
-      if (dragCounter <= 0) {
-        dragCounter = 0;
-        $("globalDrop").classList.remove("active");
-      }
+      e.preventDefault(); dragCounter--;
+      if (dragCounter <= 0) { dragCounter = 0; $("globalDrop").classList.remove("active"); }
     });
     window.addEventListener("dragover", (e) => e.preventDefault());
     window.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dragCounter = 0;
-      $("globalDrop").classList.remove("active");
-      if (e.dataTransfer && e.dataTransfer.files.length) {
-        handleSelectedFiles(e.dataTransfer.files);
-      }
+      e.preventDefault(); dragCounter = 0; $("globalDrop").classList.remove("active");
+      if (e.dataTransfer && e.dataTransfer.files.length) handleSelectedFiles(e.dataTransfer.files);
     });
 
     $("searchInput").addEventListener("input", (e) => {
@@ -1195,7 +1339,6 @@
       localStorage.setItem("lumina_theme", next);
     });
 
-    // Lightbox events
     $("lbTagInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -1215,7 +1358,7 @@
       if (!photo) return;
       photo.favorite = !photo.favorite;
       $("lbFavBtn").textContent = photo.favorite ? "❤️ Đã thích" : "🤍 Yêu thích";
-      await savePhotoToDB(photo);
+      await supabase.from("photos").update({ favorite: photo.favorite }).eq("id", photo.id);
       renderAll();
     });
 
@@ -1223,7 +1366,8 @@
       const photo = photos.find((p) => p.id === activePhotoId);
       if (!photo) return;
       const a = document.createElement("a");
-      a.href = getPhotoUrl(photo);
+      a.href = photo.url;
+      a.target = "_blank";
       a.download = (photo.name || "lumina-photo") + ".png";
       a.click();
     });
@@ -1235,11 +1379,16 @@
     $("lbSaveBtn").addEventListener("click", async () => {
       const photo = photos.find((p) => p.id === activePhotoId);
       if (!photo) return;
-      photo.name = $("lbNameInput").value.trim() || photo.name;
-      photo.albumId = $("lbAlbumSelect").value;
-      await savePhotoToDB(photo);
+      const newName = $("lbNameInput").value.trim() || photo.name;
+      const newAlbum = $("lbAlbumSelect").value;
+      const { error } = await supabase.from("photos").update({
+        name: newName,
+        album_id: newAlbum,
+        tags: photo.tags || []
+      }).eq("id", photo.id);
+      if (error) { showToast("Lỗi lưu: " + error.message); return; }
       closeModal("lightboxModal");
-      renderAll();
+      await loadAllFromSupabase();
       showToast("Đã cập nhật thông tin ảnh");
     });
 
@@ -1267,35 +1416,24 @@
       e.stopPropagation();
       setZoom(lbScale > 1 ? 1 : 2.2);
     });
-
     lbWrap.addEventListener("wheel", (e) => {
       e.preventDefault();
       setZoom(lbScale + (e.deltaY < 0 ? 0.3 : -0.3));
     }, { passive: false });
-
     lbImg.addEventListener("mousedown", (e) => {
       if (lbScale <= 1) return;
-      e.preventDefault();
-      isDragging = true;
-      dragStartX = e.clientX - lbX;
-      dragStartY = e.clientY - lbY;
+      e.preventDefault(); isDragging = true;
+      dragStartX = e.clientX - lbX; dragStartY = e.clientY - lbY;
       lbImg.classList.add("dragging");
     });
-
     window.addEventListener("mousemove", (e) => {
       if (!isDragging) return;
-      lbX = e.clientX - dragStartX;
-      lbY = e.clientY - dragStartY;
+      lbX = e.clientX - dragStartX; lbY = e.clientY - dragStartY;
       applyZoomTransform();
     });
-
     window.addEventListener("mouseup", () => {
-      if (isDragging) {
-        isDragging = false;
-        lbImg.classList.remove("dragging");
-      }
+      if (isDragging) { isDragging = false; lbImg.classList.remove("dragging"); }
     });
-
     lbWrap.addEventListener("touchstart", (e) => {
       if (e.touches.length === 2) {
         pinchStartDist = Math.hypot(
@@ -1310,7 +1448,6 @@
         lbImg.classList.add("dragging");
       }
     }, { passive: true });
-
     lbWrap.addEventListener("touchmove", (e) => {
       if (e.touches.length === 2) {
         e.preventDefault();
@@ -1318,9 +1455,7 @@
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
         );
-        if (pinchStartDist > 0) {
-          setZoom(pinchStartScale * (dist / pinchStartDist));
-        }
+        if (pinchStartDist > 0) setZoom(pinchStartScale * (dist / pinchStartDist));
       } else if (e.touches.length === 1 && isDragging && lbScale > 1) {
         e.preventDefault();
         lbX = e.touches[0].clientX - dragStartX;
@@ -1328,23 +1463,17 @@
         applyZoomTransform();
       }
     }, { passive: false });
-
     lbWrap.addEventListener("touchend", () => {
-      isDragging = false;
-      lbImg.classList.remove("dragging");
+      isDragging = false; lbImg.classList.remove("dragging");
     });
 
-    $("clearAllDataBtn").addEventListener("click", () => {
-      if (!confirm("Bạn có chắc muốn xóa toàn bộ ảnh trong kho 1000 GB?")) return;
-      objectUrls.forEach((url) => URL.revokeObjectURL(url));
-      objectUrls.clear();
-      photos = [];
-      if (db) {
-        const tx = db.transaction("photos", "readwrite");
-        tx.objectStore("photos").clear();
-      }
+    $("clearAllDataBtn").addEventListener("click", async () => {
+      if (!confirm("Bạn có chắc muốn xóa toàn bộ ảnh trên Supabase của tất cả mọi người?")) return;
+      const paths = photos.map((p) => p.storagePath).filter(Boolean);
+      if (paths.length) await supabase.storage.from(BUCKET_NAME).remove(paths);
+      await supabase.from("photos").delete().neq("id", "");
       closeModal("storageModal");
-      renderAll();
+      await loadAllFromSupabase();
       showToast("Đã dọn sạch toàn bộ kho ảnh");
     });
   }
@@ -1354,10 +1483,12 @@
       (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     document.documentElement.setAttribute("data-theme", savedTheme);
 
-    await initDB();
-    await loadAllFromDB();
+    updateUserUI();
     bindEvents();
-    renderAll();
+    if (checkRoomAuth()) {
+      await loadAllFromSupabase();
+      subscribeRealtime();
+    }
   }
 
   boot();

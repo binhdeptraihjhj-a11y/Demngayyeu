@@ -1510,10 +1510,10 @@ function ui() {
 function rr(x, y, w, h, r, fill, stroke) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); } }
 function line(x, y, x2, y2, color, width = 1) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke(); ctx.lineWidth = 1; }
 function text(s, x, y, color, size = 12, align = 'left') { ctx.font = '600 ' + size + 'px system-ui'; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(s, x, y); }
-function tower(x, y, color) { rr(x - 24, y - 29, 48, 58, 3, palette.secondary, palette.border); for (let i = 0; i < 3; i++) rr(x - 26 + i * 18, y - 40, 12, 15, 1, palette.muted); rr(x - 10, y - 11, 20, 40, 9, palette.bg); line(x + 23, y - 39, x + 23, y - 69, color, 2); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x + 24, y - 69); ctx.lineTo(x + 44, y - 63); ctx.lineTo(x + 24, y - 55); ctx.fill(); rr(x - 30, y + 30, 60, 5, 2, palette.bg); }
+function drawTower(x, y, color) { rr(x - 24, y - 29, 48, 58, 3, palette.secondary, palette.border); for (let i = 0; i < 3; i++) rr(x - 26 + i * 18, y - 40, 12, 15, 1, palette.muted); rr(x - 10, y - 11, 20, 40, 9, palette.bg); line(x + 23, y - 39, x + 23, y - 69, color, 2); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x + 24, y - 69); ctx.lineTo(x + 44, y - 63); ctx.lineTo(x + 24, y - 55); ctx.fill(); rr(x - 30, y + 30, 60, 5, 2, palette.bg); }
 function castle(x, side, hp, max) {
   const c = side === 0 ? palette.ally : palette.enemy;
-  tower(x, 107, c); tower(x, 323, c);
+  drawTower(x, 107, c); drawTower(x, 323, c);
   rr(x - 25, 146, 50, 138, 5, palette.secondary, palette.border);
   rr(x - 20, 164, 40, 96, 5, palette.muted);
   rr(x - 11, 191, 22, 58, 10, palette.bg);
@@ -1539,7 +1539,7 @@ function unit(u) {
   if (spr && spr.complete && spr.naturalWidth > 0) {
     ctx.save();
     if (u.side === 1) ctx.scale(-1, 1);
-    if (u.flash > 0) ctx.filter = 'brightness(1.85)';
+    if (u.flash > 0 && 'filter' in ctx) ctx.filter = 'brightness(1.85)';
     ctx.drawImage(spr, -sz / 2, 18 - sz, sz, sz);
     ctx.restore();
   } else {

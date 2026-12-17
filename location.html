@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Định Vị Cá Nhân Riêng Tư</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); overflow: hidden;
+  }
+  #app { display: flex; flex-direction: column; height: 100%; width: 100%; max-width: 640px; margin: 0 auto; background: var(--bg); position: relative; }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; background: var(--card); border-bottom: 1px solid var(--border);
+    z-index: 20; flex-shrink: 0;
+  }
+  .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .back-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: #f8fafc; color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600;
+  }
+  .title-wrap { min-width: 0; }
+  .app-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #94a3b8; }
+  .dot.green { background: var(--success); }
+  .dot.orange { background: var(--warning); }
+  .dot.red { background: var(--danger); }
+
+  /* Content Area */
+  main { flex: 1; position: relative; overflow: hidden; }
+  .tab-panel { display: none; position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; padding-bottom: 24px; }
+  .tab-panel.active { display: block; }
+  #tab-map.active { padding: 0; overflow: hidden; }
+
+  /* Map */
+  #map { width: 100%; height: 100%; z-index: 1; }
+  .map-top-bar {
+    position: absolute; top: 10px; left: 10px; right: 10px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+  }
+  .status-pill {
+    pointer-events: auto; background: rgba(255,255,255,0.95); backdrop-filter: blur(6px);
+    padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+    font-size: 11.5px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .map-actions {
+    position: absolute; right: 12px; bottom: 16px; z-index: 10;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .fab {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 14px; padding: 10px 14px; font-size: 13px; font-weight: 700;
+    color: #fff; background: var(--primary); box-shadow: 0 4px 14px rgba(37,99,235,0.35); cursor: pointer;
+  }
+  .fab.secondary { background: #ffffff; color: var(--text); border: 1px solid var(--border); box-shadow: 0 3px 10px rgba(0,0,0,0.12); }
+  .fab.orange { background: var(--warning); color: #1e293b; box-shadow: 0 4px 14px rgba(245,158,11,0.35); }
+  .fab.danger { background: var(--danger); }
+
+  /* Cards & Controls */
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .card h3 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+  .card p.desc { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid #f1f5f9; }
+  .row:first-of-type { border-top: none; }
+  .row-label { font-size: 13px; font-weight: 600; }
+  .row-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .input, select, textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    font-size: 13.5px; background: #fff; color: var(--text); outline: none; font-family: inherit;
+  }
+  .input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+  label.field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 14px; border-radius: 10px; border: 1px solid transparent;
+    font-size: 13px; font-weight: 600; cursor: pointer; background: var(--primary); color: #fff;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-block { width: 100%; }
+  .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+  .btn-success { background: var(--success); }
+  .btn-warning { background: var(--warning); color: #1e293b; }
+  .btn-danger { background: var(--danger); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  .code-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; font-weight: 700; letter-spacing: 1px;
+  }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; }
+  .stat-val { font-size: 14px; font-weight: 700; }
+  .stat-lbl { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Switch */
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0; background: #cbd5e1;
+    transition: .2s; border-radius: 999px;
+  }
+  .slider:before {
+    position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+    background: #fff; transition: .2s; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  input:checked + .slider { background: var(--primary); }
+  input:checked + .slider:before { transform: translateX(20px); }
+
+  /* Friend item */
+  .friend-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; background: #fff;
+  }
+  .friend-info { flex: 1; min-width: 0; cursor: pointer; }
+  .friend-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .friend-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Bottom Nav */
+  nav {
+    display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card);
+    border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); z-index: 20; flex-shrink: 0;
+  }
+  .nav-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 8px 4px; border: none; background: transparent; color: var(--muted);
+    font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn .ico { font-size: 18px; line-height: 1; }
+  .nav-btn.active { color: var(--primary); }
+
+  /* Note box */
+  .note {
+    background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+    border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.45; margin-top: 10px;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    z-index: 100; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px; width: 100%; max-width: 540px; max-height: 85vh;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  .modal-head { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+  .modal-body { padding: 12px 14px; overflow-y: auto; flex: 1; }
+  .modal-body pre {
+    margin: 0; padding: 10px; background: #0f172a; color: #e2e8f0; border-radius: 10px;
+    font-size: 11.5px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .modal-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* Toast */
+  #toast {
+    position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%);
+    background: rgba(15,23,42,0.92); color: #fff; padding: 8px 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; z-index: 200; opacity: 0; pointer-events: none;
+    transition: opacity .2s ease; max-width: 90%; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-left">
+      <a class="back-btn" href="index.html">← Menu</a>
+      <div class="title-wrap">
+        <div class="app-title">📍 Định Vị Cá Nhân</div>
+        <div class="app-sub"><span id="connDot" class="dot"></span><span id="connText">Đang khởi tạo...</span></div>
+      </div>
+    </div>
+    <button id="btnToggleGpsHeader" class="btn btn-sm btn-outline">Bật GPS</button>
+  </header>
+
+  <main>
+    <!-- TAB 1: MAP -->
+    <section id="tab-map" class="tab-panel active">
+      <div id="map"></div>
+      <div class="map-top-bar">
+        <div class="status-pill"><span id="gpsDot" class="dot"></span><span id="gpsStatusText">GPS: Chờ</span></div>
+        <div class="status-pill" id="bgPill">Nền: Tắt</div>
+      </div>
+      <div class="map-actions">
+        <button id="btnCenterMe" class="fab secondary" title="Về vị trí của tôi">🎯</button>
+        <button id="btnToggleRoute" class="fab secondary" title="Hiện/ẩn lộ trình">🧵</button>
+        <button id="btnSimulate" class="fab orange" title="Giả lập vị trí">🧪 Giả lập</button>
+        <button id="btnGpsMain" class="fab">Bật định vị</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: FOLLOWING -->
+    <section id="tab-follow" class="tab-panel">
+      <div class="card">
+        <h3>Theo dõi bằng mã chia sẻ</h3>
+        <p class="desc">Nhập mã định vị riêng của người khác để theo dõi trực tiếp trên bản đồ.</p>
+        <div style="display:flex; gap:8px;">
+          <input id="inputFollowCode" class="input" placeholder="VD: AB12CD" style="text-transform:uppercase;" />
+          <button id="btnAddFollow" class="btn">Thêm</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span>Danh sách đang theo dõi</span><button id="btnRefreshFollow" class="btn btn-sm btn-outline">Làm mới</button></h3>
+        <div id="followList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PROFILE & BACKGROUND -->
+    <section id="tab-me" class="tab-panel">
+      <div class="card">
+        <h3>Hồ sơ & Mã của tôi</h3>
+        <label class="field-label" for="inputDisplayName">Tên hiển thị</label>
+        <div style="display:flex; gap:8px;">
+          <input id="inputDisplayName" class="input" placeholder="Tên của bạn" />
+          <button id="btnSaveName" class="btn">Lưu</button>
+        </div>
+        <label class="field-label">Mã chia sẻ riêng</label>
+        <div class="code-box">
+          <span id="myShareCode">------</span>
+          <button id="btnCopyCode" class="btn btn-sm btn-outline">Sao chép</button>
+        </div>
+        <div class="btn-group">
+          <button id="btnCopyLink" class="btn btn-sm btn-outline">Sao chép link</button>
+          <button id="btnRegenCode" class="btn btn-sm btn-outline">Đổi mã mới</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Chế độ Riêng tư (Ẩn vị trí)</h3>
+        <div class="row">
+          <div>
+            <div class="row-label">Ẩn tọa độ với người khác</div>
+            <div class="row-sub">Khi bật, người khác chỉ thấy "Đang ở chế độ riêng tư".</div>
+          </div>
+          <label class="switch"><input id="chkPrivate" type="checkbox" /><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Chế độ chạy nền</h3>
+        <div class="stats-grid">
+          <div class="stat-box"><div id="statHb" class="stat-val">0</div><div class="stat-lbl">Heartbeat</div></div>
+          <div class="stat-box"><div id="statSync" class="stat-val">--:--</div><div class="stat-lbl">Đồng bộ cuối</div></div>
+          <div class="stat-box"><div id="statQueue" class="stat-val">0</div><div class="stat-lbl">Chờ gửi</div></div>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Tự động bật GPS khi mở</div>
+            <div class="row-sub">Giữ định vị chạy khi chuyển qua lại giữa các tab.</div>
+          </div>
+          <label class="switch"><input id="chkAutoTrack" type="checkbox" /><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Chu kỳ Heartbeat (Worker)</div>
+            <div class="row-sub">Kiểm tra & gửi lại GPS định kỳ.</div>
+          </div>
+          <select id="selHbInterval" style="width:auto;">
+            <option value="10">10 giây</option>
+            <option value="15">15 giây</option>
+            <option value="30">30 giây</option>
+            <option value="60">60 giây</option>
+          </select>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Giữ màn hình sáng (Wake Lock)</div>
+            <div class="row-sub" id="wakeStatus">Trạng thái: Tắt</div>
+          </div>
+          <label class="switch"><input id="chkWakeLock" type="checkbox" /><span class="slider"></span></label>
+        </div>
+        <div class="row">
+          <div>
+            <div class="row-label">Giữ tab chạy nền (Silent Audio)</div>
+            <div class="row-sub" id="audioStatus">Trạng thái: Tắt</div>
+          </div>
+          <button id="btnSilentAudio" class="btn btn-sm btn-outline">Bật</button>
+        </div>
+        <div class="note">
+          <b>Lưu ý:</b> Trình duyệt di động (đặc biệt iOS Safari) vẫn có thể tạm dừng GPS khi khóa màn hình lâu hoặc ngừng hoàn toàn khi bạn <b>đóng hẳn tab</b>.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SUPABASE -->
+    <section id="tab-db" class="tab-panel">
+      <div class="card">
+        <h3><span>Cấu hình Supabase</span><button id="btnShowSql" class="btn btn-sm btn-outline">Xem mã SQL</button></h3>
+        <p class="desc">Dữ liệu được đồng bộ trực tiếp vào bảng <code>user_locations</code> và <code>location_history</code>.</p>
+        <label class="field-label" for="inputSbUrl">Project URL</label>
+        <input id="inputSbUrl" class="input" placeholder="https://xxxx.supabase.co" />
+        <label class="field-label" for="inputSbKey">Anon / Publishable Key</label>
+        <input id="inputSbKey" class="input" placeholder="sb_publishable_..." />
+        <div class="btn-group">
+          <button id="btnSaveSb" class="btn">Lưu & Kết nối</button>
+          <button id="btnTestSb" class="btn btn-outline">Kiểm tra</button>
+          <button id="btnResetSb" class="btn btn-outline">Mặc định</button>
+          <button id="btnOfflineMode" class="btn btn-warning">Offline-Demo</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Trạng thái dữ liệu</h3>
+        <div class="row">
+          <div class="row-label">Chế độ hiện tại</div>
+          <div id="dbModeBadge" style="font-size:12.5px; font-weight:700;">—</div>
+        </div>
+        <div class="row">
+          <div class="row-label">Điểm lịch sử cục bộ</div>
+          <div id="localHistCount" style="font-size:12.5px; font-weight:700;">0</div>
+        </div>
+        <div class="btn-group">
+          <button id="btnFlushQueue" class="btn btn-sm btn-outline">Đẩy hàng đợi Offline</button>
+          <button id="btnClearHist" class="btn btn-sm btn-danger">Xóa lộ trình</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="nav-btn active" data-tab="tab-map"><span class="ico">🗺️</span><span>Bản đồ</span></button>
+    <button class="nav-btn" data-tab="tab-follow"><span class="ico">👥</span><span>Theo dõi</span></button>
+    <button class="nav-btn" data-tab="tab-me"><span class="ico">🪪</span><span>Mã của tôi</span></button>
+    <button class="nav-btn" data-tab="tab-db"><span class="ico">🗄️</span><span>Supabase</span></button>
+  </nav>
+</div>
+
+<!-- SQL Modal -->
+<div id="sqlModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Mã SQL khởi tạo bảng Supabase</span>
+      <button id="btnCloseSql" class="btn btn-sm btn-outline">Đóng</button>
+    </div>
+    <div class="modal-body"><pre id="sqlCode"></pre></div>
+    <div class="modal-foot">
+      <button id="btnCopySql" class="btn btn-sm">Sao chép SQL</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const DEFAULT_SUPABASE_URL = 'https://thgmbvsglcndurkduqqp.supabase.co';
+  const DEFAULT_SUPABASE_KEY = 'sb_publishable_R3kAqYQUlmaFwsspfT6USg_wStNbBf5';
+
+  const STORAGE_KEYS = {
+    PROFILE: 'gps_app_profile_v3',
+    FOLLOWING: 'gps_app_following_v3',
+    HISTORY: 'gps_app_history_v3',
+    QUEUE: 'gps_app_offline_queue_v3',
+    SETTINGS: 'gps_app_settings_v3',
+    SUPABASE_URL: 'gps_app_supabase_url',
+    SUPABASE_KEY: 'gps_app_supabase_key',
+    OFFLINE_FLAG: 'gps_app_offline_mode'
+  };
+
+  const SQL_SCHEMA = `-- 1. Bảng vị trí hiện tại
+CREATE TABLE IF NOT EXISTS public.user_locations (
+  user_id TEXT PRIMARY KEY,
+  display_name TEXT NOT NULL DEFAULT 'Người dùng',
+  share_code TEXT UNIQUE NOT NULL,
+  lat DOUBLE PRECISION,
+  lng DOUBLE PRECISION,
+  accuracy DOUBLE PRECISION,
+  is_private BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. Bảng lịch sử di chuyển
+CREATE TABLE IF NOT EXISTS public.location_history (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES public.user_locations(user_id) ON DELETE CASCADE,
+  lat DOUBLE PRECISION NOT NULL,
+  lng DOUBLE PRECISION NOT NULL,
+  accuracy DOUBLE PRECISION,
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_locations_share_code ON public.user_locations(share_code);
+CREATE INDEX IF NOT EXISTS idx_location_history_user_time ON public.location_history(user_id, recorded_at DESC);
+
+ALTER TABLE public.user_locations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.location_history ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Cho phep doc user_locations" ON public.user_locations;
+CREATE POLICY "Cho phep doc user_locations" ON public.user_locations FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Cho phep them user_locations" ON public.user_locations;
+CREATE POLICY "Cho phep them user_locations" ON public.user_locations FOR INSERT WITH CHECK (true);
+DROP POLICY IF EXISTS "Cho phep cap nhat user_locations" ON public.user_locations;
+CREATE POLICY "Cho phep cap nhat user_locations" ON public.user_locations FOR UPDATE USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Cho phep doc location_history" ON public.location_history;
+CREATE POLICY "Cho phep doc location_history" ON public.location_history FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Cho phep them location_history" ON public.location_history;
+CREATE POLICY "Cho phep them location_history" ON public.location_history FOR INSERT WITH CHECK (true);
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'user_locations'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.user_locations;
+  END IF;
+END $$;`;
+
+  function $(id) { return document.getElementById(id); }
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function safeJsonParse(raw, fallback) {
+    try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
+  }
+
+  function randomCode(len = 6) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let out = '';
+    for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
+
+  function normalizeSupabaseUrl(url) {
+    if (!url) return '';
+    return String(url).trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+  }
+
+  function formatTime(ts) {
+    if (!ts) return '--:--';
+    const d = new Date(ts);
+    return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  // State
+  let profile = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PROFILE), null);
+  if (!profile || !profile.user_id) {
+    profile = {
+      user_id: 'usr_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+      display_name: 'Người dùng',
+      share_code: randomCode(6),
+      is_private: false,
+      lat: null, lng: null, accuracy: null, updated_at: null
+    };
+    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+  }
+
+  let settings = Object.assign({
+    autoTrack: true,
+    hbInterval: 15,
+    wakeLock: false,
+    showRoute: true
+  }, safeJsonParse(localStorage.getItem(STORAGE_KEYS.SETTINGS), {}));
+
+  let following = safeJsonParse(localStorage.getItem(STORAGE_KEYS.FOLLOWING), []);
+  let localHistory = safeJsonParse(localStorage.getItem(STORAGE_KEYS.HISTORY), []);
+  let offlineQueue = safeJsonParse(localStorage.getItem(STORAGE_KEYS.QUEUE), []);
+
+  let sbClient = null;
+  let sbChannel = null;
+  let isOfflineMode = localStorage.getItem(STORAGE_KEYS.OFFLINE_FLAG) === '1';
+  let watchId = null;
+  let isTracking = false;
+  let lastHistoryPush = 0;
+  let lastSyncTs = null;
+  let hbCount = 0;
+  let hbWorker = null;
+  let hbIntervalTimer = null;
+  let wakeLockObj = null;
+  let audioCtx = null;
+  let audioRunning = false;
+  let simTimer = null;
+
+  // Map
+  let map = null;
+  let myMarker = null;
+  let myAccuracyCircle = null;
+  let myPolyline = null;
+  const friendMarkers = {};
+
+  function initMap() {
+    try {
+      map = L.map('map', { zoomControl: false }).setView([21.0285, 105.8542], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+      myPolyline = L.polyline([], { color: '#2563eb', weight: 4, opacity: 0.75 }).addTo(map);
+      if (localHistory.length && settings.showRoute) {
+        myPolyline.setLatLngs(localHistory.map(p => [p.lat, p.lng]));
+      }
+      if (profile.lat != null && profile.lng != null) {
+        updateMyMarker(profile.lat, profile.lng, profile.accuracy || 20, true);
+      }
+    } catch (e) {
+      toast('Không tải được bản đồ Leaflet.');
+    }
+  }
+
+  function updateMyMarker(lat, lng, accuracy, pan = false) {
+    if (!map) return;
+    const latLng = [lat, lng];
+    if (!myMarker) {
+      myMarker = L.circleMarker(latLng, {
+        radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1
+      }).addTo(map).bindPopup('Vị trí của bạn');
+    } else {
+      myMarker.setLatLng(latLng);
+    }
+    if (!myAccuracyCircle) {
+      myAccuracyCircle = L.circle(latLng, {
+        radius: accuracy || 20, color: '#2563eb', weight: 1, fillColor: '#3b82f6', fillOpacity: 0.15
+      }).addTo(map);
+    } else {
+      myAccuracyCircle.setLatLng(latLng).setRadius(accuracy || 20);
+    }
+    if (pan) map.setView(latLng, Math.max(map.getZoom(), 15));
+  }
+
+  function updateFriendMarker(item) {
+    if (!map) return;
+    const key = item.share_code || item.user_id;
+    if (item.is_private || item.lat == null || item.lng == null) {
+      if (friendMarkers[key]) { map.removeLayer(friendMarkers[key]); delete friendMarkers[key]; }
+      return;
+    }
+    const ll = [item.lat, item.lng];
+    const label = `<b>${escapeHtml(item.display_name || item.share_code)}</b><br/>Mã: ${escapeHtml(item.share_code)}<br/>Cập nhật: ${formatTime(item.updated_at)}`;
+    if (!friendMarkers[key]) {
+      friendMarkers[key] = L.circleMarker(ll, {
+        radius: 8, color: '#fff', weight: 3, fillColor: '#10b981', fillOpacity: 1
+      }).addTo(map).bindPopup(label);
+    } else {
+      friendMarkers[key].setLatLng(ll).setPopupContent(label);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+    localStorage.setItem(STORAGE_KEYS.FOLLOWING, JSON.stringify(following));
+    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(localHistory.slice(-300)));
+    localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(offlineQueue.slice(-100)));
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    updateStatsUI();
+  }
+
+  function updateStatsUI() {
+    $('statHb').textContent = String(hbCount);
+    $('statSync').textContent = lastSyncTs ? formatTime(lastSyncTs) : '--:--';
+    $('statQueue').textContent = String(offlineQueue.length);
+    $('localHistCount').textContent = String(localHistory.length);
+    $('bgPill').textContent = 'Nền: ' + (isTracking ? 'Bật' : 'Tắt') + (audioRunning ? ' • Audio' : '');
+  }
+
+  function setConnStatus(status, text) {
+    const dot = $('connDot');
+    dot.className = 'dot ' + (status === 'ok' ? 'green' : status === 'demo' ? 'orange' : 'red');
+    $('connText').textContent = text;
+    $('dbModeBadge').textContent = text;
+  }
+
+  function initSupabase() {
+    if (sbChannel && sbClient) {
+      try { sbClient.removeChannel(sbChannel); } catch {}
+      sbChannel = null;
+    }
+    if (isOfflineMode) {
+      sbClient = null;
+      setConnStatus('demo', 'Offline-Demo nội bộ');
+      return;
+    }
+    const url = normalizeSupabaseUrl(localStorage.getItem(STORAGE_KEYS.SUPABASE_URL) || DEFAULT_SUPABASE_URL);
+    const key = (localStorage.getItem(STORAGE_KEYS.SUPABASE_KEY) || DEFAULT_SUPABASE_KEY).trim();
+    $('inputSbUrl').value = url;
+    $('inputSbKey').value = key;
+
+    if (!window.supabase || !url || !key) {
+      sbClient = null;
+      setConnStatus('err', 'Chưa cấu hình Supabase');
+      return;
+    }
+    try {
+      sbClient = window.supabase.createClient(url, key);
+      setConnStatus('ok', 'Đã kết nối Supabase');
+      subscribeRealtime();
+      flushOfflineQueue();
+      refreshFollowing();
+    } catch (e) {
+      sbClient = null;
+      setConnStatus('err', 'Lỗi khởi tạo Supabase');
+    }
+  }
+
+  function subscribeRealtime() {
+    if (!sbClient) return;
+    try {
+      sbChannel = sbClient
+        .channel('user_locations_changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_locations' }, (payload) => {
+          const row = payload.new;
+          if (!row) return;
+          const idx = following.findIndex(f => f.share_code === row.share_code);
+          if (idx !== -1) {
+            following[idx] = Object.assign({}, following[idx], row);
+            updateFriendMarker(following[idx]);
+            saveState();
+            renderFollowing();
+          }
+        })
+        .subscribe();
+    } catch (e) {
+      // Realtime optional fallback
+    }
+  }
+
+  async function pushLocationToCloud(point, forceHistory = false) {
+    const payload = {
+      user_id: profile.user_id,
+      display_name: profile.display_name,
+      share_code: profile.share_code,
+      lat: point.lat,
+      lng: point.lng,
+      accuracy: point.accuracy,
+      is_private: !!profile.is_private,
+      updated_at: point.recorded_at || new Date().toISOString()
+    };
+
+    if (!sbClient || isOfflineMode) {
+      lastSyncTs = Date.now();
+      updateStatsUI();
+      return;
+    }
+
+    try {
+      const { error } = await sbClient.from('user_locations').upsert(payload, { onConflict: 'user_id' });
+      if (error) throw error;
+
+      const now = Date.now();
+      if (forceHistory || now - lastHistoryPush >= 15000) {
+        lastHistoryPush = now;
+        await sbClient.from('location_history').insert({
+          user_id: profile.user_id,
+          lat: point.lat,
+          lng: point.lng,
+          accuracy: point.accuracy,
+          recorded_at: payload.updated_at
+        });
+      }
+      lastSyncTs = now;
+      updateStatsUI();
+    } catch (e) {
+      offlineQueue.push({ lat: point.lat, lng: point.lng, accuracy: point.accuracy, recorded_at: payload.updated_at });
+      saveState();
+    }
+  }
+
+  async function flushOfflineQueue() {
+    if (!sbClient || isOfflineMode || !offlineQueue.length) return;
+    const batch = offlineQueue.slice();
+    try {
+      const last = batch[batch.length - 1];
+      await sbClient.from('user_locations').upsert({
+        user_id: profile.user_id,
+        display_name: profile.display_name,
+        share_code: profile.share_code,
+        lat: last.lat, lng: last.lng, accuracy: last.accuracy,
+        is_private: !!profile.is_private,
+        updated_at: last.recorded_at
+      }, { onConflict: 'user_id' });
+
+      const rows = batch.map(p => ({
+        user_id: profile.user_id, lat: p.lat, lng: p.lng, accuracy: p.accuracy, recorded_at: p.recorded_at
+      }));
+      const { error } = await sbClient.from('location_history').insert(rows);
+      if (error) throw error;
+
+      offlineQueue = [];
+      lastSyncTs = Date.now();
+      saveState();
+      toast('Đã đẩy bù dữ liệu offline lên Supabase.');
+    } catch (e) {
+      // Keep queue for next retry
+    }
+  }
+
+  function handleNewPosition(lat, lng, accuracy, pan = false) {
+    const nowIso = new Date().toISOString();
+    profile.lat = lat;
+    profile.lng = lng;
+    profile.accuracy = accuracy;
+    profile.updated_at = nowIso;
+
+    const pt = { lat, lng, accuracy, recorded_at: nowIso };
+    localHistory.push(pt);
+    if (localHistory.length > 300) localHistory.shift();
+    if (myPolyline && settings.showRoute) {
+      myPolyline.setLatLngs(localHistory.map(p => [p.lat, p.lng]));
+    }
+    updateMyMarker(lat, lng, accuracy, pan);
+    saveState();
+    pushLocationToCloud(pt);
+  }
+
+  function startGps(panOnFirst = true) {
+    if (!('geolocation' in navigator)) {
+      toast('Trình duyệt không hỗ trợ GPS.');
+      return;
+    }
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    let first = panOnFirst;
+    isTracking = true;
+    $('gpsDot').className = 'dot green';
+    $('gpsStatusText').textContent = 'GPS: Đang theo dõi';
+    $('btnGpsMain').textContent = 'Dừng định vị';
+    $('btnGpsMain').classList.add('danger');
+    $('btnToggleGpsHeader').textContent = 'Dừng GPS';
+
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const c = pos.coords;
+        handleNewPosition(c.latitude, c.longitude, Math.round(c.accuracy || 10), first);
+        first = false;
+      },
+      (err) => {
+        $('gpsDot').className = 'dot orange';
+        $('gpsStatusText').textContent = 'GPS lỗi (' + err.code + ')';
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+    );
+    startHeartbeat();
+    if (settings.wakeLock) requestWakeLock();
+    updateStatsUI();
+  }
+
+  function stopGps() {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    isTracking = false;
+    $('gpsDot').className = 'dot';
+    $('gpsStatusText').textContent = 'GPS: Đã dừng';
+    $('btnGpsMain').textContent = 'Bật định vị';
+    $('btnGpsMain').classList.remove('danger');
+    $('btnToggleGpsHeader').textContent = 'Bật GPS';
+    stopHeartbeat();
+    releaseWakeLock();
+    updateStatsUI();
+  }
+
+  // Heartbeat Worker with safe fallback
+  function startHeartbeat() {
+    stopHeartbeat();
+    const ms = Math.max(5, Number(settings.hbInterval) || 15) * 1000;
+    const onTick = () => {
+      hbCount++;
+      updateStatsUI();
+      if (!isTracking) return;
+      if (profile.lat != null && profile.lng != null) {
+        pushLocationToCloud({
+          lat: profile.lat, lng: profile.lng, accuracy: profile.accuracy, recorded_at: new Date().toISOString()
+        });
+      }
+      if (offlineQueue.length) flushOfflineQueue();
+    };
+    try {
+      const code = `let t=null; onmessage=e=>{ if(e.data.cmd==='start'){ if(t) clearInterval(t); t=setInterval(()=>postMessage('tick'), e.data.ms); } else if(e.data.cmd==='stop'){ if(t) clearInterval(t); t=null; } };`;
+      const blob = new Blob([code], { type: 'application/javascript' });
+      hbWorker = new Worker(URL.createObjectURL(blob));
+      hbWorker.onmessage = onTick;
+      hbWorker.postMessage({ cmd: 'start', ms });
+    } catch {
+      hbWorker = null;
+      hbIntervalTimer = setInterval(onTick, ms);
+    }
+  }
+
+  function stopHeartbeat() {
+    if (hbWorker) {
+      try { hbWorker.postMessage({ cmd: 'stop' }); hbWorker.terminate(); } catch {}
+      hbWorker = null;
+    }
+    if (hbIntervalTimer) { clearInterval(hbIntervalTimer); hbIntervalTimer = null; }
+  }
+
+  // Wake Lock
+  async function requestWakeLock() {
+    if (!('wakeLock' in navigator)) {
+      $('wakeStatus').textContent = 'Trạng thái: Thiết bị không hỗ trợ';
+      return;
+    }
+    try {
+      wakeLockObj = await navigator.wakeLock.request('screen');
+      $('wakeStatus').textContent = 'Trạng thái: Đang giữ sáng';
+      wakeLockObj.addEventListener('release', () => {
+        $('wakeStatus').textContent = 'Trạng thái: Tắt';
+      });
+    } catch {
+      $('wakeStatus').textContent = 'Trạng thái: Không thể bật';
+    }
+  }
+
+  function releaseWakeLock() {
+    if (wakeLockObj) {
+      try { wakeLockObj.release(); } catch {}
+      wakeLockObj = null;
+    }
+    $('wakeStatus').textContent = 'Trạng thái: Tắt';
+  }
+
+  // Silent Audio Keep-Alive
+  function toggleSilentAudio() {
+    try {
+      if (!audioRunning) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) { toast('Không hỗ trợ Web Audio.'); return; }
+        audioCtx = new AC();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.0001;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        audioRunning = true;
+        $('audioStatus').textContent = 'Trạng thái: Đang chạy';
+        $('btnSilentAudio').textContent = 'Tắt';
+        toast('Đã bật giữ tab chạy nền (Silent Audio).');
+      } else {
+        if (audioCtx) { audioCtx.close(); audioCtx = null; }
+        audioRunning = false;
+        $('audioStatus').textContent = 'Trạng thái: Tắt';
+        $('btnSilentAudio').textContent = 'Bật';
+      }
+      updateStatsUI();
+    } catch {
+      toast('Không bật được Silent Audio.');
+    }
+  }
+
+  // Following list
+  function renderFollowing() {
+    const wrap = $('followList');
+    if (!following.length) {
+      wrap.innerHTML = '<div style="font-size:13px;color:#64748b;text-align:center;padding:12px;">Chưa theo dõi ai. Nhập mã chia sẻ ở trên để thêm.</div>';
+      return;
+    }
+    wrap.innerHTML = following.map(f => {
+      const status = f.is_private
+        ? '🔒 Đang ở chế độ riêng tư'
+        : (f.lat != null && f.lng != null ? `📍 ${f.lat.toFixed(5)}, ${f.lng.toFixed(5)} • ${formatTime(f.updated_at)}` : 'Chưa có tọa độ');
+      return `<div class="friend-item">
+        <div class="friend-info" data-code="${escapeHtml(f.share_code)}">
+          <div class="friend-name">${escapeHtml(f.display_name || f.share_code)} <span style="font-size:11px;color:#64748b;">(${escapeHtml(f.share_code)})</span></div>
+          <div class="friend-meta">${status}</div>
+        </div>
+        <button class="btn btn-sm btn-outline" data-del="${escapeHtml(f.share_code)}">Xóa</button>
+      </div>`;
+    }).join('');
+
+    wrap.querySelectorAll('[data-code]').forEach(el => {
+      el.onclick = () => {
+        const code = el.getAttribute('data-code');
+        const f = following.find(x => x.share_code === code);
+        if (!f || f.is_private || f.lat == null || f.lng == null) {
+          toast('Người này đang ẩn vị trí hoặc chưa có tọa độ.');
+          return;
+        }
+        switchTab('tab-map');
+        updateFriendMarker(f);
+        map.setView([f.lat, f.lng], 16);
+      };
+    });
+    wrap.querySelectorAll('[data-del]').forEach(el => {
+      el.onclick = () => {
+        const code = el.getAttribute('data-del');
+        following = following.filter(x => x.share_code !== code);
+        if (friendMarkers[code] && map) { map.removeLayer(friendMarkers[code]); delete friendMarkers[code]; }
+        saveState();
+        renderFollowing();
+      };
+    });
+  }
+
+  async function addFollowByCode(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) { toast('Vui lòng nhập mã chia sẻ.'); return; }
+    if (following.some(f => f.share_code === code)) { toast('Mã này đã có trong danh sách.'); return; }
+
+    let entry = { share_code: code, display_name: 'Người dùng ' + code, lat: null, lng: null, is_private: false, updated_at: null };
+    if (sbClient && !isOfflineMode) {
+      try {
+        const { data, error } = await sbClient.from('user_locations').select('*').eq('share_code', code).maybeSingle();
+        if (error) throw error;
+        if (!data) { toast('Không tìm thấy mã này trên Supabase.'); return; }
+        entry = data;
+      } catch (e) {
+        toast('Lỗi truy vấn Supabase.');
+        return;
+      }
+    }
+    following.push(entry);
+    saveState();
+    renderFollowing();
+    updateFriendMarker(entry);
+    $('inputFollowCode').value = '';
+    toast('Đã thêm ' + entry.display_name);
+  }
+
+  async function refreshFollowing() {
+    if (!sbClient || isOfflineMode || !following.length) return;
+    try {
+      const codes = following.map(f => f.share_code);
+      const { data, error } = await sbClient.from('user_locations').select('*').in('share_code', codes);
+      if (error) throw error;
+      (data || []).forEach(row => {
+        const idx = following.findIndex(f => f.share_code === row.share_code);
+        if (idx !== -1) {
+          following[idx] = row;
+          updateFriendMarker(row);
+        }
+      });
+      saveState();
+      renderFollowing();
+    } catch {}
+  }
+
+  // Tabs
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+    if (tabId === 'tab-map' && map) setTimeout(() => map.invalidateSize(), 120);
+  }
+
+  // Events
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.onclick = () => switchTab(btn.getAttribute('data-tab'));
+  });
+
+  const toggleGps = () => isTracking ? stopGps() : startGps(true);
+  $('btnGpsMain').onclick = toggleGps;
+  $('btnToggleGpsHeader').onclick = toggleGps;
+
+  $('btnCenterMe').onclick = () => {
+    if (profile.lat != null && profile.lng != null && map) map.setView([profile.lat, profile.lng], 16);
+    else toast('Chưa có tọa độ của bạn.');
+  };
+
+  $('btnToggleRoute').onclick = () => {
+    settings.showRoute = !settings.showRoute;
+    if (myPolyline) myPolyline.setLatLngs(settings.showRoute ? localHistory.map(p => [p.lat, p.lng]) : []);
+    saveState();
+    toast(settings.showRoute ? 'Đã hiện lộ trình.' : 'Đã ẩn lộ trình.');
+  };
+
+  $('btnSimulate').onclick = () => {
+    if (simTimer) {
+      clearInterval(simTimer); simTimer = null;
+      $('btnSimulate').textContent = '🧪 Giả lập';
+      toast('Đã dừng giả lập vị trí.');
+      return;
+    }
+    let lat = profile.lat ?? 21.0285;
+    let lng = profile.lng ?? 105.8542;
+    const step = () => {
+      lat += (Math.random() - 0.45) * 0.0012;
+      lng += (Math.random() - 0.45) * 0.0012;
+      handleNewPosition(lat, lng, 12, false);
+    };
+    handleNewPosition(lat, lng, 12, true);
+    simTimer = setInterval(step, 3500);
+    $('btnSimulate').textContent = '⏹ Dừng test';
+    toast('Đang giả lập di chuyển GPS.');
+  };
+
+  $('btnAddFollow').onclick = () => addFollowByCode($('inputFollowCode').value);
+  $('btnRefreshFollow').onclick = () => { refreshFollowing(); toast('Đã làm mới danh sách.'); };
+
+  $('btnSaveName').onclick = () => {
+    const name = $('inputDisplayName').value.trim();
+    if (!name) return;
+    profile.display_name = name;
+    saveState();
+    if (profile.lat != null) pushLocationToCloud({ lat: profile.lat, lng: profile.lng, accuracy: profile.accuracy });
+    toast('Đã lưu tên hiển thị.');
+  };
+
+  $('btnCopyCode').onclick = () => {
+    navigator.clipboard?.writeText(profile.share_code).then(() => toast('Đã sao chép mã: ' + profile.share_code));
+  };
+  $('btnCopyLink').onclick = () => {
+    const link = location.origin + location.pathname + '?follow=' + encodeURIComponent(profile.share_code);
+    navigator.clipboard?.writeText(link).then(() => toast('Đã sao chép link chia sẻ.'));
+  };
+  $('btnRegenCode').onclick = () => {
+    profile.share_code = randomCode(6);
+    $('myShareCode').textContent = profile.share_code;
+    saveState();
+    if (profile.lat != null) pushLocationToCloud({ lat: profile.lat, lng: profile.lng, accuracy: profile.accuracy });
+    toast('Đã tạo mã chia sẻ mới.');
+  };
+
+  $('chkPrivate').onchange = (e) => {
+    profile.is_private = !!e.target.checked;
+    saveState();
+    if (profile.lat != null) pushLocationToCloud({ lat: profile.lat, lng: profile.lng, accuracy: profile.accuracy });
+    toast(profile.is_private ? 'Đã bật chế độ riêng tư.' : 'Đã tắt chế độ riêng tư.');
+  };
+
+  $('chkAutoTrack').onchange = (e) => {
+    settings.autoTrack = !!e.target.checked;
+    saveState();
+  };
+  $('selHbInterval').onchange = (e) => {
+    settings.hbInterval = Number(e.target.value) || 15;
+    saveState();
+    if (isTracking) startHeartbeat();
+  };
+  $('chkWakeLock').onchange = (e) => {
+    settings.wakeLock = !!e.target.checked;
+    saveState();
+    if (settings.wakeLock && isTracking) requestWakeLock();
+    else releaseWakeLock();
+  };
+  $('btnSilentAudio').onclick = toggleSilentAudio;
+
+  // Supabase controls
+  $('btnSaveSb').onclick = () => {
+    const url = normalizeSupabaseUrl($('inputSbUrl').value);
+    const key = $('inputSbKey').value.trim();
+    localStorage.setItem(STORAGE_KEYS.SUPABASE_URL, url);
+    localStorage.setItem(STORAGE_KEYS.SUPABASE_KEY, key);
+    localStorage.setItem(STORAGE_KEYS.OFFLINE_FLAG, '0');
+    isOfflineMode = false;
+    $('inputSbUrl').value = url;
+    initSupabase();
+    toast('Đã lưu & kết nối lại Supabase.');
+  };
+
+  $('btnTestSb').onclick = async () => {
+    if (!sbClient || isOfflineMode) { toast('Đang ở chế độ Offline-Demo.'); return; }
+    try {
+      const { error } = await sbClient.from('user_locations').select('user_id').limit(1);
+      if (error) throw error;
+      toast('Kết nối Supabase thành công!');
+    } catch (e) {
+      toast('Lỗi kết nối Supabase: ' + (e.message || 'Kiểm tra bảng SQL'));
+    }
+  };
+
+  $('btnResetSb').onclick = () => {
+    localStorage.removeItem(STORAGE_KEYS.SUPABASE_URL);
+    localStorage.removeItem(STORAGE_KEYS.SUPABASE_KEY);
+    localStorage.setItem(STORAGE_KEYS.OFFLINE_FLAG, '0');
+    isOfflineMode = false;
+    initSupabase();
+    toast('Đã đặt lại cấu hình Supabase mặc định.');
+  };
+
+  $('btnOfflineMode').onclick = () => {
+    isOfflineMode = true;
+    localStorage.setItem(STORAGE_KEYS.OFFLINE_FLAG, '1');
+    initSupabase();
+    toast('Đã chuyển sang Offline-Demo.');
+  };
+
+  $('btnFlushQueue').onclick = () => flushOfflineQueue();
+  $('btnClearHist').onclick = () => {
+    localHistory = [];
+    if (myPolyline) myPolyline.setLatLngs([]);
+    saveState();
+    toast('Đã xóa lịch sử lộ trình cục bộ.');
+  };
+
+  // SQL modal
+  $('sqlCode').textContent = SQL_SCHEMA;
+  $('btnShowSql').onclick = () => $('sqlModal').classList.add('open');
+  $('btnCloseSql').onclick = () => $('sqlModal').classList.remove('open');
+  $('btnCopySql').onclick = () => navigator.clipboard?.writeText(SQL_SCHEMA).then(() => toast('Đã sao chép mã SQL.'));
+
+  // Recovery listeners
+  const recover = () => {
+    if (document.visibilityState === 'visible') {
+      if (settings.wakeLock && isTracking && !wakeLockObj) requestWakeLock();
+      flushOfflineQueue();
+      refreshFollowing();
+    }
+  };
+  document.addEventListener('visibilitychange', recover);
+  window.addEventListener('focus', recover);
+  window.addEventListener('pageshow', recover);
+  window.addEventListener('online', () => { flushOfflineQueue(); refreshFollowing(); });
+
+  // Init UI
+  $('inputDisplayName').value = profile.display_name;
+  $('myShareCode').textContent = profile.share_code;
+  $('chkPrivate').checked = !!profile.is_private;
+  $('chkAutoTrack').checked = !!settings.autoTrack;
+  $('selHbInterval').value = String(settings.hbInterval);
+  $('chkWakeLock').checked = !!settings.wakeLock;
+
+  initMap();
+  initSupabase();
+  renderFollowing();
+  updateStatsUI();
+
+  // Check ?follow=CODE
+  const followParam = new URLSearchParams(location.search).get('follow');
+  if (followParam) {
+    setTimeout(() => addFollowByCode(followParam), 800);
+  }
+
+  if (settings.autoTrack) {
+    startGps(true);
+  }
+})();
+</script>
+</body>
+</html>

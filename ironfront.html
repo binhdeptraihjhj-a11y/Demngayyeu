@@ -637,7 +637,6 @@ function colors() {
 // ============================================================
 async function initAuth() {
   if (!sb) { q('#connBadge').textContent = 'OFFLINE'; return; }
-  // Global chat channel
   globalChannel = sb.channel('ironfront-global-chat');
   globalChannel.on('broadcast', { event: 'chat' }, ({ payload }) => {
     if (!pvp.active && payload && payload.text) addChat(payload.user, payload.text);
@@ -664,7 +663,6 @@ async function loadProfile() {
     if (data) {
       currentProfile = data;
     } else if (error) {
-      // Thử tạo hồ sơ mặc định
       const newProf = { id: currentUser.id, username: fallbackName, elo: 1000, wins: 0, losses: 0, kills: 0, win_streak: 0 };
       const ins = await sb.from('profiles').insert(newProf).select().single();
       currentProfile = ins.data || newProf;
@@ -781,7 +779,6 @@ async function createRoom() {
   try {
     await sb.from('rooms').insert({ code, host_id: currentUser?.id || null, host_name: hostName, status: 'waiting' });
   } catch (e) {
-    // Vẫn cho phép kết nối qua Realtime Broadcast nếu bảng chưa tồn tại
     console.warn('rooms insert warning:', e);
   }
 
@@ -1154,7 +1151,6 @@ function end(win) {
 
 function update(dt) {
   if (pvp.active && !pvp.isHost) {
-    // Guest chỉ chạy hiệu ứng cục bộ, trạng thái thật nhận từ Host
     state.effects.forEach(e => e.age += dt);
     state.effects = state.effects.filter(e => e.age < e.life);
     return;
@@ -1502,7 +1498,9 @@ async function loadLeaderboard() {
       return `<tr${rowStyle}><td><b>${rank}</b></td><td>${escapeHtml(p.username)}${isMe ? ' <small style="color:var(--viz-series-1)">(Bạn)</small>' : ''}</td><td style="color:var(--viz-series-4);font-weight:800">${p.elo ?? 1000}</td><td>${p.wins || 0}/${p.losses || 0} <small style="color:var(--muted-foreground)">(${wr}%)</small></td><td>${p.win_streak || 0}</td><td>${p.kills || 0}</td></tr>`;
     }).join('');
   } catch (e) {
-    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--viz-series-3)">Chưa tạo bảng profiles trên Supabase.</td></tr>';
+    const errText = (e && (e.message || e.details || e.code)) ? `${e.code || ''} ${e.message || e.details}`.trim() : String(e);
+    console.error('Leaderboard error:', e);
+    tb.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--viz-series-3)">Lỗi Supabase: ${escapeHtml(errText)}</td></tr>`;
   }
 }
 q('#openBoardBtn').onclick = () => { q('#boardModal').hidden = false; loadLeaderboard(); };

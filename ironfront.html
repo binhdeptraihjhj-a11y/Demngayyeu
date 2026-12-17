@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRONFRONT Online — Chỉ huy công thành Multiplayer</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --background:#0b111c;
+  --foreground:#eef2f8;
+  --card:#121d2c;
+  --card-2:#162336;
+  --secondary:#1c2c3e;
+  --muted:#24354a;
+  --muted-foreground:#a6b5c8;
+  --border:#304155;
+  --viz-series-1:#59d4e8;
+  --viz-series-2:#99b985;
+  --viz-series-3:#f18a7e;
+  --viz-series-4:#f3c773;
+  --viz-series-5:#b5a0f4;
+  --status-success:#99b985;
+  --status-error:#f18a7e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+.game{max-width:1280px;margin:auto;padding:20px 22px 32px}
+button,select,input{font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--viz-series-1);outline-offset:2px}
+button:disabled{opacity:.42;cursor:not-allowed}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.identity{display:flex;align-items:center;gap:12px}
+.crest{width:44px;height:50px;display:grid;place-items:center;background:linear-gradient(180deg,var(--secondary),#132234);color:var(--viz-series-1);clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%);font-size:24px;border:1px solid var(--border)}
+.brand{font-weight:900;letter-spacing:3px;font-size:24px;line-height:1.1;display:flex;align-items:center;gap:8px}
+.badge-online{font-size:10px;letter-spacing:1px;padding:3px 8px;border-radius:99px;background:rgba(89,212,232,.15);color:var(--viz-series-1);border:1px solid rgba(89,212,232,.35)}
+.subtitle,.eyebrow{font-size:10px;letter-spacing:1.8px;color:var(--muted-foreground);text-transform:uppercase}
+.subtitle{margin-top:4px}
+.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.btn,select,input{border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--foreground);padding:9px 12px;font-size:12px;font-weight:650}
+input{background:var(--background);font-weight:500}
+.btn:hover:not(:disabled){background:var(--secondary)}
+.btn.primary-sm{background:var(--viz-series-1);color:var(--background);border:0;font-weight:800}
+.btn.primary-sm:hover:not(:disabled){filter:brightness(1.08)}
+.btn.danger{border-color:rgba(241,138,126,.4);color:var(--viz-series-3)}
+.btn.success{border-color:rgba(153,185,133,.4);color:var(--viz-series-2)}
+select{max-width:140px}
+
+/* Online Status Bar */
+.online-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12px}
+.user-pill{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--secondary);border:1px solid var(--viz-series-1);display:grid;place-items:center;font-weight:800;font-size:12px;color:var(--viz-series-1)}
+.stat-chip{padding:3px 8px;border-radius:6px;background:var(--background);border:1px solid var(--border);font-size:11px;color:var(--muted-foreground)}
+.stat-chip b{color:var(--foreground)}
+.mode-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+/* Resources */
+.resources{display:grid;grid-template-columns:1.15fr 1fr 1fr 1.15fr;gap:10px;margin-bottom:12px}
+.resource{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.resource strong{font-size:23px;font-variant-numeric:tabular-nums}
+.resource small{font-size:11px;color:var(--muted-foreground)}
+.value{display:flex;align-items:baseline;gap:7px}
+.gold{color:var(--viz-series-4)}
+.mana{color:var(--viz-series-5)}
+.teal{color:var(--viz-series-1)}
+.coral{color:var(--viz-series-3)}
+.green{color:var(--viz-series-2)}
+
+/* Arena */
+.arena{position:relative;border:1px solid var(--border);background:var(--card);border-radius:14px;overflow:hidden}
+.arena-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 15px;border-bottom:1px solid var(--border);font-size:11px;flex-wrap:wrap}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:100%;background:var(--viz-series-1);margin-right:7px}
+.live-dot.pvp{background:var(--viz-series-3);box-shadow:0 0 8px var(--viz-series-3)}
+.arena-top strong{letter-spacing:1px}
+.arena-top span{color:var(--muted-foreground)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1100/430;touch-action:manipulation}
+.overlay{position:absolute;inset:38px 0 0;display:grid;place-items:center;background:color-mix(in srgb,var(--background) 90%,transparent);backdrop-filter:blur(4px);z-index:3;text-align:center;padding:20px}
+.overlay[hidden]{display:none}
+.intro{max-width:560px}
+.intro h1{font-size:clamp(22px,4.2vw,40px);line-height:1.08;letter-spacing:-1.2px;margin:10px 0}
+.intro p{color:var(--muted-foreground);font-size:13px;line-height:1.65;margin:10px auto 18px;max-width:460px}
+.primary{background:var(--viz-series-1);color:var(--background);border:0;padding:13px 26px;border-radius:9px;font-size:13px;font-weight:850;letter-spacing:.5px}
+.primary:hover:not(:disabled){filter:brightness(1.08)}
+.intro .eyebrow{color:var(--viz-series-4)}
+.overlay-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.instructions{display:flex;justify-content:center;gap:15px;margin-top:16px;color:var(--muted-foreground);font-size:10px;flex-wrap:wrap}
+.arena-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--border);font-size:11px;flex-wrap:wrap}
+.arena-foot span{color:var(--muted-foreground)}
+.lane-control{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.lane{padding:6px 11px;font-size:11px}
+.lane.active{background:var(--secondary);color:var(--viz-series-1);border-color:var(--viz-series-1)}
+
+/* Controls */
+.control-area{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px;margin-top:14px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.section-head h2{font-size:11px;letter-spacing:1.4px;margin:0}
+.section-head span{font-size:10px;color:var(--muted-foreground)}
+.troops{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.troop{text-align:left;padding:11px 9px;background:var(--card);border:1px solid var(--border);border-radius:11px;color:var(--foreground);position:relative;min-height:118px;transition:transform .15s,border-color .15s}
+.troop:hover:not(:disabled){transform:translateY(-2px);border-color:var(--viz-series-1)}
+.icon svg{width:22px;height:22px;display:block;stroke:currentColor}
+.troop .icon{color:var(--viz-series-1);font-size:20px;display:block;margin-bottom:7px}
+.troop strong{font-size:11px;display:block}
+.troop .role{display:block;font-size:9px;color:var(--muted-foreground);margin-top:3px;line-height:1.3}
+.troop .cost{font-size:11px;font-weight:750;color:var(--viz-series-4);display:block;margin-top:8px}
+.key{position:absolute;top:9px;right:8px;font-size:9px;background:var(--secondary);padding:2px 5px;border-radius:4px;color:var(--muted-foreground)}
+.abilities{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ability{padding:11px 9px;border:1px solid var(--border);border-radius:11px;background:var(--card);color:var(--foreground);text-align:left;min-height:118px;transition:transform .15s,border-color .15s}
+.ability:hover:not(:disabled){transform:translateY(-2px);border-color:var(--viz-series-5)}
+.ability b{display:block;font-size:11px;margin-top:7px}
+.ability .icon{font-size:20px}
+.ability small{display:block;color:var(--muted-foreground);font-size:9px;line-height:1.4;margin-top:4px}
+.ability .price{color:var(--viz-series-5);font-size:10px;font-weight:700;margin-top:6px;display:block}
+
+/* Upgrades */
+.economy{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.upgrade{display:flex;gap:8px;align-items:center;font-size:11px;padding:10px 12px;flex:1;min-width:190px}
+.upgrade span:last-child{margin-left:auto;color:var(--viz-series-4);white-space:nowrap}
+
+/* Chat & Live Lobby Drawer */
+.bottom-panels{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;margin-top:12px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.panel h3{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.chat-log{height:112px;overflow-y:auto;background:var(--background);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.5;margin-bottom:8px}
+.chat-msg{margin-bottom:4px;word-break:break-word}
+.chat-msg b{color:var(--viz-series-1)}
+.chat-msg.sys{color:var(--viz-series-4);font-style:italic}
+.chat-form{display:flex;gap:6px}
+.chat-form input{flex:1;padding:7px 10px}
+.emote-bar{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+.emote{padding:4px 8px;font-size:12px;border-radius:6px;background:var(--secondary);border:1px solid var(--border)}
+.room-list{max-height:118px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.room-item{display:flex;justify-content:space-between;align-items:center;background:var(--background);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:11px}
+
+.notice{min-height:20px;margin-top:10px;font-size:12px;color:var(--muted-foreground)}
+.footer{display:flex;gap:16px;align-items:center;justify-content:space-between;border-top:1px solid var(--border);margin-top:14px;padding-top:14px;font-size:10px;color:var(--muted-foreground);line-height:1.6;flex-wrap:wrap}
+.help{background:var(--card);border:1px solid var(--border);padding:14px 18px;border-radius:10px;margin-top:12px;font-size:12px;line-height:1.75;color:var(--muted-foreground)}
+.help[hidden]{display:none}
+.help b{color:var(--foreground)}
+
+/* Modals */
+.modal-backdrop{position:fixed;inset:0;background:rgba(5,9,16,.78);backdrop-filter:blur(5px);display:grid;place-items:center;z-index:50;padding:16px}
+.modal-backdrop[hidden]{display:none}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.55)}
+.modal.wide{max-width:660px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.modal-head h2{margin:0;font-size:17px;letter-spacing:.3px}
+.close-x{background:var(--secondary);border:1px solid var(--border);color:var(--foreground);width:30px;height:30px;border-radius:8px;font-size:16px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;background:var(--background);padding:4px;border-radius:10px;border:1px solid var(--border)}
+.tab{flex:1;border:0;background:transparent;color:var(--muted-foreground);padding:8px;border-radius:7px;font-size:12px;font-weight:700}
+.tab.active{background:var(--secondary);color:var(--foreground)}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:11px;color:var(--muted-foreground);margin-bottom:5px}
+.field input{width:100%}
+.form-msg{font-size:12px;margin-top:8px;min-height:18px}
+.form-msg.err{color:var(--status-error)}
+.form-msg.ok{color:var(--status-success)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:8px 9px;text-align:left;border-bottom:1px solid var(--border)}
+th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted-foreground)}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--secondary);border:1px solid var(--viz-series-1);color:var(--foreground);padding:11px 16px;border-radius:10px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:80;max-width:340px;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.sql-box{background:#070c14;border:1px solid var(--border);border-radius:8px;padding:10px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10.5px;color:#b8d4f0;overflow-x:auto;white-space:pre;max-height:240px}
+
+@media(max-width:980px){
+  .troops{grid-template-columns:repeat(3,1fr)}
+  .control-area{grid-template-columns:1fr}
+  .bottom-panels{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+  .game{padding:12px 10px}
+  .resources{grid-template-columns:repeat(2,1fr);gap:6px}
+  .resource strong{font-size:18px}
+  .troops{grid-template-columns:repeat(2,1fr)}
+  .abilities{grid-template-columns:1fr}
+  .ability{min-height:auto}
+}
+</style>
+</head>
+<body>
+<main class="game" id="ironfront">
+  <header class="top">
+    <div class="identity">
+      <div class="crest">⚔</div>
+      <div>
+        <div class="brand">IRONFRONT <span class="badge-online" id="connBadge">SUPABASE ONLINE</span></div>
+        <div class="subtitle">Chỉ huy công thành · PvP trực tuyến &amp; Chiến thuật thời gian thực</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <select id="difficulty" aria-label="Độ khó AI">
+        <option value="easy">Tân binh (AI)</option>
+        <option value="normal" selected>Chỉ huy (AI)</option>
+        <option value="hard">Chiến thần (AI)</option>
+      </select>
+      <button class="btn" id="sound">Tắt âm thanh</button>
+      <button class="btn" id="speed">1×</button>
+      <button class="btn" id="pause">Tạm dừng</button>
+      <button class="btn" id="restart">Chơi lại</button>
+      <button class="btn" id="helpBtn" aria-label="Hướng dẫn">?</button>
+    </div>
+  </header>
+
+  <!-- Online Account & Lobby Bar -->
+  <section class="online-bar">
+    <div class="user-pill" id="userPill">
+      <div class="avatar" id="userAvatar">?</div>
+      <div>
+        <strong id="userName">Khách (Offline)</strong>
+        <div style="font-size:10px;color:var(--muted-foreground)" id="userSub">Đăng nhập để lưu ELO, lịch sử và đấu PvP</div>
+      </div>
+      <span class="stat-chip" id="statElo" hidden>ELO: <b>1000</b></span>
+      <span class="stat-chip" id="statWL" hidden>T/B: <b>0/0</b></span>
+      <span class="stat-chip" id="statKills" hidden>Hạ: <b>0</b></span>
+    </div>
+    <div class="mode-tabs">
+      <button class="btn primary-sm" id="openAuthBtn">Đăng nhập / Đăng ký</button>
+      <button class="btn" id="openPvpBtn">⚔ Chơi cùng bạn bè</button>
+      <button class="btn" id="openBoardBtn">🏆 Bảng xếp hạng</button>
+      <button class="btn" id="openHistoryBtn">📜 Lịch sử</button>
+      <button class="btn" id="logoutBtn" hidden>Đăng xuất</button>
+    </div>
+  </section>
+
+  <!-- Resources -->
+  <section class="resources">
+    <div class="resource">
+      <div><div class="eyebrow">Ngân khố</div><div class="value"><strong class="gold" id="gold">260</strong><small id="income">+8 vàng/giây</small></div></div>
+      <small id="sideBadge" class="teal">Phe Xanh</small>
+    </div>
+    <div class="resource">
+      <div><div class="eyebrow">Năng lượng</div><div class="value"><strong class="mana" id="mana">100</strong><small>/ 100</small></div></div>
+      <small id="streakBadge">Chuỗi: 0</small>
+    </div>
+    <div class="resource">
+      <div><div class="eyebrow" id="homeLabel">Pháo đài bạn</div><div class="value"><strong class="teal" id="homeHp">1,200</strong></div></div>
+      <small id="homeMax">/ 1,200</small>
+    </div>
+    <div class="resource">
+      <div><div class="eyebrow" id="enemyLabel">Pháo đài địch</div><div class="value"><strong class="coral" id="enemyHp">1,200</strong></div></div>
+      <small id="enemyMax">/ 1,200</small>
+    </div>
+  </section>
+
+  <!-- Arena -->
+  <section class="arena">
+    <div class="arena-top">
+      <strong><i class="live-dot" id="liveDot"></i><span id="phase">THUNG LŨNG TAN VỠ</span></strong>
+      <span id="roomTag">Chế độ: Đấu AI</span>
+      <span id="waveInfo">Chuẩn bị tấn công</span>
+      <span id="clock">00:00</span>
+    </div>
+    <canvas id="battle" width="1100" height="430" role="img" aria-label="Chiến trường ba tuyến"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="intro">
+        <div class="eyebrow" id="introTag">IRONFRONT ONLINE · PHIÊN BẢN MULTIPLAYER</div>
+        <h1 id="introTitle">Làm chủ chiến tuyến.<br>Phá vỡ pháo đài.</h1>
+        <p id="introText">Chiến đấu solo với AI hoặc tạo phòng PvP thời gian thực cùng bạn bè. Đã bổ sung Pháp sư AOE, Xe công thành, Mưa băng và hệ thống Xếp hạng ELO Supabase.</p>
+        <div class="overlay-actions">
+          <button class="primary" id="start">ĐẤU AI NGAY →</button>
+          <button class="btn primary-sm" style="padding:13px 20px;background:var(--viz-series-3)" id="startPvpQuick">⚔ TẠO PHÒNG PVP</button>
+        </div>
+        <div class="instructions"><span>① Chọn tuyến (1/2/3)</span><span>② Chiêu mộ quân (Q-Y)</span><span>③ Kỹ năng (F/H/G)</span><span>④ Phá pháo đài địch</span></div>
+      </div>
+    </div>
+    <div class="arena-foot">
+      <div class="lane-control">
+        <span>TRIỂN KHAI TẠI</span>
+        <button class="btn lane" data-lane="0">1 · Bắc</button>
+        <button class="btn lane active" data-lane="1">2 · Giữa</button>
+        <button class="btn lane" data-lane="2">3 · Nam</button>
+      </div>
+      <span id="armyInfo">0 / 35 lính</span>
+    </div>
+  </section>
+
+  <!-- Controls -->
+  <section class="control-area">
+    <div>
+      <div class="section-head"><h2>CHIÊU MỘ QUÂN (6 CHỦNG LOẠI)</h2><span>Lính tự động tiến công · Bấm phím tắt Q/W/E/R/T/Y</span></div>
+      <div class="troops">
+        <button class="troop" data-type="sword" title="160 máu · 20 ST · cận chiến nhanh">
+          <span class="key">Q</span><span class="icon"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><path d="M5 3l17 17M23 3L6 20M3 2l5 1-4 4-1-5zM25 2l-5 1 4 4 1-5z"/></svg></span>
+          <strong>Lính kiếm</strong><span class="role">Cận chiến nhanh</span><span class="cost">◆ 55</span>
+        </button>
+        <button class="troop" data-type="archer" title="105 máu · 21 ST · tầm 138">
+          <span class="key">W</span><span class="icon" style="color:var(--viz-series-4)"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><path d="M7 3Q30 14 7 25L15 14 7 3zM4 14h22"/></svg></span>
+          <strong>Cung thủ</strong><span class="role">Tầm xa hậu phương</span><span class="cost">◆ 80</span>
+        </button>
+        <button class="troop" data-type="knight" title="360 máu · 26 ST · giáp dày">
+          <span class="key">E</span><span class="icon"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><path d="M14 2L3 6v9c0 6 11 11 11 11s11-5 11-11V6L14 2z"/></svg></span>
+          <strong>Kỵ sĩ</strong><span class="role">Đỡ đòn tuyến đầu</span><span class="cost">◆ 115</span>
+        </button>
+        <button class="troop" data-type="healer" title="100 máu · hồi 28 máu/1.4s">
+          <span class="key">R</span><span class="icon" style="color:var(--viz-series-2)"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><path d="M14 3v22M3 14h22"/></svg></span>
+          <strong>Thầy thuốc</strong><span class="role">Hồi máu đồng minh</span><span class="cost">◆ 95</span>
+        </button>
+        <button class="troop" data-type="mage" title="120 máu · 30 ST phép lan AOE · tầm 155">
+          <span class="key">T</span><span class="icon" style="color:var(--viz-series-5)"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><path d="M14 2l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></svg></span>
+          <strong>Pháp sư</strong><span class="role">Phép lan AOE (mới)</span><span class="cost">◆ 140</span>
+        </button>
+        <button class="troop" data-type="catapult" title="260 máu · 75 ST lên pháo đài · tầm 210">
+          <span class="key">Y</span><span class="icon" style="color:var(--viz-series-3)"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><rect x="4" y="15" width="20" height="7" rx="2"/><circle cx="8" cy="24" r="2.5"/><circle cx="20" cy="24" r="2.5"/><path d="M8 15L21 5"/></svg></span>
+          <strong>Xe công thành</strong><span class="role">Phá pháo đài x2.5</span><span class="cost">◆ 185</span>
+        </button>
+      </div>
+    </div>
+    <div>
+      <div class="section-head"><h2>KỸ NĂNG CHỈ HUY (3)</h2><span>Áp dụng tuyến đang chọn</span></div>
+      <div class="abilities">
+        <button class="ability" id="fire">
+          <span class="icon" style="color:var(--viz-series-3)">🔥</span>
+          <b>Bão lửa [F]</b>
+          <small>85 ST mọi địch trên tuyến.</small>
+          <span class="price" id="fireLabel">50 mana · 12s</span>
+        </button>
+        <button class="ability" id="rally">
+          <span class="icon" style="color:var(--viz-series-2)">✚</span>
+          <b>Hiệu triệu [H]</b>
+          <small>Hồi 70 máu · +40% ST (8s).</small>
+          <span class="price" id="rallyLabel">35 mana · 16s</span>
+        </button>
+        <button class="ability" id="frost">
+          <span class="icon" style="color:var(--viz-series-1)">❄</span>
+          <b>Mưa băng [G]</b>
+          <small>40 ST · Làm chậm 55% (6s).</small>
+          <span class="price" id="frostLabel">40 mana · 14s</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Upgrades -->
+  <div class="economy">
+    <button class="btn upgrade" id="forge"><span>⚒</span><span id="forgeText">Lò rèn 0/3 · +0% máu/ST</span><span id="forgePrice">◆ 150</span></button>
+    <button class="btn upgrade" id="farm"><span>◆</span><span id="farmText">Hậu cần 0/3 · +8 vàng/giây</span><span id="farmPrice">◆ 130</span></button>
+    <button class="btn upgrade" id="wall"><span>🛡</span><span id="wallText">Gia cố thành 0/3 · +200 máu</span><span id="wallPrice">◆ 160</span></button>
+  </div>
+
+  <!-- Live Chat & Open Rooms -->
+  <section class="bottom-panels">
+    <div class="panel">
+      <h3><span>💬 Trò chuyện trực tiếp</span><span id="chatChannelTag" style="color:var(--muted-foreground)">Kênh chung</span></h3>
+      <div class="chat-log" id="chatLog">
+        <div class="chat-msg sys">Chào mừng đến IRONFRONT Online! Tạo phòng hoặc đăng nhập để trò chuyện với bạn bè.</div>
+      </div>
+      <form class="chat-form" id="chatForm">
+        <input type="text" id="chatInput" placeholder="Nhập tin nhắn gửi đối thủ / phòng..." maxlength="160">
+        <button class="btn primary-sm" type="submit">Gửi</button>
+      </form>
+      <div class="emote-bar">
+        <button class="emote" data-emote="⚔️ Tấn công!">⚔️</button>
+        <button class="emote" data-emote="🛡️ Phòng thủ!">🛡️</button>
+        <button class="emote" data-emote="🔥 Hay quá!">🔥</button>
+        <button class="emote" data-emote="😂 Haha">😂</button>
+        <button class="emote" data-emote="GGWP! Chơi hay lắm!">GGWP</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3><span>🌐 Phòng PvP đang chờ</span><button class="btn" style="padding:4px 9px;font-size:10px" id="refreshRoomsBtn">Làm mới</button></h3>
+      <div class="room-list" id="roomList">
+        <div style="font-size:11px;color:var(--muted-foreground);padding:8px 0">Nhấn "Làm mới" hoặc "Chơi cùng bạn bè" để tạo / vào phòng.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="notice" id="notice" aria-live="polite">Mẹo: Xe công thành bắn tầm rất xa và gây sát thương cực mạnh lên pháo đài địch!</div>
+
+  <aside class="help" id="help" hidden>
+    <b>Mục tiêu:</b> Phá hủy pháo đài địch trước khi pháo đài của bạn sụp đổ.<br>
+    <b>Đa người chơi (PvP Online):</b> Nhấn <b>Chơi cùng bạn bè</b> → Tạo phòng để nhận mã 6 ký tự gửi cho bạn. Hoặc nhập mã phòng bạn bè để tham chiến. Dữ liệu đồng bộ thời gian thực qua <b>Supabase Realtime</b>.<br>
+    <b>Chức năng mới:</b> <b>Pháp sư [T]</b> bắn cầu phép lan AOE; <b>Xe công thành [Y]</b> bắn tầm 210 và nhân 2.5 sát thương lên pháo đài; <b>Mưa băng [G]</b> làm chậm địch 55% trong 6 giây; <b>Gia cố thành</b> hồi ngay 200 máu và tăng máu tối đa; <b>Bảng xếp hạng ELO</b> và <b>Lịch sử trận đấu</b>.<br>
+    <b>Phím tắt:</b> 1/2/3 chọn tuyến · Q/W/E/R/T/Y chiêu mộ · F Bão lửa · H Hiệu triệu · G Mưa băng · Space Tạm dừng (chế độ AI).
+  </aside>
+
+  <footer class="footer">
+    <span>IRONFRONT ONLINE · Supabase Project: <b>thgmbvsglcndurkduqqp</b></span>
+    <span><button class="btn" style="padding:5px 10px;font-size:10px" id="openSqlBtn">Xem SQL tạo bảng Supabase</button></span>
+  </footer>
+</main>
+
+<!-- Auth Modal -->
+<div class="modal-backdrop" id="authModal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Tài khoản Chỉ huy</h2>
+      <button class="close-x" data-close="authModal">×</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tabLogin">Đăng nhập</button>
+      <button class="tab" id="tabRegister">Tạo tài khoản</button>
+    </div>
+    <form id="authForm">
+      <div class="field" id="usernameField" hidden>
+        <label for="authUsername">Tên chỉ huy (hiển thị trong game)</label>
+        <input id="authUsername" type="text" placeholder="VD: DaiTuongVN" minlength="3" maxlength="20">
+      </div>
+      <div class="field">
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" placeholder="you@example.com" required>
+      </div>
+      <div class="field">
+        <label for="authPassword">Mật khẩu (tối thiểu 6 ký tự)</label>
+        <input id="authPassword" type="password" placeholder="••••••" minlength="6" required>
+      </div>
+      <button class="primary" style="width:100%;margin-top:6px" type="submit" id="authSubmitBtn">ĐĂNG NHẬP</button>
+      <div class="form-msg" id="authMsg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- PvP Room Modal -->
+<div class="modal-backdrop" id="pvpModal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2>⚔ Chơi cùng bạn bè (PvP Online)</h2>
+      <button class="close-x" data-close="pvpModal">×</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted-foreground);margin-top:0">Tạo phòng riêng để lấy mã 6 ký tự gửi bạn bè, hoặc nhập mã phòng để vào chiến đấu ngay lập tức.</p>
+    <div style="display:grid;gap:10px;margin-bottom:14px">
+      <button class="primary" id="createRoomBtn">➕ TẠO PHÒNG MỚI</button>
+      <div style="display:flex;gap:8px">
+        <input id="joinCodeInput" type="text" placeholder="Nhập mã phòng (VD: AB12CD)" maxlength="6" style="flex:1;text-transform:uppercase;letter-spacing:2px;text-align:center;font-weight:800">
+        <button class="btn primary-sm" id="joinRoomBtn">VÀO PHÒNG</button>
+      </div>
+    </div>
+    <div id="waitingBox" hidden style="background:var(--background);border:1px solid var(--viz-series-1);border-radius:10px;padding:14px;text-align:center">
+      <div style="font-size:11px;color:var(--muted-foreground)">MÃ PHÒNG CỦA BẠN</div>
+      <div id="myRoomCode" style="font-size:30px;font-weight:900;letter-spacing:6px;color:var(--viz-series-1);margin:6px 0">------</div>
+      <div style="font-size:12px;color:var(--muted-foreground)" id="waitingText">Đang chờ bạn bè tham gia...</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+        <button class="btn" id="copyCodeBtn">📋 Sao chép mã</button>
+        <button class="btn danger" id="leaveRoomBtn">Rời phòng</button>
+      </div>
+    </div>
+    <div class="form-msg" id="pvpMsg"></div>
+  </div>
+</div>
+
+<!-- Leaderboard Modal -->
+<div class="modal-backdrop" id="boardModal" hidden>
+  <div class="modal wide">
+    <div class="modal-head">
+      <h2>🏆 Bảng xếp hạng Chỉ huy</h2>
+      <button class="close-x" data-close="boardModal">×</button>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Chỉ huy</th><th>ELO</th><th>Thắng / Thua</th><th>Tổng hạ</th></tr></thead>
+      <tbody id="boardBody"><tr><td colspan="5" style="text-align:center;color:var(--muted-foreground)">Đang tải...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Match History Modal -->
+<div class="modal-backdrop" id="historyModal" hidden>
+  <div class="modal wide">
+    <div class="modal-head">
+      <h2>📜 Lịch sử trận đấu gần đây</h2>
+      <button class="close-x" data-close="historyModal">×</button>
+    </div>
+    <table>
+      <thead><tr><th>Thời gian</th><th>Chế độ</th><th>Kết quả</th><th>Hạ gục</th><th>Thời lượng</th></tr></thead>
+      <tbody id="historyBody"><tr><td colspan="5" style="text-align:center;color:var(--muted-foreground)">Đang tải...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SQL Setup Modal -->
+<div class="modal-backdrop" id="sqlModal" hidden>
+  <div class="modal wide">
+    <div class="modal-head">
+      <h2>🗄️ SQL khởi tạo bảng trên Supabase</h2>
+      <button class="close-x" data-close="sqlModal">×</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted-foreground);margin-top:0">Mở <b>Supabase Dashboard → SQL Editor → New query</b>, dán đoạn SQL dưới đây và nhấn <b>Run</b> để bật lưu tài khoản, ELO, lịch sử và phòng PvP:</p>
+    <div class="sql-box" id="sqlContent"></div>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end">
+      <button class="btn primary-sm" id="copySqlBtn">📋 Sao chép SQL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+
+// ============================================================
+// CẤU HÌNH SUPABASE (theo thông tin bạn cung cấp)
+// ============================================================
+const SUPABASE_BASE_URL = 'https://thgmbvsglcndurkduqqp.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_R3kAqYQUlmaFwsspfT6USg_wStNbBf5';
+
+const SQL_SETUP = `-- Bảng hồ sơ người chơi (ELO, thắng/thua, hạ gục)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  username text unique not null,
+  elo int default 1000,
+  wins int default 0,
+  losses int default 0,
+  kills int default 0,
+  win_streak int default 0,
+  updated_at timestamptz default now()
+);
+
+-- Bảng phòng chơi PvP
+create table if not exists public.rooms (
+  code text primary key,
+  host_id uuid references auth.users(id) on delete set null,
+  host_name text not null,
+  guest_id uuid references auth.users(id) on delete set null,
+  guest_name text,
+  status text default 'waiting',
+  created_at timestamptz default now()
+);
+
+-- Bảng lịch sử trận đấu
+create table if not exists public.matches (
+  id bigserial primary key,
+  user_id uuid references auth.users(id) on delete cascade,
+  mode text not null,
+  result text not null,
+  kills int default 0,
+  duration_sec int default 0,
+  created_at timestamptz default now()
+);
+
+-- Bật RLS & chính sách cơ bản
+alter table public.profiles enable row level security;
+alter table public.rooms enable row level security;
+alter table public.matches enable row level security;
+
+create policy "Profiles public read" on public.profiles for select using (true);
+create policy "Profiles self insert" on public.profiles for insert with check (auth.uid() = id);
+create policy "Profiles self update" on public.profiles for update using (auth.uid() = id);
+
+create policy "Rooms public read" on public.rooms for select using (true);
+create policy "Rooms auth insert" on public.rooms for insert with check (true);
+create policy "Rooms auth update" on public.rooms for update using (true);
+create policy "Rooms auth delete" on public.rooms for delete using (true);
+
+create policy "Matches self read" on public.matches for select using (auth.uid() = user_id);
+create policy "Matches auth insert" on public.matches for insert with check (auth.uid() = user_id);
+
+-- Bật Realtime cho bảng rooms
+alter publication supabase_realtime add table public.rooms;`;
+
+document.getElementById('sqlContent').textContent = SQL_SETUP;
+
+let sb = null;
+try {
+  sb = window.supabase.createClient(SUPABASE_BASE_URL, SUPABASE_ANON_KEY);
+} catch (err) {
+  console.error('Supabase init error:', err);
+}
+
+// ============================================================
+// BIẾN & HẰNG SỐ GAME
+// ============================================================
+const root = document.getElementById('ironfront'), q = s => root.querySelector(s), qa = s => [...root.querySelectorAll(s)];
+const cv = q('#battle'), ctx = cv.getContext('2d'), W = 1100, H = 430, lanes = [112, 215, 318];
+
+const types = {
+  sword:    { cost: 55,  hp: 160, dmg: 20, rate: .95, speed: 41, range: 35,  splash: 0,  baseMult: 1 },
+  archer:   { cost: 80,  hp: 105, dmg: 21, rate: 1.2, speed: 34, range: 138, splash: 0,  baseMult: 1 },
+  knight:   { cost: 115, hp: 360, dmg: 26, rate: 1.3, speed: 28, range: 38,  splash: 0,  baseMult: 1 },
+  healer:   { cost: 95,  hp: 100, dmg: 6,  rate: 1.4, speed: 33, range: 112, splash: 0,  baseMult: 1 },
+  mage:     { cost: 140, hp: 120, dmg: 30, rate: 1.5, speed: 30, range: 155, splash: 55, baseMult: 1 },
+  catapult: { cost: 185, hp: 260, dmg: 30, rate: 2.3, speed: 21, range: 210, splash: 32, baseMult: 2.5 }
+};
+
+const forgePrices = [150, 220, 300];
+const farmPrices  = [130, 210, 290];
+const wallPrices  = [160, 240, 320];
+const laneNames   = ['Bắc', 'Giữa', 'Nam'];
+const unitNames   = { sword:'Lính kiếm', archer:'Cung thủ', knight:'Kỵ sĩ', healer:'Thầy thuốc', mage:'Pháp sư', catapult:'Xe công thành' };
+
+let state, uid = 0, last = 0, frame = 0, palette = {}, sound = false, audio, speed = 1;
+
+// Online state
+let currentUser = null;
+let currentProfile = null;
+let authMode = 'login';
+let globalChannel = null;
+let roomChannel = null;
+let pvp = { active: false, code: null, isHost: true, mySide: 0, opponentName: 'Đối thủ' };
+let lastSyncAt = 0;
+
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function addChat(sender, text, isSys = false) {
+  const log = q('#chatLog');
+  const div = document.createElement('div');
+  div.className = 'chat-msg' + (isSys ? ' sys' : '');
+  div.innerHTML = isSys ? text : `<b>${escapeHtml(sender)}:</b> ${escapeHtml(text)}`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function colors() {
+  const c = getComputedStyle(root), read = n => c.getPropertyValue(n).trim();
+  palette = {
+    bg:read('--background'), fg:read('--foreground'), card:read('--card'),
+    secondary:read('--secondary'), muted:read('--muted'), soft:read('--muted-foreground'),
+    border:read('--border'), ally:read('--viz-series-1'), enemy:read('--viz-series-3'),
+    gold:read('--viz-series-4'), heal:read('--viz-series-2'), mana:read('--viz-series-5')
+  };
+}
+
+// ============================================================
+// SUPABASE AUTH & PROFILE
+// ============================================================
+async function initAuth() {
+  if (!sb) { q('#connBadge').textContent = 'OFFLINE'; return; }
+  // Global chat channel
+  globalChannel = sb.channel('ironfront-global-chat');
+  globalChannel.on('broadcast', { event: 'chat' }, ({ payload }) => {
+    if (!pvp.active && payload && payload.text) addChat(payload.user, payload.text);
+  }).subscribe();
+
+  const { data } = await sb.auth.getSession();
+  if (data?.session?.user) {
+    currentUser = data.session.user;
+    await loadProfile();
+  }
+  sb.auth.onAuthStateChange(async (_evt, session) => {
+    currentUser = session?.user || null;
+    if (currentUser) await loadProfile();
+    else { currentProfile = null; updateUserUI(); }
+  });
+  refreshRooms();
+}
+
+async function loadProfile() {
+  if (!sb || !currentUser) return;
+  const fallbackName = currentUser.user_metadata?.username || currentUser.email.split('@')[0];
+  try {
+    const { data, error } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+    if (data) {
+      currentProfile = data;
+    } else if (error) {
+      // Thử tạo hồ sơ mặc định
+      const newProf = { id: currentUser.id, username: fallbackName, elo: 1000, wins: 0, losses: 0, kills: 0, win_streak: 0 };
+      const ins = await sb.from('profiles').insert(newProf).select().single();
+      currentProfile = ins.data || newProf;
+    }
+  } catch (e) {
+    currentProfile = { id: currentUser.id, username: fallbackName, elo: 1000, wins: 0, losses: 0, kills: 0, win_streak: 0 };
+  }
+  updateUserUI();
+}
+
+function getDisplayName() {
+  return currentProfile?.username || currentUser?.user_metadata?.username || 'Chỉ huy_' + (Math.floor(Math.random()*900)+100);
+}
+
+function updateUserUI() {
+  const logged = !!currentUser;
+  q('#openAuthBtn').hidden = logged;
+  q('#logoutBtn').hidden = !logged;
+  q('#statElo').hidden = !logged;
+  q('#statWL').hidden = !logged;
+  q('#statKills').hidden = !logged;
+
+  if (logged && currentProfile) {
+    q('#userName').textContent = currentProfile.username;
+    q('#userAvatar').textContent = (currentProfile.username[0] || 'C').toUpperCase();
+    q('#userSub').textContent = currentUser.email;
+    q('#statElo').innerHTML = `ELO: <b>${currentProfile.elo}</b>`;
+    q('#statWL').innerHTML = `T/B: <b>${currentProfile.wins}/${currentProfile.losses}</b>`;
+    q('#statKills').innerHTML = `Hạ: <b>${currentProfile.kills}</b>`;
+    q('#streakBadge').textContent = `Chuỗi: ${currentProfile.win_streak || 0}`;
+  } else {
+    q('#userName').textContent = 'Khách (Offline)';
+    q('#userAvatar').textContent = '?';
+    q('#userSub').textContent = 'Đăng nhập để lưu ELO, lịch sử và đấu PvP';
+  }
+}
+
+// ============================================================
+// LƯU KẾT QUẢ TRẬN ĐẤU
+// ============================================================
+async function saveMatchResult(win) {
+  if (!sb || !currentUser || !currentProfile) return;
+  const mode = pvp.active ? 'PvP Online' : `AI (${state.difficulty})`;
+  const eloDelta = pvp.active ? (win ? 25 : -15) : (win ? 8 : 0);
+  const newWins = currentProfile.wins + (win ? 1 : 0);
+  const newLosses = currentProfile.losses + (win ? 0 : 1);
+  const newKills = currentProfile.kills + state.kills;
+  const newStreak = win ? (currentProfile.win_streak || 0) + 1 : 0;
+  const newElo = Math.max(100, currentProfile.elo + eloDelta);
+
+  try {
+    await sb.from('matches').insert({
+      user_id: currentUser.id,
+      mode,
+      result: win ? 'WIN' : 'LOSS',
+      kills: state.kills,
+      duration_sec: Math.floor(state.time)
+    });
+    await sb.from('profiles').update({
+      elo: newElo, wins: newWins, losses: newLosses, kills: newKills, win_streak: newStreak, updated_at: new Date().toISOString()
+    }).eq('id', currentUser.id);
+    currentProfile.elo = newElo;
+    currentProfile.wins = newWins;
+    currentProfile.losses = newLosses;
+    currentProfile.kills = newKills;
+    currentProfile.win_streak = newStreak;
+    updateUserUI();
+    toast(`Đã lưu kết quả! ${eloDelta >= 0 ? '+' : ''}${eloDelta} ELO`);
+  } catch (e) {
+    console.warn('Save match error:', e);
+  }
+}
+
+// ============================================================
+// PHÒNG PVP ONLINE (SUPABASE REALTIME)
+// ============================================================
+function genCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+async function refreshRooms() {
+  const list = q('#roomList');
+  if (!sb) { list.innerHTML = '<div style="font-size:11px;color:var(--muted-foreground)">Không kết nối Supabase.</div>'; return; }
+  try {
+    const { data, error } = await sb.from('rooms').select('*').eq('status', 'waiting').order('created_at', { ascending: false }).limit(12);
+    if (error) throw error;
+    if (!data || !data.length) {
+      list.innerHTML = '<div style="font-size:11px;color:var(--muted-foreground);padding:8px 0">Chưa có phòng nào đang chờ. Hãy tạo phòng mới!</div>';
+      return;
+    }
+    list.innerHTML = '';
+    data.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'room-item';
+      row.innerHTML = `<span><b>${escapeHtml(r.host_name)}</b> · Mã: <b style="color:var(--viz-series-1)">${r.code}</b></span><button class="btn primary-sm" style="padding:4px 10px;font-size:10px">Vào</button>`;
+      row.querySelector('button').onclick = () => joinRoom(r.code);
+      list.appendChild(row);
+    });
+  } catch (e) {
+    list.innerHTML = '<div style="font-size:11px;color:var(--viz-series-3);padding:6px 0">Chưa tạo bảng rooms trên Supabase. Bấm "Xem SQL tạo bảng Supabase" ở chân trang.</div>';
+  }
+}
+
+async function createRoom() {
+  if (!sb) return;
+  const code = genCode();
+  const hostName = getDisplayName();
+  q('#pvpMsg').textContent = 'Đang tạo phòng...';
+  q('#pvpMsg').className = 'form-msg';
+
+  try {
+    await sb.from('rooms').insert({ code, host_id: currentUser?.id || null, host_name: hostName, status: 'waiting' });
+  } catch (e) {
+    // Vẫn cho phép kết nối qua Realtime Broadcast nếu bảng chưa tồn tại
+    console.warn('rooms insert warning:', e);
+  }
+
+  pvp = { active: true, code, isHost: true, mySide: 0, opponentName: 'Đang chờ...' };
+  q('#myRoomCode').textContent = code;
+  q('#waitingBox').hidden = false;
+  q('#waitingText').textContent = 'Đang chờ bạn bè nhập mã ' + code + ' để bắt đầu...';
+  q('#pvpMsg').textContent = '';
+  connectRoomChannel(code);
+  refreshRooms();
+}
+
+async function joinRoom(code) {
+  code = (code || '').trim().toUpperCase();
+  if (code.length < 4) {
+    q('#pvpMsg').textContent = 'Vui lòng nhập mã phòng hợp lệ.';
+    q('#pvpMsg').className = 'form-msg err';
+    return;
+  }
+  const guestName = getDisplayName();
+  if (sb) {
+    try {
+      await sb.from('rooms').update({ guest_id: currentUser?.id || null, guest_name: guestName, status: 'playing' }).eq('code', code);
+    } catch (e) {}
+  }
+  pvp = { active: true, code, isHost: false, mySide: 1, opponentName: 'Chủ phòng' };
+  q('#pvpMsg').textContent = 'Đã vào phòng ' + code + '! Đang đồng bộ...';
+  q('#pvpMsg').className = 'form-msg ok';
+  connectRoomChannel(code);
+  setTimeout(() => {
+    roomChannel.send({ type: 'broadcast', event: 'player_joined', payload: { guestName } });
+  }, 400);
+}
+
+function connectRoomChannel(code) {
+  if (roomChannel) sb.removeChannel(roomChannel);
+  q('#chatChannelTag').textContent = 'Phòng ' + code;
+  roomChannel = sb.channel('ironfront-room-' + code, { config: { broadcast: { self: false } } });
+
+  roomChannel.on('broadcast', { event: 'player_joined' }, ({ payload }) => {
+    if (pvp.isHost) {
+      pvp.opponentName = payload.guestName || 'Bạn bè';
+      q('#pvpModal').hidden = true;
+      startPvpMatch(getDisplayName(), pvp.opponentName);
+      roomChannel.send({ type: 'broadcast', event: 'match_start', payload: { hostName: getDisplayName(), guestName: pvp.opponentName } });
+    }
+  });
+
+  roomChannel.on('broadcast', { event: 'match_start' }, ({ payload }) => {
+    pvp.opponentName = payload.hostName || 'Chủ phòng';
+    q('#pvpModal').hidden = true;
+    startPvpMatch(payload.hostName, payload.guestName);
+  });
+
+  roomChannel.on('broadcast', { event: 'action' }, ({ payload }) => {
+    if (!pvp.isHost) return;
+    handleRemoteAction(payload);
+  });
+
+  roomChannel.on('broadcast', { event: 'state_sync' }, ({ payload }) => {
+    if (pvp.isHost) return;
+    applyStateSnapshot(payload);
+  });
+
+  roomChannel.on('broadcast', { event: 'chat' }, ({ payload }) => {
+    addChat(payload.user, payload.text);
+  });
+
+  roomChannel.on('broadcast', { event: 'match_end' }, ({ payload }) => {
+    if (!state.done) end(payload.winner === pvp.mySide);
+  });
+
+  roomChannel.subscribe((status) => {
+    if (status === 'SUBSCRIBED') addChat('', `Đã kết nối phòng PvP: ${code}`, true);
+  });
+}
+
+function startPvpMatch(hostName, guestName) {
+  fresh();
+  state.running = true;
+  state.paused = false;
+  q('#overlay').hidden = true;
+  q('#liveDot').classList.add('pvp');
+  q('#phase').textContent = 'PVP TRỰC TUYẾN';
+  q('#roomTag').textContent = `Phòng ${pvp.code} · ${hostName} vs ${guestName}`;
+  q('#homeLabel').textContent = pvp.mySide === 0 ? `Pháo đài bạn (${hostName})` : `Pháo đài ${hostName}`;
+  q('#enemyLabel').textContent = pvp.mySide === 1 ? `Pháo đài bạn (${guestName})` : `Pháo đài ${guestName}`;
+  q('#sideBadge').textContent = pvp.mySide === 0 ? 'Phe Xanh (Trái)' : 'Phe Đỏ (Phải)';
+  q('#sideBadge').className = pvp.mySide === 0 ? 'teal' : 'coral';
+  toast('Trận PvP bắt đầu! Chiến đấu hết mình!');
+  beep(440, .15);
+  ui();
+}
+
+function leaveRoom() {
+  if (roomChannel) { sb.removeChannel(roomChannel); roomChannel = null; }
+  if (pvp.code && pvp.isHost && sb) {
+    sb.from('rooms').delete().eq('code', pvp.code).then(() => refreshRooms());
+  }
+  pvp = { active: false, code: null, isHost: true, mySide: 0, opponentName: 'Đối thủ' };
+  q('#waitingBox').hidden = true;
+  q('#liveDot').classList.remove('pvp');
+  q('#roomTag').textContent = 'Chế độ: Đấu AI';
+  q('#chatChannelTag').textContent = 'Kênh chung';
+  q('#homeLabel').textContent = 'Pháo đài bạn';
+  q('#enemyLabel').textContent = 'Pháo đài địch';
+  q('#sideBadge').textContent = 'Phe Xanh';
+  q('#sideBadge').className = 'teal';
+  fresh();
+}
+
+function handleRemoteAction(act) {
+  if (!state.running || state.done) return;
+  const side = 1;
+  if (act.kind === 'recruit') {
+    const t = types[act.type];
+    if (state.enemyGold >= t.cost && spawn(act.type, side, act.lane)) {
+      state.enemyGold -= t.cost;
+    }
+  } else if (act.kind === 'ability') {
+    castAbilityForSide(act.which, side, act.lane);
+  } else if (act.kind === 'upgrade') {
+    upgradeForSide(act.up, side);
+  }
+}
+
+function broadcastStateSnapshot() {
+  if (!pvp.active || !pvp.isHost || !roomChannel) return;
+  const snap = {
+    time: state.time,
+    gold: state.gold, enemyGold: state.enemyGold,
+    mana: state.mana, enemyMana: state.enemyMana,
+    home: state.home, maxHome: state.maxHome,
+    enemy: state.enemy, maxEnemy: state.maxEnemy,
+    forge: state.forge, enemyForge: state.enemyForge,
+    farm: state.farm, enemyFarm: state.enemyFarm,
+    wall: state.wall, enemyWall: state.enemyWall,
+    units: state.units.map(u => [u.id, u.type, u.side, u.lane, Math.round(u.x), Math.round(u.y), Math.round(u.hp), Math.round(u.max), u.buff > 0 ? 1 : 0, u.slow > 0 ? 1 : 0])
+  };
+  roomChannel.send({ type: 'broadcast', event: 'state_sync', payload: snap });
+}
+
+function applyStateSnapshot(s) {
+  state.time = s.time;
+  state.gold = s.gold; state.enemyGold = s.enemyGold;
+  state.mana = s.mana; state.enemyMana = s.enemyMana;
+  state.home = s.home; state.maxHome = s.maxHome;
+  state.enemy = s.enemy; state.maxEnemy = s.maxEnemy;
+  state.forge = s.forge; state.enemyForge = s.enemyForge;
+  state.farm = s.farm; state.enemyFarm = s.enemyFarm;
+  state.wall = s.wall; state.enemyWall = s.enemyWall;
+  state.units = s.units.map(a => ({
+    id: a[0], type: a[1], side: a[2], lane: a[3], x: a[4], y: a[5],
+    hp: a[6], max: a[7], dmg: types[a[1]].dmg, cd: 0, buff: a[8], slow: a[9], flash: 0, step: state.time * 6 + a[0]
+  }));
+}
+
+// ============================================================
+// LOGIC GAME CHÍNH
+// ============================================================
+function fresh() {
+  const d = q('#difficulty').value;
+  const enemyHpStart = pvp.active ? 1400 : (d === 'easy' ? 1000 : d === 'hard' ? 1500 : 1200);
+  const homeHpStart  = pvp.active ? 1400 : 1200;
+  state = {
+    running: false, paused: false, done: false, difficulty: d, time: 0,
+    gold: 260, enemyGold: 260, mana: 100, enemyMana: 100,
+    home: homeHpStart, maxHome: homeHpStart,
+    enemy: enemyHpStart, maxEnemy: enemyHpStart,
+    maxWaves: d === 'easy' ? 6 : d === 'hard' ? 10 : 8,
+    lane: 1, units: [], effects: [], queue: [], wave: 0, nextWave: 6, nextSupport: 12,
+    baseCd: [0, 0],
+    forge: 0, farm: 0, wall: 0,
+    enemyForge: 0, enemyFarm: 0, enemyWall: 0,
+    fireCd: 0, rallyCd: 0, frostCd: 0,
+    enemyFireCd: 0, enemyRallyCd: 0, enemyFrostCd: 0,
+    kills: 0, spent: 0, noticeUntil: 0
+  };
+  uid = 0; speed = 1;
+  q('#speed').textContent = '1×';
+  q('#pause').textContent = 'Tạm dừng';
+  if (!pvp.active) {
+    q('#phase').textContent = 'THUNG LŨNG TAN VỠ';
+    q('#overlay').hidden = false;
+  }
+  setLane(1); ui(); draw();
+}
+
+function notify(text) { q('#notice').textContent = text; state.noticeUntil = state.time + 5; }
+
+function beep(freq = 220, length = .06) {
+  if (!sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(freq, audio.currentTime);
+    o.frequency.exponentialRampToValueAtTime(freq * .6, audio.currentTime + length);
+    g.gain.setValueAtTime(.035, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + length);
+    o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + length);
+  } catch (e) { sound = false; q('#sound').textContent = 'Tắt âm thanh'; }
+}
+
+function setLane(l) {
+  state.lane = l;
+  qa('.lane').forEach(b => { b.classList.toggle('active', +b.dataset.lane === l); });
+}
+
+function spawn(type, side, lane) {
+  if (state.units.filter(u => u.side === side && u.hp > 0).length >= (side === 0 ? 35 : 40)) return false;
+  const t = types[type];
+  const fLv = side === 0 ? state.forge : (pvp.active ? state.enemyForge : 0);
+  const mult = side === 0 ? 1 + fLv * .2 : (pvp.active ? 1 + fLv * .2 : 1 + Math.min(state.wave * .035, .55));
+  const edge = side === 0 ? 113 : 987;
+  const crowd = state.units.filter(u => u.side === side && u.lane === lane && Math.abs(u.x - edge) < 46).length;
+  state.units.push({
+    id: ++uid, type, side, lane,
+    x: edge + (side === 0 ? -1 : 1) * Math.min(crowd * 7, 34),
+    y: lanes[lane] + ((uid % 3) - 1) * 13,
+    hp: t.hp * mult, max: t.hp * mult, dmg: t.dmg * mult,
+    cd: .2 + Math.random() * .3, buff: 0, slow: 0, flash: 0, step: Math.random() * 6
+  });
+  return true;
+}
+
+function recruit(type) {
+  if (!state.running || state.paused || state.done) return;
+  const mySide = pvp.active ? pvp.mySide : 0;
+  const myGold = mySide === 0 ? state.gold : state.enemyGold;
+  const t = types[type];
+  if (myGold < t.cost) { notify('Không đủ vàng! Hãy chờ thu nhập hoặc hạ lính địch.'); return; }
+
+  if (pvp.active && !pvp.isHost) {
+    roomChannel.send({ type: 'broadcast', event: 'action', payload: { kind: 'recruit', type, lane: state.lane } });
+    beep(400, .05);
+    return;
+  }
+
+  if (spawn(type, mySide, state.lane)) {
+    if (mySide === 0) state.gold -= t.cost; else state.enemyGold -= t.cost;
+    state.spent += t.cost;
+    notify(unitNames[type] + ' đã triển khai tại tuyến ' + laneNames[state.lane] + '!');
+    beep(400, .05);
+  } else notify('Đã đạt giới hạn quân (tối đa 35 lính).');
+  ui();
+}
+
+function effect(kind, x, y, toX, toY, color, text) {
+  state.effects.push({ kind, x, y, toX, toY, color, text, age: 0, life: kind === 'text' ? 1.1 : kind === 'fire' || kind === 'frost' ? 1 : .3 });
+}
+
+function damage(u, n, attackerSide = 0) {
+  if (u.hp <= 0) return;
+  u.hp -= n; u.flash = .12;
+  if (u.hp <= 0) {
+    const bounty = 16 + Math.min(state.wave, 10) * 2;
+    if (u.side === 1) { state.gold = Math.min(9999, state.gold + bounty); if (attackerSide === 0) state.kills++; }
+    else if (pvp.active) { state.enemyGold = Math.min(9999, state.enemyGold + bounty); }
+    effect('text', u.x, u.y, u.x, u.y, u.side === 0 ? palette.ally : palette.gold, '+' + bounty);
+    effect('burst', u.x, u.y, u.x, u.y, u.side === 0 ? palette.ally : palette.enemy);
+    beep(100, .04);
+  }
+}
+
+function ability(which) {
+  if (!state.running || state.paused || state.done) return;
+  if (pvp.active && !pvp.isHost) {
+    roomChannel.send({ type: 'broadcast', event: 'action', payload: { kind: 'ability', which, lane: state.lane } });
+    return;
+  }
+  castAbilityForSide(which, 0, state.lane);
+}
+
+function castAbilityForSide(which, side, lane) {
+  const cost = which === 'fire' ? 50 : which === 'rally' ? 35 : 40;
+  const cdKey = side === 0 ? (which === 'fire' ? 'fireCd' : which === 'rally' ? 'rallyCd' : 'frostCd') : (which === 'fire' ? 'enemyFireCd' : which === 'rally' ? 'enemyRallyCd' : 'enemyFrostCd');
+  const mana = side === 0 ? state.mana : state.enemyMana;
+  if (mana < cost || state[cdKey] > 0) return;
+
+  const isAllySpell = which === 'rally';
+  const targets = state.units.filter(u => u.lane === lane && u.side === (isAllySpell ? side : 1 - side) && u.hp > 0);
+  if (!targets.length) {
+    if (side === (pvp.active ? pvp.mySide : 0)) notify('Không có mục tiêu hợp lệ trên tuyến ' + laneNames[lane] + '.');
+    return;
+  }
+
+  if (side === 0) state.mana -= cost; else state.enemyMana -= cost;
+  state[cdKey] = which === 'fire' ? 12 : which === 'rally' ? 16 : 14;
+
+  if (which === 'fire') {
+    targets.forEach(u => { damage(u, 85, side); effect('fire', u.x, u.y, u.x, u.y, palette.gold); });
+    notify('🔥 Bão lửa thiêu rụi tuyến ' + laneNames[lane] + '!'); beep(90, .26);
+  } else if (which === 'rally') {
+    targets.forEach(u => { u.hp = Math.min(u.max, u.hp + 70); u.buff = 8; effect('rally', u.x, u.y, u.x, u.y, palette.heal); });
+    notify('✚ Hiệu triệu tuyến ' + laneNames[lane] + ' (+40% ST, hồi 70 máu)!'); beep(660, .15);
+  } else {
+    targets.forEach(u => { damage(u, 40, side); u.slow = 6; effect('frost', u.x, u.y, u.x, u.y, palette.ally); });
+    notify('❄ Mưa băng đóng băng tuyến ' + laneNames[lane] + ' (chậm 55% trong 6s)!'); beep(480, .2);
+  }
+  ui();
+}
+
+function upgrade(kind) {
+  if (!state.running || state.paused || state.done) return;
+  if (pvp.active && !pvp.isHost) {
+    roomChannel.send({ type: 'broadcast', event: 'action', payload: { kind: 'upgrade', up: kind } });
+    return;
+  }
+  upgradeForSide(kind, 0);
+}
+
+function upgradeForSide(kind, side) {
+  const prices = kind === 'forge' ? forgePrices : kind === 'farm' ? farmPrices : wallPrices;
+  const lvKey = side === 0 ? kind : (kind === 'forge' ? 'enemyForge' : kind === 'farm' ? 'enemyFarm' : 'enemyWall');
+  const gold = side === 0 ? state.gold : state.enemyGold;
+  const lv = state[lvKey];
+  if (lv >= prices.length || gold < prices[lv]) return;
+
+  if (side === 0) state.gold -= prices[lv]; else state.enemyGold -= prices[lv];
+  state[lvKey]++;
+
+  if (kind === 'forge') {
+    const old = 1 + lv * .2, ratio = (old + .2) / old;
+    state.units.filter(u => u.side === side).forEach(u => { u.hp *= ratio; u.max *= ratio; u.dmg *= ratio; });
+    notify(`⚒ Lò rèn cấp ${state[lvKey]}! +${state[lvKey]*20}% máu & sát thương.`);
+  } else if (kind === 'farm') {
+    notify(`◆ Hậu cần cấp ${state[lvKey]}! Thu nhập +${8 + state[lvKey]*4} vàng/giây.`);
+  } else {
+    if (side === 0) { state.maxHome += 200; state.home = Math.min(state.maxHome, state.home + 200); }
+    else { state.maxEnemy += 200; state.enemy = Math.min(state.maxEnemy, state.enemy + 200); }
+    notify(`🛡 Gia cố thành cấp ${state[lvKey]}! +200 máu tối đa & hồi phục.`);
+  }
+  beep(530, .1); ui();
+}
+
+function wave() {
+  state.wave++;
+  const d = state.difficulty, mult = d === 'easy' ? .8 : d === 'hard' ? 1.3 : 1;
+  const count = Math.min(11, Math.round((3 + state.wave * .75) * mult));
+  let focused = Math.floor(Math.random() * 3);
+  for (let i = 0; i < count; i++) {
+    const l = i < Math.ceil(count * .65) ? focused : (focused + 1 + i % 2) % 3;
+    let type = i % 3 === 2 ? 'archer' : 'sword';
+    if (state.wave >= 3 && i % 4 === 0) type = 'knight';
+    if (state.wave >= 4 && i === count - 1) type = 'healer';
+    if (state.wave >= 5 && i % 5 === 0) type = 'mage';
+    if (state.wave >= 7 && i === 0) type = 'catapult';
+    state.queue.push({ at: state.time + i * .9, type, lane: l });
+  }
+  state.nextWave = state.wave >= state.maxWaves ? Infinity : state.time + (d === 'easy' ? 25 : d === 'hard' ? 18 : 22);
+  notify((state.wave === state.maxWaves ? 'Đợt cuối!' : 'Đợt ' + state.wave) + ' — quân địch tấn công tuyến ' + laneNames[focused] + '!');
+  beep(160, .2);
+}
+
+function end(win) {
+  if (state.done) return;
+  state.done = true; state.running = false; state.paused = false;
+  q('#overlay').hidden = false;
+  q('#introTag').textContent = win ? 'CHIẾN THẮNG VINH QUANG' : 'PHÁO ĐÀI ĐÃ SỤP ĐỔ';
+  q('#introTitle').textContent = win ? 'Chiến thắng quyết định!' : 'Thua một trận, rèn chiến thuật.';
+  q('#introText').textContent = (win ? 'Bạn đã phá hủy pháo đài địch! ' : 'Đối thủ đã chọc thủng tuyến phòng thủ. ') + `Hạ ${state.kills} lính · Thời lượng ${formatTime(state.time)}.`;
+  q('#start').textContent = pvp.active ? 'ĐẤU AI MỚI' : 'CHIẾN ĐẤU LẠI →';
+  q('#phase').textContent = win ? 'CHIẾN THẮNG' : 'THẤT BẠI';
+  ui(); beep(win ? 720 : 100, .3);
+  saveMatchResult(win);
+}
+
+function update(dt) {
+  if (pvp.active && !pvp.isHost) {
+    // Guest chỉ chạy hiệu ứng cục bộ, trạng thái thật nhận từ Host
+    state.effects.forEach(e => e.age += dt);
+    state.effects = state.effects.filter(e => e.age < e.life);
+    return;
+  }
+
+  state.time += dt;
+  state.gold = Math.min(9999, state.gold + dt * (8 + state.farm * 4));
+  state.mana = Math.min(100, state.mana + 4 * dt);
+  if (pvp.active) {
+    state.enemyGold = Math.min(9999, state.enemyGold + dt * (8 + state.enemyFarm * 4));
+    state.enemyMana = Math.min(100, state.enemyMana + 4 * dt);
+  }
+
+  ['fireCd','rallyCd','frostCd','enemyFireCd','enemyRallyCd','enemyFrostCd'].forEach(k => state[k] = Math.max(0, state[k] - dt));
+
+  if (!pvp.active) {
+    if (state.time >= state.nextWave) wave();
+    if (state.time >= state.nextSupport && state.wave < state.maxWaves) {
+      state.nextSupport = state.time + (state.difficulty === 'hard' ? 7 : 10);
+      spawn(state.wave > 3 && Math.random() < .3 ? 'knight' : Math.random() < .45 ? 'archer' : 'sword', 1, Math.floor(Math.random() * 3));
+    }
+    state.queue = state.queue.filter(e => { if (e.at <= state.time) { spawn(e.type, 1, e.lane); return false; } return true; });
+  }
+
+  const order = [...state.units].sort((a, b) => a.side - b.side || (a.side === 0 ? b.x - a.x : a.x - b.x));
+  for (const u of order) {
+    if (u.hp <= 0) continue;
+    const t = types[u.type], dir = u.side === 0 ? 1 : -1;
+    const slowMult = u.slow > 0 ? 0.45 : 1;
+    u.cd -= dt * slowMult;
+    u.buff = Math.max(0, u.buff - dt);
+    u.slow = Math.max(0, u.slow - dt);
+    u.flash = Math.max(0, u.flash - dt);
+    u.step += dt * 6 * slowMult;
+
+    let target = null, dist = Infinity;
+    for (const v of state.units) {
+      if (v.side === u.side || v.lane !== u.lane || v.hp <= 0) continue;
+      const d = Math.abs(v.x - u.x);
+      if (d < dist) { dist = d; target = v; }
+    }
+
+    let healed = false;
+    if (u.type === 'healer') {
+      const friends = state.units.filter(v => v.side === u.side && v.lane === u.lane && v.id !== u.id && v.hp > 0 && v.hp < v.max && Math.abs(v.x - u.x) < 145).sort((a, b) => a.hp / a.max - b.hp / b.max);
+      if (friends.length && u.cd <= 0) {
+        const ally = friends[0];
+        const hAmt = 28 * (u.side === 0 ? 1 + state.forge * .2 : 1);
+        ally.hp = Math.min(ally.max, ally.hp + hAmt);
+        u.cd = t.rate;
+        effect('arrow', u.x, u.y, ally.x, ally.y, palette.heal);
+        effect('text', ally.x, ally.y, ally.x, ally.y, palette.heal, '+' + Math.round(hAmt));
+        healed = true;
+      }
+    }
+
+    const baseX = u.side === 0 ? 1014 : 86, baseDist = Math.abs(baseX - u.x);
+    const inRange = target && dist <= t.range;
+    const attackBase = !target && baseDist <= t.range;
+
+    if ((inRange || attackBase) && u.cd <= 0 && !healed) {
+      u.cd = t.rate;
+      const dmg = u.dmg * (u.buff > 0 ? 1.4 : 1);
+      if (inRange) {
+        damage(target, dmg, u.side);
+        if (t.splash > 0) {
+          state.units.filter(v => v.side !== u.side && v.lane === u.lane && v.id !== target.id && v.hp > 0 && Math.abs(v.x - target.x) <= t.splash)
+            .forEach(v => damage(v, dmg * 0.6, u.side));
+          effect('burst', target.x, target.y, target.x, target.y, u.type === 'mage' ? palette.mana : palette.gold);
+        }
+        effect(t.range > 60 ? 'arrow' : 'slash', u.x, u.y, target.x, target.y, u.type === 'mage' ? palette.mana : (u.side === 0 ? palette.ally : palette.enemy));
+      } else {
+        const bDmg = dmg * (t.baseMult || 1);
+        if (u.side === 0) state.enemy = Math.max(0, state.enemy - bDmg);
+        else state.home = Math.max(0, state.home - bDmg);
+        effect(t.range > 60 ? 'arrow' : 'slash', u.x, u.y, baseX, lanes[u.lane], u.side === 0 ? palette.ally : palette.enemy);
+      }
+    }
+
+    let wait = inRange || attackBase;
+    if (u.type === 'healer' && !target) {
+      const front = state.units.filter(v => v.side === u.side && v.lane === u.lane && v.type !== 'healer' && v.hp > 0 && dir * (v.x - u.x) > 0).sort((a, b) => dir * (b.x - a.x));
+      if (front.length && dir * (front[0].x - u.x) < 100) wait = true;
+    }
+    if (!wait) {
+      let move = t.speed * slowMult * dt;
+      for (const ally of state.units) {
+        if (ally.id !== u.id && ally.side === u.side && ally.lane === u.lane && ally.hp > 0) {
+          const ahead = dir * (ally.x - u.x);
+          if (ahead > 0 && ahead < 31) move = Math.min(move, Math.max(0, ahead - 26));
+        }
+      }
+      u.x = Math.max(70, Math.min(1030, u.x + dir * move));
+    }
+  }
+
+  for (let side = 0; side < 2; side++) {
+    state.baseCd[side] -= dt;
+    if (state.baseCd[side] > 0) continue;
+    const bx = side === 0 ? 76 : 1024;
+    const foes = state.units.filter(u => u.side !== side && u.hp > 0 && Math.abs(u.x - bx) < 185).sort((a, b) => Math.abs(a.x - bx) - Math.abs(b.x - bx));
+    if (foes.length) {
+      const v = foes[0];
+      damage(v, 18, side);
+      state.baseCd[side] = .85;
+      effect('arrow', bx, lanes[v.lane] - 22, v.x, v.y, palette.gold);
+    }
+  }
+
+  state.units = state.units.filter(u => u.hp > 0);
+  state.effects.forEach(e => e.age += dt);
+  state.effects = state.effects.filter(e => e.age < e.life);
+
+  if (pvp.active && pvp.isHost && state.time - lastSyncAt >= 0.12) {
+    lastSyncAt = state.time;
+    broadcastStateSnapshot();
+  }
+
+  if (state.home <= 0) {
+    if (pvp.active && roomChannel) roomChannel.send({ type: 'broadcast', event: 'match_end', payload: { winner: 1 } });
+    end(false);
+  } else if (state.enemy <= 0) {
+    if (pvp.active && roomChannel) roomChannel.send({ type: 'broadcast', event: 'match_end', payload: { winner: 0 } });
+    end(true);
+  }
+}
+
+function formatTime(t) { return Math.floor(t / 60).toString().padStart(2, '0') + ':' + Math.floor(t % 60).toString().padStart(2, '0'); }
+
+function ui() {
+  const isGuest = pvp.active && !pvp.isHost;
+  const g = isGuest ? state.enemyGold : state.gold;
+  const m = isGuest ? state.enemyMana : state.mana;
+  const fLv = isGuest ? state.enemyForge : state.forge;
+  const rmLv = isGuest ? state.enemyFarm : state.farm;
+  const wLv = isGuest ? state.enemyWall : state.wall;
+  const mySide = pvp.active ? pvp.mySide : 0;
+
+  q('#gold').textContent = Math.floor(g).toLocaleString('en-US');
+  q('#mana').textContent = Math.floor(m);
+  q('#income').textContent = '+' + (8 + rmLv * 4) + ' vàng/giây';
+  q('#homeHp').textContent = Math.max(0, Math.ceil(state.home)).toLocaleString('en-US');
+  q('#homeMax').textContent = '/ ' + state.maxHome.toLocaleString('en-US');
+  q('#enemyHp').textContent = Math.max(0, Math.ceil(state.enemy)).toLocaleString('en-US');
+  q('#enemyMax').textContent = '/ ' + state.maxEnemy.toLocaleString('en-US');
+  q('#clock').textContent = formatTime(state.time);
+
+  q('#waveInfo').textContent = state.done ? 'Trận đấu kết thúc' : pvp.active ? 'PvP Thời gian thực' : !state.running ? 'Chuẩn bị' : state.paused ? 'Tạm dừng' : state.wave >= state.maxWaves ? 'ĐỢT CUỐI' : `Đợt ${state.wave}/${state.maxWaves}`;
+
+  const n = state.units.filter(u => u.side === mySide && u.hp > 0).length;
+  q('#armyInfo').textContent = n + ' / 35 lính';
+  const locked = !state.running || state.paused || state.done;
+  qa('.troop').forEach(b => b.disabled = locked || g < types[b.dataset.type].cost || n >= 35);
+
+  q('#fire').disabled = locked || m < 50 || state.fireCd > 0;
+  q('#rally').disabled = locked || m < 35 || state.rallyCd > 0;
+  q('#frost').disabled = locked || m < 40 || state.frostCd > 0;
+  q('#fireLabel').textContent = state.fireCd > 0 ? Math.ceil(state.fireCd) + 's' : '50 mana · 12s';
+  q('#rallyLabel').textContent = state.rallyCd > 0 ? Math.ceil(state.rallyCd) + 's' : '35 mana · 16s';
+  q('#frostLabel').textContent = state.frostCd > 0 ? Math.ceil(state.frostCd) + 's' : '40 mana · 14s';
+
+  q('#forge').disabled = locked || fLv >= 3 || g < forgePrices[fLv];
+  q('#farm').disabled = locked || rmLv >= 3 || g < farmPrices[rmLv];
+  q('#wall').disabled = locked || wLv >= 3 || g < wallPrices[wLv];
+  q('#forgePrice').textContent = fLv >= 3 ? 'TỐI ĐA' : '◆ ' + forgePrices[fLv];
+  q('#farmPrice').textContent = rmLv >= 3 ? 'TỐI ĐA' : '◆ ' + farmPrices[rmLv];
+  q('#wallPrice').textContent = wLv >= 3 ? 'TỐI ĐA' : '◆ ' + wallPrices[wLv];
+  q('#forgeText').textContent = `Lò rèn ${fLv}/3 · +${fLv*20}% máu/ST`;
+  q('#farmText').textContent = `Hậu cần ${rmLv}/3 · +${8+rmLv*4} vàng/s`;
+  q('#wallText').textContent = `Gia cố thành ${wLv}/3 · +${wLv*200} máu`;
+
+  q('#pause').disabled = !state.running || state.done || pvp.active;
+  q('#speed').disabled = !state.running || state.done || pvp.active;
+}
+
+// ============================================================
+// RENDERING CANVAS
+// ============================================================
+function rr(x, y, w, h, r, fill, stroke) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); } }
+function line(x, y, x2, y2, color, width = 1) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke(); ctx.lineWidth = 1; }
+function text(s, x, y, color, size = 12, align = 'left') { ctx.font = '600 ' + size + 'px system-ui'; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(s, x, y); }
+function tower(x, y, color) { rr(x - 24, y - 29, 48, 58, 3, palette.secondary, palette.border); for (let i = 0; i < 3; i++) rr(x - 26 + i * 18, y - 40, 12, 15, 1, palette.muted); rr(x - 10, y - 11, 20, 40, 9, palette.bg); line(x + 23, y - 39, x + 23, y - 69, color, 2); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x + 24, y - 69); ctx.lineTo(x + 44, y - 63); ctx.lineTo(x + 24, y - 55); ctx.fill(); rr(x - 30, y + 30, 60, 5, 2, palette.bg); }
+function castle(x, side, hp, max) {
+  const c = side === 0 ? palette.ally : palette.enemy;
+  tower(x, 107, c); tower(x, 323, c);
+  rr(x - 25, 146, 50, 138, 5, palette.secondary, palette.border);
+  rr(x - 20, 164, 40, 96, 5, palette.muted);
+  rr(x - 11, 191, 22, 58, 10, palette.bg);
+  line(x - 22, 181, x + 22, 181, c, 2);
+  text(side === 0 ? 'PHE XANH' : 'PHE ĐỎ', x, 43, c, 10, 'center');
+  rr(x - 42, 54, 84, 5, 3, palette.muted);
+  rr(x - 42, 54, 84 * Math.max(0, hp / max), 5, 3, c);
+}
+
+function unit(u) {
+  const c = u.side === 0 ? palette.ally : palette.enemy, dir = u.side === 0 ? 1 : -1;
+  const y = u.y + Math.sin(u.step) * 1.1;
+  ctx.save(); ctx.translate(u.x, y);
+  ctx.globalAlpha = .25; ctx.fillStyle = palette.bg; ctx.beginPath(); ctx.ellipse(0, 15, u.type === 'catapult' ? 20 : 13, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  if (u.buff > 0) { ctx.strokeStyle = palette.heal; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 6, 20, 21, 0, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1; }
+  if (u.slow > 0) { ctx.strokeStyle = palette.ally; ctx.lineWidth = 2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.ellipse(0, 6, 18, 19, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; }
+
+  if (u.type === 'catapult') {
+    rr(-16, -4, 32, 15, 4, u.flash > 0 ? palette.fg : palette.gold, palette.bg);
+    ctx.fillStyle = palette.muted;
+    ctx.beginPath(); ctx.arc(-10, 12, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, 12, 5, 0, Math.PI * 2); ctx.fill();
+    line(-dir * 6, 0, dir * 16, -18, c, 3);
+    ctx.fillStyle = palette.enemy; ctx.beginPath(); ctx.arc(dir * 16, -18, 4.5, 0, Math.PI * 2); ctx.fill();
+  } else {
+    line(-5, 8, -6 + Math.sin(u.step) * 3, 16, palette.soft, 3);
+    line(5, 8, 6 - Math.sin(u.step) * 3, 16, palette.soft, 3);
+    rr(-9, -4, 18, 17, 4, u.flash > 0 ? palette.fg : (u.type === 'mage' ? palette.mana : c), palette.bg);
+    ctx.fillStyle = palette.soft; ctx.beginPath(); ctx.arc(0, -11, 6.5, 0, Math.PI * 2); ctx.fill();
+    rr(-7, -17, 14, 7, 3, u.type === 'healer' || u.type === 'mage' ? palette.mana : palette.muted);
+    if (u.type === 'sword') { line(dir * 9, 2, dir * 22, -13, palette.fg, 2); }
+    else if (u.type === 'knight') { rr(-dir * 19, -8, 14, 23, 5, palette.secondary, c); line(dir * 10, 0, dir * 24, -16, palette.fg, 3); }
+    else if (u.type === 'archer') { ctx.strokeStyle = palette.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(dir * 12, 0, 13, dir === 1 ? -1.4 : 1.7, dir === 1 ? 1.4 : 4.6); ctx.stroke(); }
+    else if (u.type === 'mage') { line(dir * 11, 10, dir * 11, -18, palette.mana, 2.5); ctx.fillStyle = palette.ally; ctx.beginPath(); ctx.arc(dir * 11, -20, 5, 0, Math.PI * 2); ctx.fill(); }
+    else { line(dir * 12, 10, dir * 12, -19, palette.gold, 2); ctx.fillStyle = palette.heal; ctx.beginPath(); ctx.arc(dir * 12, -20, 4, 0, Math.PI * 2); ctx.fill(); }
+  }
+  rr(-15, -28, 30, 4, 2, palette.bg);
+  rr(-15, -28, 30 * Math.max(0, u.hp / u.max), 4, 2, c);
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = palette.card; ctx.fillRect(0, 0, W, H);
+  lanes.forEach((y, i) => {
+    rr(100, y - 37, 900, 74, 10, i === state.lane ? palette.secondary : palette.card, palette.border);
+    ctx.globalAlpha = .3; ctx.setLineDash([5, 12]); line(132, y, 968, y, palette.soft); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    rr(497, y - 38, 106, 76, 3, palette.muted);
+    for (let j = 0; j < 5; j++) line(501 + j * 22, y - 32, 501 + j * 22, y + 32, palette.border);
+    text(['BẮC', 'GIỮA', 'NAM'][i], 157, y - 21, i === state.lane ? palette.ally : palette.soft, 9);
+  });
+  castle(63, 0, state.home, state.maxHome);
+  castle(1037, 1, state.enemy, state.maxEnemy);
+  state.units.slice().sort((a, b) => a.y - b.y).forEach(unit);
+  state.effects.forEach(e => {
+    const p = e.age / e.life; ctx.globalAlpha = 1 - p;
+    if (e.kind === 'arrow') {
+      const x = e.x + (e.toX - e.x) * p, y = e.y + (e.toY - e.y) * p;
+      line(x, y, x - (e.toX - e.x) * .12, y - (e.toY - e.y) * .12, e.color, 2.2);
+    } else if (e.kind === 'slash') {
+      const x = (e.x + e.toX) / 2, y = (e.y + e.toY) / 2;
+      line(x - 10, y + 12, x + 12, y - 12, e.color, 3);
+    } else if (e.kind === 'text') {
+      text(e.text, e.x, e.y - 30 - p * 22, e.color, 12, 'center');
+    } else {
+      ctx.strokeStyle = e.color; ctx.lineWidth = e.kind === 'fire' || e.kind === 'frost' ? 4 : 2.5;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 8 + p * (e.kind === 'fire' || e.kind === 'frost' ? 44 : 26), 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1; ctx.lineWidth = 1;
+  });
+  if (state.paused && state.running) {
+    ctx.globalAlpha = .78; ctx.fillStyle = palette.bg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    text('ĐÃ TẠM DỪNG', 550, 210, palette.fg, 28, 'center');
+  }
+}
+
+// ============================================================
+// SỰ KIỆN GIAO DIỆN & MODAL
+// ============================================================
+qa('[data-close]').forEach(b => b.onclick = () => q('#' + b.dataset.close).hidden = true);
+
+q('#openAuthBtn').onclick = () => q('#authModal').hidden = false;
+q('#openPvpBtn').onclick = () => { q('#pvpModal').hidden = false; refreshRooms(); };
+q('#startPvpQuick').onclick = () => { q('#pvpModal').hidden = false; refreshRooms(); };
+q('#openSqlBtn').onclick = () => q('#sqlModal').hidden = false;
+q('#copySqlBtn').onclick = () => { navigator.clipboard.writeText(SQL_SETUP); toast('Đã sao chép SQL!'); };
+q('#copyCodeBtn').onclick = () => { navigator.clipboard.writeText(q('#myRoomCode').textContent); toast('Đã sao chép mã phòng!'); };
+q('#createRoomBtn').onclick = createRoom;
+q('#joinRoomBtn').onclick = () => joinRoom(q('#joinCodeInput').value);
+q('#leaveRoomBtn').onclick = leaveRoom;
+q('#refreshRoomsBtn').onclick = refreshRooms;
+
+q('#tabLogin').onclick = () => {
+  authMode = 'login';
+  q('#tabLogin').classList.add('active'); q('#tabRegister').classList.remove('active');
+  q('#usernameField').hidden = true; q('#authSubmitBtn').textContent = 'ĐĂNG NHẬP';
+  q('#authMsg').textContent = '';
+};
+q('#tabRegister').onclick = () => {
+  authMode = 'register';
+  q('#tabRegister').classList.add('active'); q('#tabLogin').classList.remove('active');
+  q('#usernameField').hidden = false; q('#authSubmitBtn').textContent = 'TẠO TÀI KHOẢN';
+  q('#authMsg').textContent = '';
+};
+
+q('#authForm').onsubmit = async (e) => {
+  e.preventDefault();
+  if (!sb) return;
+  const email = q('#authEmail').value.trim();
+  const password = q('#authPassword').value;
+  const username = q('#authUsername').value.trim();
+  q('#authMsg').className = 'form-msg';
+  q('#authMsg').textContent = 'Đang xử lý...';
+
+  if (authMode === 'register') {
+    const { data, error } = await sb.auth.signUp({
+      email, password,
+      options: { data: { username: username || email.split('@')[0] } }
+    });
+    if (error) { q('#authMsg').className = 'form-msg err'; q('#authMsg').textContent = error.message; return; }
+    q('#authMsg').className = 'form-msg ok';
+    q('#authMsg').textContent = data.session ? 'Tạo tài khoản thành công!' : 'Đã đăng ký! Hãy kiểm tra email xác nhận (hoặc đăng nhập nếu đã tắt xác nhận email).';
+    if (data.session) { currentUser = data.session.user; await loadProfile(); setTimeout(() => q('#authModal').hidden = true, 600); }
+  } else {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) { q('#authMsg').className = 'form-msg err'; q('#authMsg').textContent = error.message; return; }
+    currentUser = data.user;
+    await loadProfile();
+    q('#authModal').hidden = true;
+    toast('Xin chào, ' + getDisplayName() + '!');
+  }
+};
+
+q('#logoutBtn').onclick = async () => {
+  if (sb) await sb.auth.signOut();
+  currentUser = null; currentProfile = null; updateUserUI();
+  toast('Đã đăng xuất.');
+};
+
+q('#openBoardBtn').onclick = async () => {
+  q('#boardModal').hidden = false;
+  const tb = q('#boardBody');
+  tb.innerHTML = '<tr><td colspan="5" style="text-align:center">Đang tải...</td></tr>';
+  try {
+    const { data, error } = await sb.from('profiles').select('username,elo,wins,losses,kills').order('elo', { ascending: false }).limit(20);
+    if (error) throw error;
+    tb.innerHTML = (data || []).map((p, i) => `<tr><td><b>#${i+1}</b></td><td>${escapeHtml(p.username)}</td><td style="color:var(--viz-series-4);font-weight:800">${p.elo}</td><td>${p.wins} / ${p.losses}</td><td>${p.kills}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center">Chưa có dữ liệu.</td></tr>';
+  } catch (e) {
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--viz-series-3)">Chưa tạo bảng profiles trên Supabase.</td></tr>';
+  }
+};
+
+q('#openHistoryBtn').onclick = async () => {
+  q('#historyModal').hidden = false;
+  const tb = q('#historyBody');
+  if (!currentUser) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center">Hãy đăng nhập để xem lịch sử trận đấu.</td></tr>'; return; }
+  tb.innerHTML = '<tr><td colspan="5" style="text-align:center">Đang tải...</td></tr>';
+  try {
+    const { data, error } = await sb.from('matches').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).limit(20);
+    if (error) throw error;
+    tb.innerHTML = (data || []).map(m => `<tr><td>${new Date(m.created_at).toLocaleString('vi-VN')}</td><td>${escapeHtml(m.mode)}</td><td style="color:${m.result==='WIN'?'var(--viz-series-2)':'var(--viz-series-3)'};font-weight:700">${m.result==='WIN'?'THẮNG':'THUA'}</td><td>${m.kills}</td><td>${formatTime(m.duration_sec)}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center">Chưa có trận đấu nào.</td></tr>';
+  } catch (e) {
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--viz-series-3)">Chưa tạo bảng matches trên Supabase.</td></tr>';
+  }
+};
+
+// Chat & Emotes
+function sendChatText(text) {
+  text = (text || '').trim();
+  if (!text) return;
+  const user = getDisplayName();
+  addChat(user, text);
+  if (pvp.active && roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'chat', payload: { user, text } });
+  } else if (globalChannel) {
+    globalChannel.send({ type: 'broadcast', event: 'chat', payload: { user, text } });
+  }
+}
+q('#chatForm').onsubmit = (e) => { e.preventDefault(); sendChatText(q('#chatInput').value); q('#chatInput').value = ''; };
+qa('.emote').forEach(b => b.onclick = () => sendChatText(b.dataset.emote));
+
+// Game controls
+function togglePause() { if (!state.running || state.done || pvp.active) return; state.paused = !state.paused; q('#pause').textContent = state.paused ? 'Tiếp tục' : 'Tạm dừng'; ui(); draw(); }
+q('#start').onclick = () => { if (pvp.active) leaveRoom(); fresh(); state.running = true; q('#overlay').hidden = true; q('#phase').textContent = 'ĐANG GIAO TRANH'; beep(330, .12); ui(); };
+q('#restart').onclick = () => { if (pvp.active) { if (confirm('Rời phòng PvP hiện tại?')) leaveRoom(); return; } fresh(); };
+qa('.lane').forEach(b => b.onclick = () => { setLane(+b.dataset.lane); draw(); });
+qa('.troop').forEach(b => b.onclick = () => recruit(b.dataset.type));
+q('#fire').onclick = () => ability('fire');
+q('#rally').onclick = () => ability('rally');
+q('#frost').onclick = () => ability('frost');
+q('#forge').onclick = () => upgrade('forge');
+q('#farm').onclick = () => upgrade('farm');
+q('#wall').onclick = () => upgrade('wall');
+q('#pause').onclick = togglePause;
+q('#speed').onclick = () => { if (pvp.active) return; speed = speed === 1 ? 2 : 1; q('#speed').textContent = speed + '×'; };
+q('#sound').onclick = () => { sound = !sound; q('#sound').textContent = sound ? 'Bật âm thanh' : 'Tắt âm thanh'; if (sound) beep(520, .1); };
+q('#helpBtn').onclick = () => q('#help').hidden = !q('#help').hidden;
+q('#difficulty').onchange = () => { if (!state.running && !pvp.active) fresh(); };
+
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), y = (e.clientY - r.top) * H / r.height;
+  let best = 0; lanes.forEach((l, i) => { if (Math.abs(l - y) < Math.abs(lanes[best] - y)) best = i; });
+  setLane(best); draw();
+});
+
+document.addEventListener('keydown', e => {
+  if (['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (['1','2','3'].includes(k)) { e.preventDefault(); setLane(+k - 1); }
+  const map = { q:'sword', w:'archer', e:'knight', r:'healer', t:'mage', y:'catapult' };
+  if (map[k]) { e.preventDefault(); recruit(map[k]); }
+  if (k === 'f') { e.preventDefault(); ability('fire'); }
+  if (k === 'h') { e.preventDefault(); ability('rally'); }
+  if (k === 'g') { e.preventDefault(); ability('frost'); }
+  if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+});
+
+function loop(ts) {
+  const dt = Math.min((ts - last) / 1000, .05);
+  last = ts;
+  if (state.running && !state.paused && !state.done) update(dt * (pvp.active ? 1 : speed));
+  if (++frame % 6 === 0) ui();
+  if (state.running || frame % 15 === 0) draw();
+  requestAnimationFrame(loop);
+}
+
+colors(); fresh(); initAuth(); requestAnimationFrame(loop);
+window.addEventListener('resize', () => { colors(); draw(); });
+})();
+</script>
+</body>
+</html>

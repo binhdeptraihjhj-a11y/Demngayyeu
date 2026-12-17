@@ -69,14 +69,14 @@ select{max-width:140px}
 .green{color:var(--viz-series-2)}
 
 /* Arena */
-.arena{position:relative;border:1px solid var(--border);background:var(--card);border-radius:14px;overflow:hidden}
+.arena{position:relative;border:1px solid var(--border);background:var(--card);border-radius:14px;overflow:hidden;min-height:360px}
 .arena-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 15px;border-bottom:1px solid var(--border);font-size:11px;flex-wrap:wrap}
 .live-dot{display:inline-block;width:7px;height:7px;border-radius:100%;background:var(--viz-series-1);margin-right:7px}
 .live-dot.pvp{background:var(--viz-series-3);box-shadow:0 0 8px var(--viz-series-3)}
 .arena-top strong{letter-spacing:1px}
 .arena-top span{color:var(--muted-foreground)}
-canvas{display:block;width:100%;height:auto;aspect-ratio:1100/430;touch-action:manipulation}
-.overlay{position:absolute;inset:38px 0 0;display:grid;place-items:center;background:color-mix(in srgb,var(--background) 90%,transparent);backdrop-filter:blur(4px);z-index:3;text-align:center;padding:20px}
+canvas{display:block;width:100%;height:auto;min-height:320px;aspect-ratio:1100/430;touch-action:manipulation}
+.overlay{position:absolute;inset:38px 0 0;display:grid;place-items:center;background:color-mix(in srgb,var(--background) 92%,transparent);backdrop-filter:blur(4px);z-index:3;text-align:center;padding:24px 20px;overflow-y:auto}
 .overlay[hidden]{display:none}
 .intro{max-width:560px}
 .intro h1{font-size:clamp(22px,4.2vw,40px);line-height:1.08;letter-spacing:-1.2px;margin:10px 0}
@@ -173,6 +173,14 @@ th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted-
   .game{padding:12px 10px}
   .resources{grid-template-columns:repeat(2,1fr);gap:6px}
   .resource strong{font-size:18px}
+  .arena{min-height:390px}
+  canvas{min-height:300px}
+  .overlay{padding:16px 14px}
+  .intro h1{font-size:24px;margin:8px 0}
+  .intro p{font-size:12px;line-height:1.5;margin:8px auto 14px}
+  .overlay-actions{gap:8px;margin-top:8px}
+  .overlay-actions .primary,.overlay-actions .btn{padding:11px 16px;font-size:12px}
+  .instructions{margin-top:12px;gap:8px;font-size:9px}
   .troops{grid-template-columns:repeat(2,1fr)}
   .abilities{grid-template-columns:1fr}
   .ability{min-height:auto}
@@ -227,7 +235,7 @@ th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted-
   <!-- Resources -->
   <section class="resources">
     <div class="resource">
-      <div><div class="eyebrow">Ngân khố</div><div class="value"><strong class="gold" id="gold">260</strong><small id="income">+8 vàng/giây</small></div></div>
+      <div><div class="eyebrow">Ngân khố</div><div class="value"><strong class="gold" id="gold">260</strong><small id="income">+12 vàng/giây</small></div></div>
       <small id="sideBadge" class="teal">Phe Xanh</small>
     </div>
     <div class="resource">
@@ -335,7 +343,7 @@ th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted-
   <!-- Upgrades -->
   <div class="economy">
     <button class="btn upgrade" id="forge"><span>⚒</span><span id="forgeText">Lò rèn 0/3 · +0% máu/ST</span><span id="forgePrice">◆ 150</span></button>
-    <button class="btn upgrade" id="farm"><span>◆</span><span id="farmText">Hậu cần 0/3 · +8 vàng/giây</span><span id="farmPrice">◆ 130</span></button>
+    <button class="btn upgrade" id="farm"><span>◆</span><span id="farmText">Hậu cần 0/3 · +12 vàng/giây</span><span id="farmPrice">◆ 130</span></button>
     <button class="btn upgrade" id="wall"><span>🛡</span><span id="wallText">Gia cố thành 0/3 · +200 máu</span><span id="wallPrice">◆ 160</span></button>
   </div>
 
@@ -444,11 +452,15 @@ th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted-
   <div class="modal wide">
     <div class="modal-head">
       <h2>🏆 Bảng xếp hạng Chỉ huy</h2>
-      <button class="close-x" data-close="boardModal">×</button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" style="padding:5px 10px;font-size:11px" id="refreshBoardBtn">↻ Làm mới</button>
+        <button class="close-x" data-close="boardModal">×</button>
+      </div>
     </div>
+    <div id="boardMeta" style="font-size:11px;color:var(--muted-foreground);margin-bottom:10px">Top 20 chỉ huy có điểm ELO cao nhất</div>
     <table>
-      <thead><tr><th>#</th><th>Chỉ huy</th><th>ELO</th><th>Thắng / Thua</th><th>Tổng hạ</th></tr></thead>
-      <tbody id="boardBody"><tr><td colspan="5" style="text-align:center;color:var(--muted-foreground)">Đang tải...</td></tr></tbody>
+      <thead><tr><th>Hạng</th><th>Chỉ huy</th><th>ELO</th><th>T / B (Tỷ lệ)</th><th>Chuỗi</th><th>Tổng hạ</th></tr></thead>
+      <tbody id="boardBody"><tr><td colspan="6" style="text-align:center;color:var(--muted-foreground)">Đang tải...</td></tr></tbody>
     </table>
   </div>
 </div>
@@ -1099,7 +1111,7 @@ function upgradeForSide(kind, side) {
     state.units.filter(u => u.side === side).forEach(u => { u.hp *= ratio; u.max *= ratio; u.dmg *= ratio; });
     notify(`⚒ Lò rèn cấp ${state[lvKey]}! +${state[lvKey]*20}% máu & sát thương.`);
   } else if (kind === 'farm') {
-    notify(`◆ Hậu cần cấp ${state[lvKey]}! Thu nhập +${8 + state[lvKey]*4} vàng/giây.`);
+    notify(`◆ Hậu cần cấp ${state[lvKey]}! Thu nhập +${12 + state[lvKey]*5} vàng/giây.`);
   } else {
     if (side === 0) { state.maxHome += 200; state.home = Math.min(state.maxHome, state.home + 200); }
     else { state.maxEnemy += 200; state.enemy = Math.min(state.maxEnemy, state.enemy + 200); }
@@ -1149,10 +1161,10 @@ function update(dt) {
   }
 
   state.time += dt;
-  state.gold = Math.min(9999, state.gold + dt * (8 + state.farm * 4));
+  state.gold = Math.min(9999, state.gold + dt * (12 + state.farm * 5));
   state.mana = Math.min(100, state.mana + 4 * dt);
   if (pvp.active) {
-    state.enemyGold = Math.min(9999, state.enemyGold + dt * (8 + state.enemyFarm * 4));
+    state.enemyGold = Math.min(9999, state.enemyGold + dt * (12 + state.enemyFarm * 5));
     state.enemyMana = Math.min(100, state.enemyMana + 4 * dt);
   }
 
@@ -1283,7 +1295,7 @@ function ui() {
 
   q('#gold').textContent = Math.floor(g).toLocaleString('en-US');
   q('#mana').textContent = Math.floor(m);
-  q('#income').textContent = '+' + (8 + rmLv * 4) + ' vàng/giây';
+  q('#income').textContent = '+' + (12 + rmLv * 5) + ' vàng/giây';
   q('#homeHp').textContent = Math.max(0, Math.ceil(state.home)).toLocaleString('en-US');
   q('#homeMax').textContent = '/ ' + state.maxHome.toLocaleString('en-US');
   q('#enemyHp').textContent = Math.max(0, Math.ceil(state.enemy)).toLocaleString('en-US');
@@ -1311,7 +1323,7 @@ function ui() {
   q('#farmPrice').textContent = rmLv >= 3 ? 'TỐI ĐA' : '◆ ' + farmPrices[rmLv];
   q('#wallPrice').textContent = wLv >= 3 ? 'TỐI ĐA' : '◆ ' + wallPrices[wLv];
   q('#forgeText').textContent = `Lò rèn ${fLv}/3 · +${fLv*20}% máu/ST`;
-  q('#farmText').textContent = `Hậu cần ${rmLv}/3 · +${8+rmLv*4} vàng/s`;
+  q('#farmText').textContent = `Hậu cần ${rmLv}/3 · +${12+rmLv*5} vàng/s`;
   q('#wallText').textContent = `Gia cố thành ${wLv}/3 · +${wLv*200} máu`;
 
   q('#pause').disabled = !state.running || state.done || pvp.active;
@@ -1467,18 +1479,34 @@ q('#logoutBtn').onclick = async () => {
   toast('Đã đăng xuất.');
 };
 
-q('#openBoardBtn').onclick = async () => {
-  q('#boardModal').hidden = false;
+async function loadLeaderboard() {
   const tb = q('#boardBody');
-  tb.innerHTML = '<tr><td colspan="5" style="text-align:center">Đang tải...</td></tr>';
+  const meta = q('#boardMeta');
+  if (!sb) { tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--viz-series-3)">Không kết nối Supabase.</td></tr>'; return; }
+  tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted-foreground)">Đang cập nhật BXH...</td></tr>';
   try {
-    const { data, error } = await sb.from('profiles').select('username,elo,wins,losses,kills').order('elo', { ascending: false }).limit(20);
+    const { data, error } = await sb.from('profiles').select('id,username,elo,wins,losses,kills,win_streak').order('elo', { ascending: false }).order('wins', { ascending: false }).limit(20);
     if (error) throw error;
-    tb.innerHTML = (data || []).map((p, i) => `<tr><td><b>#${i+1}</b></td><td>${escapeHtml(p.username)}</td><td style="color:var(--viz-series-4);font-weight:800">${p.elo}</td><td>${p.wins} / ${p.losses}</td><td>${p.kills}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center">Chưa có dữ liệu.</td></tr>';
+    const rows = data || [];
+    if (meta) meta.textContent = `Cập nhật lúc ${new Date().toLocaleTimeString('vi-VN')} · ${rows.length} chỉ huy`;
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted-foreground)">Chưa có dữ liệu chỉ huy.</td></tr>';
+      return;
+    }
+    tb.innerHTML = rows.map((p, i) => {
+      const total = (p.wins || 0) + (p.losses || 0);
+      const wr = total > 0 ? Math.round((p.wins || 0) * 100 / total) : 0;
+      const rank = i === 0 ? '🥇 #1' : i === 1 ? '🥈 #2' : i === 2 ? '🥉 #3' : '#' + (i + 1);
+      const isMe = currentUser && p.id === currentUser.id;
+      const rowStyle = isMe ? ' style="background:rgba(89,212,232,.12)"' : '';
+      return `<tr${rowStyle}><td><b>${rank}</b></td><td>${escapeHtml(p.username)}${isMe ? ' <small style="color:var(--viz-series-1)">(Bạn)</small>' : ''}</td><td style="color:var(--viz-series-4);font-weight:800">${p.elo ?? 1000}</td><td>${p.wins || 0}/${p.losses || 0} <small style="color:var(--muted-foreground)">(${wr}%)</small></td><td>${p.win_streak || 0}</td><td>${p.kills || 0}</td></tr>`;
+    }).join('');
   } catch (e) {
-    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--viz-series-3)">Chưa tạo bảng profiles trên Supabase.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--viz-series-3)">Chưa tạo bảng profiles trên Supabase.</td></tr>';
   }
-};
+}
+q('#openBoardBtn').onclick = () => { q('#boardModal').hidden = false; loadLeaderboard(); };
+q('#refreshBoardBtn').onclick = loadLeaderboard;
 
 q('#openHistoryBtn').onclick = async () => {
   q('#historyModal').hidden = false;

@@ -550,7 +550,9 @@ document.getElementById('sqlContent').textContent = SQL_SETUP;
 
 let sb = null;
 try {
-  sb = window.supabase.createClient(SUPABASE_BASE_URL, SUPABASE_ANON_KEY);
+  if (window.supabase && window.supabase.createClient) {
+    sb = window.supabase.createClient(SUPABASE_BASE_URL, SUPABASE_ANON_KEY);
+  }
 } catch (err) {
   console.error('Supabase init error:', err);
 }
@@ -558,7 +560,7 @@ try {
 // ============================================================
 // BIẾN & HẰNG SỐ GAME
 // ============================================================
-const root = document.getElementById('ironfront'), q = s => root.querySelector(s), qa = s => [...root.querySelectorAll(s)];
+const root = document.getElementById('ironfront'), q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
 const cv = q('#battle'), ctx = cv.getContext('2d'), W = 1100, H = 430, lanes = [112, 215, 318];
 
 const types = {

@@ -344,7 +344,7 @@ body.zoomed .upgrade{padding:7px 8px;font-size:10px;min-width:110px}
           <span class="key">Q</span><span class="icon"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><path d="M5 3l17 17M23 3L6 20M3 2l5 1-4 4-1-5zM25 2l-5 1 4 4 1-5z"/></svg></span>
           <strong>Lính kiếm</strong><span class="role">Cận chiến nhanh</span><span class="cost">◆ 55</span>
         </button>
-        <button class="troop" data-type="archer" title="105 máu · 21 ST · tầm 138">
+        <button class="troop" data-type="archer" title="105 máu · 21 ST · tầm 205">
           <span class="key">W</span><span class="icon" style="color:var(--viz-series-4)"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><path d="M7 3Q30 14 7 25L15 14 7 3zM4 14h22"/></svg></span>
           <strong>Cung thủ</strong><span class="role">Tầm xa hậu phương</span><span class="cost">◆ 80</span>
         </button>
@@ -356,11 +356,11 @@ body.zoomed .upgrade{padding:7px 8px;font-size:10px;min-width:110px}
           <span class="key">R</span><span class="icon" style="color:var(--viz-series-2)"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><path d="M14 3v22M3 14h22"/></svg></span>
           <strong>Thầy thuốc</strong><span class="role">Hồi máu đồng minh</span><span class="cost">◆ 95</span>
         </button>
-        <button class="troop" data-type="mage" title="120 máu · 30 ST phép lan AOE · tầm 155">
+        <button class="troop" data-type="mage" title="120 máu · 30 ST phép lan AOE · tầm 235">
           <span class="key">T</span><span class="icon" style="color:var(--viz-series-5)"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><path d="M14 2l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></svg></span>
           <strong>Pháp sư</strong><span class="role">Phép lan AOE (mới)</span><span class="cost">◆ 140</span>
         </button>
-        <button class="troop" data-type="catapult" title="260 máu · 75 ST lên pháo đài · tầm 210">
+        <button class="troop" data-type="catapult" title="260 máu · 75 ST lên pháo đài · tầm 300">
           <span class="key">Y</span><span class="icon" style="color:var(--viz-series-3)"><svg viewBox="0 0 28 28" fill="none" stroke-width="1.8"><rect x="4" y="15" width="20" height="7" rx="2"/><circle cx="8" cy="24" r="2.5"/><circle cx="20" cy="24" r="2.5"/><path d="M8 15L21 5"/></svg></span>
           <strong>Xe công thành</strong><span class="role">Phá pháo đài x2.5</span><span class="cost">◆ 185</span>
         </button>
@@ -430,7 +430,7 @@ body.zoomed .upgrade{padding:7px 8px;font-size:10px;min-width:110px}
   <aside class="help" id="help" hidden>
     <b>Mục tiêu:</b> Phá hủy pháo đài địch trước khi pháo đài của bạn sụp đổ.<br>
     <b>Đa người chơi (PvP Online):</b> Nhấn <b>Chơi cùng bạn bè</b> → Tạo phòng để nhận mã 6 ký tự gửi cho bạn. Hoặc nhập mã phòng bạn bè để tham chiến. Dữ liệu đồng bộ thời gian thực qua <b>Supabase Realtime</b>.<br>
-    <b>Chức năng mới:</b> <b>Pháp sư [T]</b> bắn cầu phép lan AOE; <b>Xe công thành [Y]</b> bắn tầm 210 và nhân 2.5 sát thương lên pháo đài; <b>Mưa băng [G]</b> làm chậm địch 55% trong 6 giây; <b>Gia cố thành</b> hồi ngay 200 máu và tăng máu tối đa; <b>Bảng xếp hạng ELO</b> và <b>Lịch sử trận đấu</b>.<br>
+    <b>Chức năng mới:</b> <b>Pháp sư [T]</b> bắn cầu phép lan AOE; <b>Xe công thành [Y]</b> bắn tầm 300 và nhân 2.5 sát thương lên pháo đài; <b>Mưa băng [G]</b> làm chậm địch 55% trong 6 giây; <b>Gia cố thành</b> hồi ngay 200 máu và tăng máu tối đa; <b>Bảng xếp hạng ELO</b> và <b>Lịch sử trận đấu</b>.<br>
     <b>Phím tắt:</b> 1/2/3 chọn tuyến · Q/W/E/R/T/Y chiêu mộ · F Bão lửa · H Hiệu triệu · G Mưa băng · Space Tạm dừng (chế độ AI).
   </aside>
 
@@ -679,12 +679,12 @@ const root = document.getElementById('ironfront'), q = s => document.querySelect
 const cv = q('#battle'), ctx = cv.getContext('2d'), W = 1100, H = 430, lanes = [112, 215, 318];
 
 const types = {
-  sword:    { cost: 55,  hp: 160, dmg: 20, rate: .95, speed: 41, range: 35,  splash: 0,  baseMult: 1 },
-  archer:   { cost: 80,  hp: 105, dmg: 21, rate: 1.2, speed: 34, range: 138, splash: 0,  baseMult: 1 },
-  knight:   { cost: 115, hp: 360, dmg: 26, rate: 1.3, speed: 28, range: 38,  splash: 0,  baseMult: 1 },
-  healer:   { cost: 95,  hp: 100, dmg: 6,  rate: 1.4, speed: 33, range: 112, splash: 0,  baseMult: 1 },
-  mage:     { cost: 140, hp: 120, dmg: 30, rate: 1.5, speed: 30, range: 155, splash: 55, baseMult: 1 },
-  catapult: { cost: 185, hp: 260, dmg: 30, rate: 2.3, speed: 21, range: 210, splash: 32, baseMult: 2.5 }
+  sword:    { cost: 55,  hp: 160, dmg: 20, rate: .95, speed: 41, range: 48,  splash: 0,  baseMult: 1 },
+  archer:   { cost: 80,  hp: 105, dmg: 21, rate: 1.2, speed: 34, range: 205, splash: 0,  baseMult: 1 },
+  knight:   { cost: 115, hp: 360, dmg: 26, rate: 1.3, speed: 28, range: 52,  splash: 0,  baseMult: 1 },
+  healer:   { cost: 95,  hp: 100, dmg: 6,  rate: 1.4, speed: 33, range: 155, splash: 0,  baseMult: 1 },
+  mage:     { cost: 140, hp: 120, dmg: 30, rate: 1.5, speed: 30, range: 235, splash: 55, baseMult: 1 },
+  catapult: { cost: 185, hp: 260, dmg: 30, rate: 2.3, speed: 21, range: 300, splash: 32, baseMult: 2.5 }
 };
 
 const forgePrices = [150, 220, 300];
@@ -1471,10 +1471,14 @@ function update(dt) {
     }
     if (!wait) {
       let move = t.speed * slowMult * dt;
+      // Chỉ giữ một khoảng giãn rất nhỏ để quân không dính khít hoàn toàn,
+      // tuyệt đối không bao giờ chặn nhau đứng im trên đường.
       for (const ally of state.units) {
         if (ally.id !== u.id && ally.side === u.side && ally.lane === u.lane && ally.hp > 0) {
           const ahead = dir * (ally.x - u.x);
-          if (ahead > 0 && ahead < 31) move = Math.min(move, Math.max(0, ahead - 26));
+          if (ahead > 0 && ahead < 10) {
+            move = Math.max(move * 0.45, Math.min(move, Math.max(0, ahead - 6)));
+          }
         }
       }
       u.x = Math.max(70, Math.min(1030, u.x + dir * move));

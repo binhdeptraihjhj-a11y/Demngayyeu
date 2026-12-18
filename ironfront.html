@@ -120,6 +120,10 @@ h2{font-size:10px;margin:5px 0 2px}
 .ability b,.upgrade b{font-size:10.5px!important;line-height:1.2!important}
 .ability .price,.upgrade .price{font-size:8.8px!important}
 h2{font-size:10.5px!important;line-height:1.3!important}
+
+canvas{width:100%!important;height:auto!important;aspect-ratio:1100/560!important;display:block}
+.arena{width:100%}
+#micBtn{width:44px!important;height:44px!important;font-size:18px!important;right:8px!important;bottom:8px!important;opacity:.92}
 </style></head><body>
 <div class="wrap">
 <h1>👑 KINGDOM CLASH</h1><div class="sub" id="roomTag">Chiếm Cứ Điểm · Chế độ: Đấu AI</div>
@@ -165,7 +169,8 @@ h2{font-size:10.5px!important;line-height:1.3!important}
 <div class="modal-bg" id="pvpModal" hidden><div class="modal">
 <h2 style="font-size:17px">⚔️ PHÒNG CHƠI CÙNG BẠN BÈ</h2>
 <div id="lobbyBox">
-<button class="primary" id="createBtn" style="width:100%">➕ TẠO PHÒNG MỚI</button>
+<button class="primary" id="createBtn" style="width:100%">➕ TẠO PHÒNG ĐẤU NHAU</button>
+<button class="gold" id="coopBtn" style="width:100%;margin-top:6px">🗼 TẠO PHÒNG LEO THÁP CÙNG BẠN</button>
 <p style="font-size:12px;text-align:center">hoặc nhập mã phòng của bạn:</p>
 <input id="joinCode" inputmode="numeric" maxlength="6" placeholder="Nhập mã 6 số">
 <button class="gold" id="joinBtn" style="width:100%">VÀO PHÒNG</button>
@@ -185,6 +190,15 @@ h2{font-size:10.5px!important;line-height:1.3!important}
 <div id="toast"></div>
 
 <script>
+
+// tương thích iPhone cũ (iOS 15): canvas chưa có roundRect
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+ CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+  r=Math.min(r||0,w/2,h/2);
+  this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
+  this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;
+ };
+}
 const SUPABASE_BASE_URL='https://thgmbvsglcndurkduqqp.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_R3kAqYQUlmaFwsspfT6USg_wStNbBf5';
 let sb=null; try{ sb=window.supabase.createClient(SUPABASE_BASE_URL,SUPABASE_ANON_KEY); }catch(e){}
@@ -235,7 +249,7 @@ function fresh(){
 document.getElementById('cv').addEventListener('pointerdown',e=>{
  const r=e.currentTarget.getBoundingClientRect();
  let x=(e.clientX-r.left)/r.width*1100, y=(e.clientY-r.top)/r.height*560;
- const side=pvp.active?pvp.mySide:0;
+ const side=effSide();
  x=side===0?Math.max(110,Math.min(540,x)):Math.max(560,Math.min(990,x));
  y=Math.max(40,Math.min(520,y));
  state.deploy={x,y};beep(600,.04);draw();
@@ -273,6 +287,7 @@ function spawn(type,side,pos,boss){
  if(boss){u.hp*=6;u.max*=6;u.dmg*=2.2;}
  state.units.push(u);return true;
 }
+function effSide(){return pvp.coop?0:(pvp.active?pvp.mySide:0);}
 let actSeq=0;const pendingAct={},doneAct=new Set();
 function sendAction(payload){
  payload.aid=myId+'-'+(++actSeq);
@@ -283,7 +298,7 @@ function sendAction(payload){
 }
 function recruit(type){
  if(!state.running||state.done)return;
- const side=pvp.active?pvp.mySide:0,t=TYPES[type];
+ const side=effSide(),t=TYPES[type];
  const gold=side===0?state.gold:state.enemyGold;
  if(gold<t.cost){notify('Không đủ vàng!');return;}
  if(pvp.active&&!pvp.isHost){sendAction({kind:'recruit',type,pos:state.deploy,side});notify(TYPES[type].name+' đã gửi lệnh!');return;}
@@ -292,7 +307,7 @@ function recruit(type){
 }
 function ability(which){
  if(!state.running||state.done)return;
- const side=pvp.active?pvp.mySide:0;
+ const side=effSide();
  if(pvp.active&&!pvp.isHost){sendAction({kind:'ability',which,pos:state.deploy,side});return;}
  castAbility(which,side,state.deploy);
 }
@@ -302,7 +317,7 @@ function castAbility(which,side,pos){
  if(mana<a.mana||state.cds[cdKey]>0)return;
  const ally=which==='heal';
  const targets=state.units.filter(u=>Math.hypot(u.x-pos.x,u.y-pos.y)<=165&&u.side===(ally?side:1-side)&&u.hp>0);
- if(!targets.length){if(side===(pvp.active?pvp.mySide:0))notify('Không có mục tiêu quanh điểm đã chọn, bấm bản đồ chọn chỗ khác!');return;}
+ if(!targets.length){if(side===effSide())notify('Không có mục tiêu quanh điểm đã chọn, bấm bản đồ chọn chỗ khác!');return;}
  if(side===0)state.mana-=a.mana;else state.enemyMana-=a.mana;
  state.cds[cdKey]=a.cd;
  targets.forEach(u=>{
@@ -314,7 +329,7 @@ function castAbility(which,side,pos){
 }
 function upgrade(kind){
  if(!state.running||state.done)return;
- const side=pvp.active?pvp.mySide:0;
+ const side=effSide();
  if(pvp.active&&!pvp.isHost){sendAction({kind:'upgrade',up:kind,side});return;}
  upgradeFor(kind,side);
 }
@@ -382,7 +397,7 @@ function update(dt){
   else{state.units.forEach(u=>u.hp=Math.min(u.max,u.hp+u.max*.3));notify('💚 SỰ KIỆN: Phước lành! Hồi 30% máu toàn quân');}
   beep(880,.2);
  }
- if(!pvp.active){
+ if(!pvp.active||pvp.coop){
   if(state.time>=state.nextWave)wave();
   if(state.time>=state.nextSupport){state.nextSupport=state.time+10;
    spawn(state.wave>3&&Math.random()<.35?'knight':Math.random()<.45?'archer':'sword',1,{x:940,y:60+Math.random()*440});}
@@ -471,7 +486,7 @@ function end(win){
   localStorage.setItem('clash_ach',JSON.stringify(ach));}catch(e){}
  q('#ovText').textContent=`Hạ ${state.kills} quân · Combo cao nhất x${state.bestCombo} · Thành tích: ${ach.wins} trận thắng, ${ach.kills} quân đã hạ, combo kỷ lục x${ach.bestCombo}.`;
  rankAdd(myName,win,state.kills,tower.best);syncRank();
- if(pvp.active&&pvp.opp)rankAdd(pvp.opp,!win,0,0);
+ if(pvp.active&&!pvp.coop&&pvp.opp)rankAdd(pvp.opp,!win,0,0);
  if(tower.active){
    if(win){tower.best=Math.max(tower.best,tower.floor);tower.floor++;
      localStorage.setItem('clash_tower',tower.floor);localStorage.setItem('clash_tower_best',tower.best);
@@ -482,11 +497,11 @@ function end(win){
  }
  q('#startBtn').textContent=pvp.active?'🤖 ĐẤU AI MỚI':'▶ ĐẤU LẠI AI';
  const rb=q('#rematchBtn');rb.hidden=false;rb.textContent=tower.active?(win?'⬆️ LÊN TẦNG '+tower.floor:'🔁 ĐẤU LẠI TẦNG '+tower.floor):pvp.active?'🔁 ĐẤU LẠI PVP':'🔁 ĐẤU LẠI NGAY';
- rb.onclick=tower.active?startTower:startRematch;
+ rb.onclick=(tower.active&&!pvp.active)?startTower:rematchClick;
  beep(win?720:110,.3);ui();
 }
 function ui(){
- const guest=pvp.active&&!pvp.isHost;
+ const guest=pvp.active&&!pvp.isHost&&!pvp.coop;
  const gold=Math.floor(guest?state.enemyGold:state.gold),mana=Math.floor(guest?state.enemyMana:state.mana);
  q('#gold').textContent=gold;q('#mana').textContent=mana;
  q('#homeHp').textContent=Math.ceil(guest?state.enemy:state.home);
@@ -509,7 +524,7 @@ const cv=q('#cv'),ctx=cv.getContext('2d');
 
 
 function drawPerson(u){
- const e=ELEM[u.type]||ELEM.sword,dir=u.side===0?1:-1,sc=u.boss?1.8:1;
+ const e=ELEM[u.type]||ELEM.sword,dir=u.side===0?1:-1,sc=u.boss?2.1:1.3;
  const swing=u.atk>0?Math.sin((1-u.atk/.45)*Math.PI):0,walk=Math.sin(u.step)*5;
  ctx.save();ctx.translate(u.x,u.y);ctx.scale(dir*sc,sc);ctx.lineCap='round';
  if(u.flash>0)ctx.globalAlpha=.55;
@@ -564,8 +579,8 @@ function drawPerson(u){
 
 function draw(){
  ctx.clearRect(0,0,1100,560);
- ctx.fillStyle='rgba(6,40,30,.45)';ctx.fillRect(0,0,550,560);
- ctx.fillStyle='rgba(60,16,24,.45)';ctx.fillRect(550,0,550,560);
+ ctx.fillStyle='rgba(10,70,45,.55)';ctx.fillRect(0,0,550,560);
+ ctx.fillStyle='rgba(90,25,35,.55)';ctx.fillRect(550,0,550,560);
  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.setLineDash([8,10]);
  ctx.beginPath();ctx.moveTo(550,0);ctx.lineTo(550,560);ctx.stroke();ctx.setLineDash([]);
  ctx.font='30px serif';ctx.textAlign='center';
@@ -735,10 +750,22 @@ function applySnap(s){
   dmg:TYPES[a[1]].dmg,cd:0,buff:a[8],slow:a[9],boss:!!a[10],atk:a[11]?.4:0,flash:0,step:state.time*6+a[0]}));
  ui();
 }
-function startPvpMatch(hostName,guestName){
+function startPvpMatch(hostName,guestName,coop,floor){
+ pvp.coop=!!coop;
  fresh();state.running=true;q('#overlay').hidden=true;
- q('#roomTag').textContent=`Phòng ${pvp.code} · ${hostName} 🔵 vs ${guestName} 🔴 · Bạn là phe ${pvp.mySide===0?'Xanh (trái)':'Đỏ (phải)'}`;
- toast('⚔️ Trận PvP bắt đầu!');beep(440,.15);ui();
+ if(pvp.coop){
+  tower.active=true;if(floor)tower.floor=floor;
+  const f=tower.floor;
+  state.enemyMul=1+(f-1)*.14;state.enemy=state.maxEnemy=1400+(f-1)*220;
+  state.enemyGold=260+(f-1)*45;state.enemyForge=Math.min(3,Math.floor((f-1)/3));
+  state.nextWave=Math.max(2.5,6-(f-1)*.3);state.gold=380;
+  q('#roomTag').textContent=`🗼 Leo tháp cùng bạn · Phòng ${pvp.code} · Tầng ${f} · ${hostName} + ${guestName}`;
+  toast('🗼 Cùng nhau leo tầng '+f+'!');notify('Hai bạn cùng phe Xanh, phá thành địch để lên tầng '+(f+1)+'!');
+ }else{
+  q('#roomTag').textContent=`Phòng ${pvp.code} · ${hostName} 🔵 vs ${guestName} 🔴 · Bạn là phe ${pvp.mySide===0?'Xanh (trái)':'Đỏ (phải)'}`;
+  toast('⚔️ Trận PvP bắt đầu!');
+ }
+ beep(440,.15);ui();
 }
 function joinChannel(code){
  roomChannel=sb.channel('kingdomclash-room-'+code,{config:{broadcast:{self:false},presence:{key:myId}}});
@@ -757,9 +784,9 @@ function joinChannel(code){
    :(host.ready&&guest.ready?'✅ Cả hai đã bấm Bắt đầu, vào trận!':'✅ Đủ 2 người! Cả hai cùng bấm BẮT ĐẦU.');
   if(enough&&host.ready&&guest.ready&&pvp.isHost){
    pvp.started=true;
-   const send=()=>roomChannel&&roomChannel.send({type:'broadcast',event:'match_start',payload:{hostName:host.name,guestName:guest.name}});
+   pvp.coop=!!host.coop;const send=()=>roomChannel&&roomChannel.send({type:'broadcast',event:'match_start',payload:{hostName:host.name,guestName:guest.name,coop:!!host.coop,floor:host.floor||tower.floor}});
    send();[600,1500].forEach(ms=>setTimeout(send,ms));
-   q('#pvpModal').hidden=true;startPvpMatch(host.name,guest.name);broadcastSnap();
+   q('#pvpModal').hidden=true;startPvpMatch(host.name,guest.name,host.coop,host.floor);broadcastSnap();
   }
  });
  roomChannel.on('broadcast',{event:'match_start'},({payload})=>{
@@ -767,7 +794,7 @@ function joinChannel(code){
   if(payload.matchId)pvp.matchId=payload.matchId;
   pvp.started=true;pvp.myRematch=false;pvp.oppRematch=false;
   q('#pvpModal').hidden=true;
-  if(!state.running||state.done||payload.rematch)startPvpMatch(payload.hostName,payload.guestName);
+  if(!state.running||state.done||payload.rematch)startPvpMatch(payload.hostName,payload.guestName,payload.coop,payload.floor);
  });
  roomChannel.on('broadcast',{event:'action_ack'},({payload})=>{
   if(payload.aid&&pendingAct[payload.aid]){clearInterval(pendingAct[payload.aid]);delete pendingAct[payload.aid];}
@@ -793,7 +820,7 @@ function joinChannel(code){
   applySnap(payload);
  });
  roomChannel.on('broadcast',{event:'chat'},({payload})=>addChat(payload.user,payload.text));
- roomChannel.on('broadcast',{event:'match_end'},({payload})=>{if(!state.done)end(payload.winner===pvp.mySide);});
+ roomChannel.on('broadcast',{event:'match_end'},({payload})=>{if(!state.done)end(pvp.coop?payload.winner===0:payload.winner===pvp.mySide);});
  roomChannel.on('broadcast',{event:'rematch_request'},({payload})=>{
   pvp.oppRematch=true;addChat('',(payload.user||'Đối thủ')+' đã bấm đấu lại!',true);
   if(pvp.isHost&&pvp.myRematch)startRematch();
@@ -801,17 +828,17 @@ function joinChannel(code){
  });
  roomChannel.on('broadcast',{event:'voice_signal'},({payload})=>handleVoice(payload));
  roomChannel.subscribe(st=>{
-  if(st==='SUBSCRIBED')roomChannel.track({id:myId,name:myName,isHost:pvp.isHost,ready:false,at:Date.now()});
+  if(st==='SUBSCRIBED')roomChannel.track({id:myId,name:myName,isHost:pvp.isHost,ready:false,at:Date.now(),coop:!!pvp.coop,floor:tower.floor});
  });
 }
 function showWait(code){
  q('#lobbyBox').hidden=true;q('#waitBox').hidden=false;
  q('#roomCode').textContent=code;q('#chatTag').textContent='Phòng '+code;
 }
-async function createRoom(){
+async function createRoom(coop){
  if(!sb){toast('Chưa kết nối được máy chủ');return;}
  const code=String(Math.floor(100000+Math.random()*900000));
- pvp={active:true,code,isHost:true,mySide:0,started:false,opp:'Đang chờ...',matchId:0,myRematch:false,oppRematch:false};
+ pvp={active:true,code,isHost:true,mySide:0,started:false,opp:'Đang chờ...',matchId:0,myRematch:false,oppRematch:false,coop:!!coop};
  showWait(code);joinChannel(code);
  try{await sb.from('rooms').insert({code,host_id:null,host_name:'[CLASH] '+myName,status:'waiting'});}catch(e){}
  addChat('','Đã tạo phòng '+code+', gửi mã cho bạn bè nhé!',true);
@@ -836,12 +863,12 @@ function leaveRoom(){
 function startRematch(){
  if(!pvp.isHost||!pvp.myRematch||!pvp.oppRematch)return;
  pvp.myRematch=false;pvp.oppRematch=false;pvp.matchId=Date.now();
- const payload={hostName:myName,guestName:pvp.opp,rematch:true,matchId:pvp.matchId};
+ const payload={hostName:myName,guestName:pvp.opp,rematch:true,matchId:pvp.matchId,coop:!!pvp.coop,floor:tower.floor};
  roomChannel?.send({type:'broadcast',event:'match_start',payload});
  setTimeout(()=>roomChannel?.send({type:'broadcast',event:'match_start',payload}),700);
- startPvpMatch(myName,pvp.opp);broadcastSnap();
+ startPvpMatch(myName,pvp.opp,pvp.coop,tower.floor);broadcastSnap();
 }
-q('#rematchBtn').onclick=()=>{
+function rematchClick(){
  if(!pvp.active){startAi();return;}
  if(pvp.myRematch){toast('Đã bấm đấu lại, đang chờ đối thủ...');return;}
  pvp.myRematch=true;
@@ -849,10 +876,12 @@ q('#rematchBtn').onclick=()=>{
  roomChannel?.send({type:'broadcast',event:'rematch_request',payload:{user:myName}});
  if(pvp.isHost&&pvp.oppRematch)startRematch();
  else toast('Đã bấm đấu lại, chờ đối thủ bấm là vào trận mới!');
-};
+}
+q('#rematchBtn').onclick=rematchClick;
 q('#pvpBtn').onclick=()=>q('#pvpModal').hidden=false;
 q('#closePvp').onclick=()=>q('#pvpModal').hidden=true;
-q('#createBtn').onclick=createRoom;
+q('#createBtn').onclick=()=>createRoom(false);
+q('#coopBtn').onclick=()=>createRoom(true);
 q('#joinBtn').onclick=()=>joinRoom(q('#joinCode').value);
 q('#joinCode').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,6));
 q('#leaveBtn').onclick=()=>{leaveRoom();};
@@ -861,7 +890,7 @@ q('#readyBtn').onclick=async()=>{
  if(!roomChannel)return;
  q('#readyBtn').disabled=true;q('#readyBtn').textContent='✅ ĐÃ BẮT ĐẦU - CHỜ BẠN KIA';
  const me=Object.values(roomChannel.presenceState()).flat().find(x=>x.id===myId);
- await roomChannel.track({id:myId,name:myName,isHost:pvp.isHost,ready:true,at:me?.at||Date.now()});
+ await roomChannel.track({id:myId,name:myName,isHost:pvp.isHost,ready:true,at:me?.at||Date.now(),coop:!!pvp.coop,floor:tower.floor});
 };
 function sendChat(text){
  text=(text||'').trim();if(!text)return;

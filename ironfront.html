@@ -317,6 +317,7 @@ body.zoomed .upgrade{padding:7px 8px;font-size:10px;min-width:110px}
         <p id="introText">Chiến đấu solo với AI hoặc tạo phòng PvP thời gian thực cùng bạn bè. Đã bổ sung Pháp sư AOE, Xe công thành, Mưa băng và hệ thống Xếp hạng ELO Supabase.</p>
         <div class="overlay-actions">
           <button class="primary" id="start">ĐẤU AI NGAY →</button>
+          <button class="btn primary-sm" style="padding:13px 20px;background:var(--viz-series-2)" id="rematchBtn" hidden>🔁 ĐẤU LẠI NGAY</button>
           <button class="btn primary-sm" style="padding:13px 20px;background:var(--viz-series-4)" id="startTowerQuick">🗼 LEO ẢI 1–10000</button>
           <button class="btn primary-sm" style="padding:13px 20px;background:var(--viz-series-3)" id="startPvpQuick">⚔ TẠO PHÒNG PVP</button>
         </div>
@@ -976,13 +977,17 @@ async function joinRoom(code) {
   pvp = { active: true, code, isHost: false, mySide: 1, opponentName: 'Chủ phòng' };
   q('#pvpMsg').textContent = 'Đã vào phòng ' + code + '! Đang đồng bộ...';
   q('#pvpMsg').className = 'form-msg ok';
-  connectRoomChannel(code);
-  setTimeout(() => {
+  connectRoomChannel(code, () => {
     roomChannel.send({ type: 'broadcast', event: 'player_joined', payload: { guestName } });
-  }, 400);
+  });
+  setTimeout(() => {
+    if (roomChannel && pvp.active && !pvp.isHost && (!state || !state.running)) {
+      roomChannel.send({ type: 'broadcast', event: 'player_joined', payload: { guestName } });
+    }
+  }, 1500);
 }
 
-function connectRoomChannel(code) {
+function connectRoomChannel(code, onSubscribed) {
   if (roomChannel) sb.removeChannel(roomChannel);
   q('#chatChannelTag').textContent = 'Phòng ' + code;
   roomChannel = sb.channel('ironfront-room-' + code, { config: { broadcast: { self: false } } });
@@ -991,15 +996,17 @@ function connectRoomChannel(code) {
     if (pvp.isHost) {
       pvp.opponentName = payload.guestName || 'Bạn bè';
       q('#pvpModal').hidden = true;
-      startPvpMatch(getDisplayName(), pvp.opponentName);
-      roomChannel.send({ type: 'broadcast', event: 'match_start', payload: { hostName: getDisplayName(), guestName: pvp.opponentName } });
+      const hostName = getDisplayName();
+      if (!state || !state.running) startPvpMatch(hostName, pvp.opponentName);
+      roomChannel.send({ type: 'broadcast', event: 'match_start', payload: { hostName, guestName: pvp.opponentName } });
+      broadcastStateSnapshot();
     }
   });
 
   roomChannel.on('broadcast', { event: 'match_start' }, ({ payload }) => {
     pvp.opponentName = payload.hostName || 'Chủ phòng';
     q('#pvpModal').hidden = true;
-    startPvpMatch(payload.hostName, payload.guestName);
+    if (!state || !state.running) startPvpMatch(payload.hostName, payload.guestName);
   });
 
   roomChannel.on('broadcast', { event: 'action' }, ({ payload }) => {
@@ -1009,6 +1016,11 @@ function connectRoomChannel(code) {
 
   roomChannel.on('broadcast', { event: 'state_sync' }, ({ payload }) => {
     if (pvp.isHost) return;
+    if (!state || !state.running) {
+      state.running = true;
+      state.paused = false;
+      q('#overlay').hidden = true;
+    }
     applyStateSnapshot(payload);
   });
 
@@ -1020,8 +1032,21 @@ function connectRoomChannel(code) {
     if (!state.done) end(payload.winner === pvp.mySide);
   });
 
+  roomChannel.on('broadcast', { event: 'rematch_request' }, ({ payload }) => {
+    addChat('', `${payload.user || 'Đối thủ'} muốn đấu lại! Bấm "ĐẤU LẠI NGAY" để tái đấu.`, true);
+    if (pvp.isHost) {
+      const hostName = getDisplayName();
+      startPvpMatch(hostName, pvp.opponentName);
+      roomChannel.send({ type: 'broadcast', event: 'match_start', payload: { hostName, guestName: pvp.opponentName } });
+      broadcastStateSnapshot();
+    }
+  });
+
   roomChannel.subscribe((status) => {
-    if (status === 'SUBSCRIBED') addChat('', `Đã kết nối phòng PvP: ${code}`, true);
+    if (status === 'SUBSCRIBED') {
+      addChat('', `Đã kết nối phòng PvP: ${code}`, true);
+      if (typeof onSubscribed === 'function') onSubscribed();
+    }
   });
 }
 
@@ -1131,6 +1156,7 @@ function fresh() {
   uid = 0; speed = 1;
   q('#speed').textContent = '1×';
   q('#pause').textContent = 'Tạm dừng';
+  if (q('#rematchBtn')) q('#rematchBtn').hidden = true;
   if (!pvp.active && !isTower) {
     q('#phase').textContent = 'THUNG LŨNG TAN VỠ';
     q('#roomTag').textContent = 'Chế độ: Đấu AI';
@@ -1320,6 +1346,10 @@ function end(win) {
   state.done = true; state.running = false; state.paused = false;
   const isTower = tower.active && !pvp.active;
   q('#overlay').hidden = false;
+  if (q('#rematchBtn')) {
+    q('#rematchBtn').hidden = false;
+    q('#rematchBtn').textContent = pvp.active ? '🔁 ĐẤU LẠI PVP' : (isTower ? `🔁 ĐẤU LẠI ẢI ${tower.stage.toLocaleString('en-US')}` : '🔁 ĐẤU LẠI NGAY');
+  }
   if (isTower && win) {
     const cleared = tower.stage;
     const bonus = Math.round(120 + cleared * 45);
@@ -1352,6 +1382,7 @@ function end(win) {
 
 function update(dt) {
   if (pvp.active && !pvp.isHost) {
+    state.time += dt;
     state.effects.forEach(e => e.age += dt);
     state.effects = state.effects.filter(e => e.age < e.life);
     return;
@@ -1776,6 +1807,22 @@ q('#startTowerQuick').onclick = openTowerModal;
 q('#towerStageInput').oninput = updateTowerPreview;
 q('#startTowerBtn').onclick = () => startTowerStage(q('#towerStageInput').value);
 q('#jumpBestTowerBtn').onclick = () => { q('#towerStageInput').value = tower.maxUnlocked; updateTowerPreview(); startTowerStage(tower.maxUnlocked); };
+q('#rematchBtn').onclick = () => {
+  if (pvp.active) {
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'rematch_request', payload: { user: getDisplayName() } });
+    if (pvp.isHost) {
+      const hostName = getDisplayName();
+      startPvpMatch(hostName, pvp.opponentName);
+      if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'match_start', payload: { hostName, guestName: pvp.opponentName } });
+      broadcastStateSnapshot();
+    } else {
+      toast('Đã gửi yêu cầu đấu lại cho chủ phòng...');
+    }
+    return;
+  }
+  if (tower.active) { startTowerStage(tower.stage); return; }
+  fresh(); state.running = true; q('#overlay').hidden = true; q('#phase').textContent = 'ĐANG GIAO TRANH'; beep(330, .12); ui();
+};
 q('#start').onclick = () => {
   if (pvp.active) leaveRoom();
   if (tower.active) { startTowerStage(tower.stage); return; }
@@ -1824,7 +1871,7 @@ function loop(ts) {
   last = ts;
   if (state.running && !state.paused && !state.done) update(dt * (pvp.active ? 1 : speed));
   if (++frame % 6 === 0) ui();
-  if (state.running || frame % 15 === 0) draw();
+  if (state.running || pvp.active || frame % 15 === 0) draw();
   requestAnimationFrame(loop);
 }
 

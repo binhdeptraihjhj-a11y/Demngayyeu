@@ -124,6 +124,7 @@ h2{font-size:10.5px!important;line-height:1.3!important}
 canvas{width:100%!important;height:auto!important;aspect-ratio:1100/560!important;display:block}
 .arena{width:100%}
 #micBtn{width:44px!important;height:44px!important;font-size:18px!important;right:8px!important;bottom:8px!important;opacity:.92}
+@media(max-width:700px){*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 </style></head><body>
 <div class="wrap">
 <h1>👑 KINGDOM CLASH</h1><div class="sub" id="roomTag">Chiếm Cứ Điểm · Chế độ: Đấu AI</div>
@@ -343,7 +344,8 @@ function upgradeFor(kind,side){
  if(kind==='wall'){if(side===0){state.maxHome+=200;state.home=Math.min(state.maxHome,state.home+200);}else{state.maxEnemy+=200;state.enemy=Math.min(state.maxEnemy,state.enemy+200);}}
  notify(u.icon+' '+u.name+' cấp '+state[key]+'!');beep(530,.1);ui();
 }
-function fx(text,x,y){state.fx.push({text,x,y,age:0});}
+const LOWSPEC=(navigator.hardwareConcurrency||4)<=2;
+function fx(text,x,y){if(LOWSPEC&&state.fx.length>22)return;state.fx.push({text,x,y,age:0});}
 function damage(u,n,atkSide){
  if(u.hp<=0)return;u.hp-=n;u.flash=.12;
  if(u.hp>0)return;

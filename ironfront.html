@@ -1115,16 +1115,21 @@ function leaveRoom() {
 
 function handleRemoteAction(act) {
   if (!state.running || state.done) return;
-  const side = 1;
+  const side = act.side === 0 ? 0 : 1;
   if (act.kind === 'recruit') {
     const t = types[act.type];
-    if (state.enemyGold >= t.cost && spawn(act.type, side, act.lane)) {
-      state.enemyGold -= t.cost;
+    if (!t) return;
+    const pool = side === 1 ? state.enemyGold : state.gold;
+    if (pool >= t.cost && spawn(act.type, side, act.lane)) {
+      if (side === 1) state.enemyGold -= t.cost; else state.gold -= t.cost;
+      broadcastStateSnapshot();
     }
   } else if (act.kind === 'ability') {
     castAbilityForSide(act.which, side, act.lane);
+    broadcastStateSnapshot();
   } else if (act.kind === 'upgrade') {
     upgradeForSide(act.up, side);
+    broadcastStateSnapshot();
   }
 }
 
@@ -1247,8 +1252,19 @@ function recruit(type) {
   if (myGold < t.cost) { notify('Không đủ vàng! Hãy chờ thu nhập hoặc hạ lính địch.'); return; }
 
   if (pvp.active && !pvp.isHost) {
-    roomChannel.send({ type: 'broadcast', event: 'action', payload: { kind: 'recruit', type, lane: state.lane } });
+    const payload = { kind: 'recruit', type, lane: state.lane, side: pvp.mySide };
+    if (roomChannel) {
+      roomChannel.send({ type: 'broadcast', event: 'action', payload });
+    }
+    // Dự đoán tức thì phía khách để người chơi thấy lính & trừ vàng ngay
+    if (spawn(type, mySide, state.lane)) {
+      state.enemyGold = Math.max(0, state.enemyGold - t.cost);
+      state.spent += t.cost;
+      notify(unitNames[type] + ' đã gửi lệnh triển khai tuyến ' + laneNames[state.lane] + '!');
+    }
     beep(400, .05);
+    ui();
+    draw();
     return;
   }
 
@@ -1282,7 +1298,8 @@ function damage(u, n, attackerSide = 0) {
 function ability(which) {
   if (!state.running || state.paused || state.done) return;
   if (pvp.active && !pvp.isHost) {
-    roomChannel.send({ type: 'broadcast', event: 'action', payload: { kind: 'ability', which, lane: state.lane } });
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'action', payload: { kind: 'ability', which, lane: state.lane, side: pvp.mySide } });
+    notify('Đã gửi kỹ năng PvP...');
     return;
   }
   castAbilityForSide(which, 0, state.lane);
@@ -1320,7 +1337,8 @@ function castAbilityForSide(which, side, lane) {
 function upgrade(kind) {
   if (!state.running || state.paused || state.done) return;
   if (pvp.active && !pvp.isHost) {
-    roomChannel.send({ type: 'broadcast', event: 'action', payload: { kind: 'upgrade', up: kind } });
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'action', payload: { kind: 'upgrade', up: kind, side: pvp.mySide } });
+    notify('Đã gửi nâng cấp PvP...');
     return;
   }
   upgradeForSide(kind, 0);

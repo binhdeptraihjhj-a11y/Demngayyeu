@@ -76,7 +76,7 @@ select{max-width:140px}
 .arena-top strong{letter-spacing:1px}
 .arena-top span{color:var(--muted-foreground)}
 canvas{display:block;width:100%;height:auto;min-height:320px;aspect-ratio:1100/430;touch-action:manipulation}
-.overlay{position:absolute;inset:38px 0 0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:color-mix(in srgb,var(--background) 92%,transparent);backdrop-filter:blur(4px);z-index:3;text-align:center;padding:16px 18px;overflow-y:auto}
+.overlay{position:absolute;inset:38px 0 0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:rgba(11,17,28,.92);background:color-mix(in srgb,var(--background) 92%,transparent);backdrop-filter:blur(4px);z-index:3;text-align:center;padding:16px 18px;overflow-y:auto}
 .overlay[hidden]{display:none}
 .intro{max-width:560px}
 .intro h1{font-size:clamp(22px,4.2vw,40px);line-height:1.08;letter-spacing:-1.2px;margin:10px 0}
@@ -652,6 +652,28 @@ try {
 // ============================================================
 // BIẾN & HẰNG SỐ GAME
 // ============================================================
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    const rad = typeof r === 'number' ? [r, r, r, r] : (Array.isArray(r) ? r : [0, 0, 0, 0]);
+    const [tl, tr, br, bl] = [rad[0]||0, rad[1]||0, rad[2]||0, rad[3]||0];
+    this.beginPath();
+    this.moveTo(x + tl, y);
+    this.lineTo(x + w - tr, y);
+    if (tr) this.quadraticCurveTo(x + w, y, x + w, y + tr); else this.lineTo(x + w, y);
+    this.lineTo(x + w, y + h - br);
+    if (br) this.quadraticCurveTo(x + w, y + h, x + w - br, y + h); else this.lineTo(x + w, y + h);
+    this.lineTo(x + bl, y + h);
+    if (bl) this.quadraticCurveTo(x, y + h, x, y + h - bl); else this.lineTo(x, y + h);
+    this.lineTo(x, y + tl);
+    if (tl) this.quadraticCurveTo(x, y, x + tl, y); else this.lineTo(x, y);
+    this.closePath();
+    return this;
+  };
+}
+window.addEventListener('error', (ev) => {
+  const n = document.getElementById('notice');
+  if (n) n.textContent = 'Lỗi JS: ' + (ev.message || 'Không rõ');
+});
 const root = document.getElementById('ironfront'), q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
 const cv = q('#battle'), ctx = cv.getContext('2d'), W = 1100, H = 430, lanes = [112, 215, 318];
 
@@ -780,12 +802,13 @@ function colors() {
 // ============================================================
 async function initAuth() {
   if (!sb) { q('#connBadge').textContent = 'OFFLINE'; return; }
-  globalChannel = sb.channel('ironfront-global-chat');
-  globalChannel.on('broadcast', { event: 'chat' }, ({ payload }) => {
-    if (!pvp.active && payload && payload.text) addChat(payload.user, payload.text);
-  }).subscribe();
+  try {
+    globalChannel = sb.channel('ironfront-global-chat');
+    globalChannel.on('broadcast', { event: 'chat' }, ({ payload }) => {
+      if (!pvp.active && payload && payload.text) addChat(payload.user, payload.text);
+    }).subscribe();
 
-  const { data } = await sb.auth.getSession();
+    const { data } = await sb.auth.getSession();
   if (data?.session?.user) {
     currentUser = data.session.user;
     await loadProfile();
@@ -795,7 +818,10 @@ async function initAuth() {
     if (currentUser) await loadProfile();
     else { currentProfile = null; updateUserUI(); }
   });
-  refreshRooms();
+    refreshRooms();
+  } catch (e) {
+    q('#connBadge').textContent = 'OFFLINE';
+  }
 }
 
 async function loadProfile() {
@@ -1595,8 +1621,18 @@ q('#openAuthBtn').onclick = () => q('#authModal').hidden = false;
 q('#openPvpBtn').onclick = () => { q('#pvpModal').hidden = false; refreshRooms(); };
 q('#startPvpQuick').onclick = () => { q('#pvpModal').hidden = false; refreshRooms(); };
 q('#openSqlBtn').onclick = () => q('#sqlModal').hidden = false;
-q('#copySqlBtn').onclick = () => { navigator.clipboard.writeText(SQL_SETUP); toast('Đã sao chép SQL!'); };
-q('#copyCodeBtn').onclick = () => { navigator.clipboard.writeText(q('#myRoomCode').textContent); toast('Đã sao chép mã phòng!'); };
+function copyText(txt, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => toast(msg)).catch(() => fallbackCopy(txt, msg));
+  } else fallbackCopy(txt, msg);
+}
+function fallbackCopy(txt, msg) {
+  const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast(msg); } catch (e) { toast('Không thể tự sao chép'); }
+  ta.remove();
+}
+q('#copySqlBtn').onclick = () => { copyText(SQL_SETUP, 'Đã sao chép SQL!'); };
+q('#copyCodeBtn').onclick = () => { copyText(q('#myRoomCode').textContent, 'Đã sao chép mã phòng!'); };
 q('#createRoomBtn').onclick = createRoom;
 q('#joinRoomBtn').onclick = () => joinRoom(q('#joinCodeInput').value);
 q('#leaveRoomBtn').onclick = leaveRoom;

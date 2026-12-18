@@ -273,19 +273,27 @@ function spawn(type,side,pos,boss){
  if(boss){u.hp*=6;u.max*=6;u.dmg*=2.2;}
  state.units.push(u);return true;
 }
+let actSeq=0;const pendingAct={},doneAct=new Set();
+function sendAction(payload){
+ payload.aid=myId+'-'+(++actSeq);
+ const send=()=>roomChannel&&roomChannel.send({type:'broadcast',event:'action',payload});
+ send();let n=0;
+ pendingAct[payload.aid]=setInterval(()=>{if(++n>6){clearInterval(pendingAct[payload.aid]);delete pendingAct[payload.aid];
+   notify('⚠️ Chưa gửi được lệnh, kiểm tra mạng hoặc bảo chủ phòng tải lại trang!');}else send();},800);
+}
 function recruit(type){
  if(!state.running||state.done)return;
  const side=pvp.active?pvp.mySide:0,t=TYPES[type];
  const gold=side===0?state.gold:state.enemyGold;
  if(gold<t.cost){notify('Không đủ vàng!');return;}
- if(pvp.active&&!pvp.isHost){roomChannel?.send({type:'broadcast',event:'action',payload:{kind:'recruit',type,pos:state.deploy,side}});notify(TYPES[type].name+' đã gửi lệnh!');return;}
+ if(pvp.active&&!pvp.isHost){sendAction({kind:'recruit',type,pos:state.deploy,side});notify(TYPES[type].name+' đã gửi lệnh!');return;}
  if(spawn(type,side,state.deploy)){if(side===0)state.gold-=t.cost;else state.enemyGold-=t.cost;notify(t.icon+' '+t.name+' đã xuất quân tại điểm chọn!');beep(400,.05);}
  ui();
 }
 function ability(which){
  if(!state.running||state.done)return;
  const side=pvp.active?pvp.mySide:0;
- if(pvp.active&&!pvp.isHost){roomChannel?.send({type:'broadcast',event:'action',payload:{kind:'ability',which,pos:state.deploy,side}});return;}
+ if(pvp.active&&!pvp.isHost){sendAction({kind:'ability',which,pos:state.deploy,side});return;}
  castAbility(which,side,state.deploy);
 }
 function castAbility(which,side,pos){
@@ -307,7 +315,7 @@ function castAbility(which,side,pos){
 function upgrade(kind){
  if(!state.running||state.done)return;
  const side=pvp.active?pvp.mySide:0;
- if(pvp.active&&!pvp.isHost){roomChannel?.send({type:'broadcast',event:'action',payload:{kind:'upgrade',up:kind,side}});return;}
+ if(pvp.active&&!pvp.isHost){sendAction({kind:'upgrade',up:kind,side});return;}
  upgradeFor(kind,side);
 }
 function upgradeFor(kind,side){
@@ -761,8 +769,14 @@ function joinChannel(code){
   q('#pvpModal').hidden=true;
   if(!state.running||state.done||payload.rematch)startPvpMatch(payload.hostName,payload.guestName);
  });
+ roomChannel.on('broadcast',{event:'action_ack'},({payload})=>{
+  if(payload.aid&&pendingAct[payload.aid]){clearInterval(pendingAct[payload.aid]);delete pendingAct[payload.aid];}
+ });
  roomChannel.on('broadcast',{event:'action'},({payload})=>{
-  if(!pvp.isHost||!state.running||state.done)return;
+  if(!pvp.isHost)return;
+  if(payload.aid){roomChannel.send({type:'broadcast',event:'action_ack',payload:{aid:payload.aid}});
+   if(doneAct.has(payload.aid))return;doneAct.add(payload.aid);}
+  if(!state.running||state.done)return;
   const side=payload.side===0?0:1;
   if(payload.kind==='recruit'){
    const t=TYPES[payload.type];if(!t)return;

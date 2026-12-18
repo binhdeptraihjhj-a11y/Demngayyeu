@@ -976,14 +976,9 @@ async function createRoom() {
   pvp = { active: true, code, isHost: true, mySide: 0, opponentName: 'Đang chờ...' };
   q('#myRoomCode').textContent = code;
   q('#waitingBox').hidden = false;
-  q('#waitingText').textContent = 'Đang chờ bạn bè nhập mã ' + code + ' để bắt đầu...';
-  if (dbError) {
-    q('#pvpMsg').textContent = 'Lưu DB lỗi (' + dbError + ') — vẫn mở kênh Realtime mã ' + code;
-    q('#pvpMsg').className = 'form-msg err';
-  } else {
-    q('#pvpMsg').textContent = 'Đã tạo phòng ' + code + '!';
-    q('#pvpMsg').className = 'form-msg ok';
-  }
+  q('#waitingText').textContent = 'Đang đợi bạn vào · Mã ' + code + ' (Bạn: Phe Xanh, Bạn bè: Phe Đỏ)';
+  q('#pvpMsg').textContent = 'Phòng ' + code + ' đã sẵn sàng!';
+  q('#pvpMsg').className = 'form-msg ok';
   connectRoomChannel(code);
   refreshRooms();
 }
@@ -1002,16 +997,16 @@ async function joinRoom(code) {
     } catch (e) {}
   }
   pvp = { active: true, code, isHost: false, mySide: 1, opponentName: 'Chủ phòng' };
-  q('#pvpMsg').textContent = 'Đã vào phòng ' + code + '! Đang đồng bộ...';
+  q('#pvpMsg').textContent = 'Đã vào phòng ' + code + '!';
   q('#pvpMsg').className = 'form-msg ok';
   connectRoomChannel(code, () => {
     roomChannel.send({ type: 'broadcast', event: 'player_joined', payload: { guestName } });
   });
-  setTimeout(() => {
+  [600, 1500].forEach(ms => setTimeout(() => {
     if (roomChannel && pvp.active && !pvp.isHost && (!state || !state.running)) {
       roomChannel.send({ type: 'broadcast', event: 'player_joined', payload: { guestName } });
     }
-  }, 1500);
+  }, ms));
 }
 
 function connectRoomChannel(code, onSubscribed) {
@@ -1022,6 +1017,7 @@ function connectRoomChannel(code, onSubscribed) {
   roomChannel.on('broadcast', { event: 'player_joined' }, ({ payload }) => {
     if (pvp.isHost) {
       pvp.opponentName = payload.guestName || 'Bạn bè';
+      q('#waitingText').textContent = `${pvp.opponentName} (Phe Đỏ) đã vào phòng! Đang bắt đầu...`;
       q('#pvpModal').hidden = true;
       const hostName = getDisplayName();
       if (!state || !state.running) startPvpMatch(hostName, pvp.opponentName);
@@ -1073,7 +1069,7 @@ function connectRoomChannel(code, onSubscribed) {
 
   roomChannel.subscribe((status) => {
     if (status === 'SUBSCRIBED') {
-      addChat('', `Đã kết nối phòng PvP: ${code}`, true);
+      // Ẩn log đã kết nối để giao diện gọn hơn
       if (typeof onSubscribed === 'function') onSubscribed();
     }
   });
@@ -1089,7 +1085,7 @@ function startPvpMatch(hostName, guestName) {
   q('#roomTag').textContent = `Phòng ${pvp.code} · ${hostName} vs ${guestName}`;
   q('#homeLabel').textContent = pvp.mySide === 0 ? `Pháo đài bạn (${hostName})` : `Pháo đài ${hostName}`;
   q('#enemyLabel').textContent = pvp.mySide === 1 ? `Pháo đài bạn (${guestName})` : `Pháo đài ${guestName}`;
-  q('#sideBadge').textContent = pvp.mySide === 0 ? 'Phe Xanh (Trái)' : 'Phe Đỏ (Phải)';
+  q('#sideBadge').textContent = pvp.mySide === 0 ? 'Bạn: Phe Xanh (Trái)' : 'Bạn: Phe Đỏ (Phải)';
   q('#sideBadge').className = pvp.mySide === 0 ? 'teal' : 'coral';
   toast('Trận PvP bắt đầu! Chiến đấu hết mình!');
   beep(440, .15);

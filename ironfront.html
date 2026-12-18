@@ -939,24 +939,51 @@ async function refreshRooms() {
   }
 }
 
+function withTimeout(promise, ms = 4500) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Hết thời gian kết nối Supabase')), ms))
+  ]);
+}
+
 async function createRoom() {
-  if (!sb) return;
+  if (!sb) {
+    q('#pvpMsg').textContent = 'Chưa kết nối Supabase (đang Offline).';
+    q('#pvpMsg').className = 'form-msg err';
+    return;
+  }
+  const btn = q('#createRoomBtn');
+  if (btn) btn.disabled = true;
   const code = genCode();
   const hostName = getDisplayName();
   q('#pvpMsg').textContent = 'Đang tạo phòng...';
   q('#pvpMsg').className = 'form-msg';
 
+  let dbError = null;
   try {
-    await sb.from('rooms').insert({ code, host_id: currentUser?.id || null, host_name: hostName, status: 'waiting' });
+    const res = await withTimeout(
+      sb.from('rooms').insert({ code, host_id: currentUser?.id || null, host_name: hostName, status: 'waiting' }),
+      4500
+    );
+    if (res && res.error) dbError = res.error.message || 'Lỗi ghi bảng rooms';
   } catch (e) {
+    dbError = e?.message || 'Lỗi mạng khi tạo phòng';
     console.warn('rooms insert warning:', e);
+  } finally {
+    if (btn) btn.disabled = false;
   }
 
   pvp = { active: true, code, isHost: true, mySide: 0, opponentName: 'Đang chờ...' };
   q('#myRoomCode').textContent = code;
   q('#waitingBox').hidden = false;
   q('#waitingText').textContent = 'Đang chờ bạn bè nhập mã ' + code + ' để bắt đầu...';
-  q('#pvpMsg').textContent = '';
+  if (dbError) {
+    q('#pvpMsg').textContent = 'Lưu DB lỗi (' + dbError + ') — vẫn mở kênh Realtime mã ' + code;
+    q('#pvpMsg').className = 'form-msg err';
+  } else {
+    q('#pvpMsg').textContent = 'Đã tạo phòng ' + code + '!';
+    q('#pvpMsg').className = 'form-msg ok';
+  }
   connectRoomChannel(code);
   refreshRooms();
 }
@@ -1006,7 +1033,9 @@ function connectRoomChannel(code, onSubscribed) {
   roomChannel.on('broadcast', { event: 'match_start' }, ({ payload }) => {
     pvp.opponentName = payload.hostName || 'Chủ phòng';
     q('#pvpModal').hidden = true;
-    if (!state || !state.running) startPvpMatch(payload.hostName, payload.guestName);
+    if (!state || !state.running || state.done || payload.rematch) {
+      startPvpMatch(payload.hostName, payload.guestName);
+    }
   });
 
   roomChannel.on('broadcast', { event: 'action' }, ({ payload }) => {
@@ -1197,12 +1226,13 @@ function spawn(type, side, lane) {
   const fLv = side === 0 ? state.forge : (pvp.active ? state.enemyForge : 0);
   const enemyBaseMult = tower.active && !pvp.active ? getTowerEnemyStatMult(tower.stage) * (1 + Math.min(state.wave * .04, 1.2)) : (1 + Math.min(state.wave * .035, .55));
   const mult = side === 0 ? 1 + fLv * .2 : (pvp.active ? 1 + fLv * .2 : enemyBaseMult);
-  const edge = side === 0 ? 113 : 987;
-  const crowd = state.units.filter(u => u.side === side && u.lane === lane && Math.abs(u.x - edge) < 46).length;
+  const edge = side === 0 ? 118 : 982;
+  const crowd = state.units.filter(u => u.side === side && u.lane === lane && Math.abs(u.x - edge) < 56).length;
+  const laneOffsets = [-12, 0, 12];
   state.units.push({
     id: ++uid, type, side, lane,
-    x: edge + (side === 0 ? -1 : 1) * Math.min(crowd * 7, 34),
-    y: lanes[lane] + ((uid % 3) - 1) * 13,
+    x: edge + (side === 0 ? -1 : 1) * Math.min(crowd * 11, 44),
+    y: lanes[lane] + laneOffsets[uid % 3],
     hp: t.hp * mult, max: t.hp * mult, dmg: t.dmg * mult,
     cd: .2 + Math.random() * .3, buff: 0, slow: 0, flash: 0, step: Math.random() * 6
   });
@@ -1420,68 +1450,80 @@ function update(dt) {
     u.flash = Math.max(0, u.flash - dt);
     u.step += dt * 6 * slowMult;
 
+    const aimY = (unitObj) => {
+      const sz = unitObj.type === 'catapult' || unitObj.type === 'knight' ? 50 : 44;
+      return unitObj.y - sz * 0.35;
+    };
+    const uAimY = aimY(u);
+
     let target = null, dist = Infinity;
+    const effRange = (u.type === 'healer' ? Math.max(t.range, 190) : t.range) + 28;
     for (const v of state.units) {
-      if (v.side === u.side || v.lane !== u.lane || v.hp <= 0) continue;
-      const d = Math.abs(v.x - u.x);
-      if (d < dist) { dist = d; target = v; }
+      if (v.side === u.side || v.hp <= 0) continue;
+      const dy = Math.abs(v.y - u.y);
+      const laneDiff = Math.abs(v.lane - u.lane);
+      if (laneDiff > 1 && dy > 65) continue;
+      const dx = Math.abs(v.x - u.x);
+      const d = Math.hypot(dx, dy * 0.55);
+      if (dx <= effRange && d < dist) { dist = d; target = v; }
     }
 
     let healed = false;
     if (u.type === 'healer') {
-      const friends = state.units.filter(v => v.side === u.side && v.lane === u.lane && v.id !== u.id && v.hp > 0 && v.hp < v.max && Math.abs(v.x - u.x) < 145).sort((a, b) => a.hp / a.max - b.hp / b.max);
+      const friends = state.units.filter(v => v.side === u.side && v.id !== u.id && v.hp > 0 && v.hp < v.max * 0.95 && Math.abs(v.lane - u.lane) <= 1 && Math.hypot(v.x - u.x, (v.y - u.y) * 0.7) < 190).sort((a, b) => a.hp / a.max - b.hp / b.max);
       if (friends.length && u.cd <= 0) {
         const ally = friends[0];
         const hAmt = 28 * (u.side === 0 ? 1 + state.forge * .2 : 1);
         ally.hp = Math.min(ally.max, ally.hp + hAmt);
-        u.cd = t.rate;
-        effect('arrow', u.x, u.y, ally.x, ally.y, palette.heal);
-        effect('text', ally.x, ally.y, ally.x, ally.y, palette.heal, '+' + Math.round(hAmt));
+        u.cd = t.rate * 0.85;
+        effect('arrow', u.x, uAimY, ally.x, aimY(ally), palette.heal);
+        effect('text', ally.x, aimY(ally), ally.x, aimY(ally), palette.heal, '+' + Math.round(hAmt));
         healed = true;
       }
     }
 
     const baseX = u.side === 0 ? 1014 : 86, baseDist = Math.abs(baseX - u.x);
-    const inRange = target && dist <= t.range;
-    const attackBase = !target && baseDist <= t.range;
+    const inRange = !!target;
+    const attackBase = !target && baseDist <= effRange;
 
     if ((inRange || attackBase) && u.cd <= 0 && !healed) {
       u.cd = t.rate;
-      const dmg = u.dmg * (u.buff > 0 ? 1.4 : 1);
+      const dmgBase = u.type === 'healer' ? Math.max(t.dmg, 18) : u.dmg;
+      const dmg = dmgBase * (u.buff > 0 ? 1.4 : 1);
       if (inRange) {
+        const tAimY = aimY(target);
         damage(target, dmg, u.side);
         if (t.splash > 0) {
-          state.units.filter(v => v.side !== u.side && v.lane === u.lane && v.id !== target.id && v.hp > 0 && Math.abs(v.x - target.x) <= t.splash)
-            .forEach(v => damage(v, dmg * 0.6, u.side));
-          effect('burst', target.x, target.y, target.x, target.y, u.type === 'mage' ? palette.mana : palette.gold);
+          state.units.filter(v => v.side !== u.side && v.id !== target.id && v.hp > 0 && Math.abs(v.lane - target.lane) <= 1 && Math.hypot(v.x - target.x, v.y - target.y) <= t.splash + 12)
+            .forEach(v => damage(v, dmg * 0.65, u.side));
+          effect('burst', target.x, tAimY, target.x, tAimY, u.type === 'mage' ? palette.mana : palette.gold);
         }
-        effect(t.range > 60 ? 'arrow' : 'slash', u.x, u.y, target.x, target.y, u.type === 'mage' ? palette.mana : (u.side === 0 ? palette.ally : palette.enemy));
+        effect(t.range > 60 ? 'arrow' : 'slash', u.x, uAimY, target.x, tAimY, u.type === 'mage' ? palette.mana : (u.side === 0 ? palette.ally : palette.enemy));
       } else {
         const bDmg = dmg * (t.baseMult || 1);
         if (u.side === 0) state.enemy = Math.max(0, state.enemy - bDmg);
         else state.home = Math.max(0, state.home - bDmg);
-        effect(t.range > 60 ? 'arrow' : 'slash', u.x, u.y, baseX, lanes[u.lane], u.side === 0 ? palette.ally : palette.enemy);
+        effect(t.range > 60 ? 'arrow' : 'slash', u.x, uAimY, baseX, lanes[u.lane] - 16, u.side === 0 ? palette.ally : palette.enemy);
       }
     }
 
-    let wait = inRange || attackBase;
-    if (u.type === 'healer' && !target) {
-      const front = state.units.filter(v => v.side === u.side && v.lane === u.lane && v.type !== 'healer' && v.hp > 0 && dir * (v.x - u.x) > 0).sort((a, b) => dir * (b.x - a.x));
-      if (front.length && dir * (front[0].x - u.x) < 100) wait = true;
-    }
+    // Mọi lính đều chủ động tiến lên nếu chưa đánh trúng mục tiêu, không đứng nhìn
+    const wait = (inRange || attackBase) && u.cd > 0.15;
     if (!wait) {
-      let move = t.speed * slowMult * dt;
-      // Chỉ giữ một khoảng giãn rất nhỏ để quân không dính khít hoàn toàn,
-      // tuyệt đối không bao giờ chặn nhau đứng im trên đường.
+      let move = t.speed * slowMult * dt * (target || attackBase ? 0.55 : 1);
+      let pushY = 0;
       for (const ally of state.units) {
-        if (ally.id !== u.id && ally.side === u.side && ally.lane === u.lane && ally.hp > 0) {
-          const ahead = dir * (ally.x - u.x);
-          if (ahead > 0 && ahead < 10) {
-            move = Math.max(move * 0.45, Math.min(move, Math.max(0, ahead - 6)));
-          }
+        if (ally.id === u.id || ally.side !== u.side || ally.lane !== u.lane || ally.hp <= 0) continue;
+        const ahead = dir * (ally.x - u.x);
+        const dy = ally.y - u.y;
+        if (ahead > 0 && ahead < 16 && Math.abs(dy) < 10) {
+          move = Math.max(move * 0.6, Math.min(move, Math.max(0, ahead - 10)));
+          pushY += dy >= 0 ? -20 * dt : 20 * dt;
         }
       }
       u.x = Math.max(70, Math.min(1030, u.x + dir * move));
+      const minY = lanes[u.lane] - 15, maxY = lanes[u.lane] + 15;
+      u.y = Math.max(minY, Math.min(maxY, u.y + pushY));
     }
   }
 
@@ -1817,7 +1859,7 @@ q('#rematchBtn').onclick = () => {
     if (pvp.isHost) {
       const hostName = getDisplayName();
       startPvpMatch(hostName, pvp.opponentName);
-      if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'match_start', payload: { hostName, guestName: pvp.opponentName } });
+      if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'match_start', payload: { hostName, guestName: pvp.opponentName, rematch: true } });
       broadcastStateSnapshot();
     } else {
       toast('Đã gửi yêu cầu đấu lại cho chủ phòng...');

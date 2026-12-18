@@ -232,6 +232,16 @@ body.zoomed .upgrade{padding:7px 8px;font-size:10px;min-width:110px}
   .instructions{margin-top:6px}
   .overlay-actions .primary,.overlay-actions .btn{padding:9px 14px;font-size:11.5px}
 }
+
+/* FIX mobile PvP modal tràn ngang + iOS zoom */
+html,body{overflow-x:hidden;max-width:100%}
+.modal-backdrop{padding:12px;place-items:start center;overflow-y:auto}
+.modal{width:min(480px,100%);max-width:calc(100vw - 24px);padding:18px}
+.modal-head{gap:10px}.modal-head h2{font-size:16px;line-height:1.3;min-width:0}
+#pvpModal input{font-size:16px;min-width:0;width:100%}
+#joinCodeInput{flex:1 1 auto;min-width:0}
+#joinRoomBtn{flex:0 0 auto;white-space:nowrap;padding:9px 10px}
+@media(max-width:650px){.modal{padding:16px 14px}.modal-backdrop{padding:8px}}
 </style>
 </head>
 <body>
@@ -480,8 +490,8 @@ body.zoomed .upgrade{padding:7px 8px;font-size:10px;min-width:110px}
     <p style="font-size:12px;color:var(--muted-foreground);margin-top:0">Tạo phòng riêng để lấy mã 6 ký tự gửi bạn bè, hoặc nhập mã phòng để vào chiến đấu ngay lập tức.</p>
     <div style="display:grid;gap:10px;margin-bottom:14px">
       <button class="primary" id="createRoomBtn">➕ TẠO PHÒNG MỚI</button>
-      <div style="display:flex;gap:8px">
-        <input id="joinCodeInput" type="text" placeholder="Nhập mã phòng (VD: AB12CD)" maxlength="6" style="flex:1;text-transform:uppercase;letter-spacing:2px;text-align:center;font-weight:800">
+      <div style="display:flex;gap:8px;min-width:0">
+        <input id="joinCodeInput" type="text" placeholder="MÃ PHÒNG (VD: AB12CD)" autocomplete="off" autocapitalize="characters" enterkeyhint="go" maxlength="6" style="flex:1;text-transform:uppercase;letter-spacing:2px;text-align:center;font-weight:800">
         <button class="btn primary-sm" id="joinRoomBtn">VÀO PHÒNG</button>
       </div>
     </div>
@@ -719,6 +729,8 @@ let globalChannel = null;
 let roomChannel = null;
 let pvp = { active: false, code: null, isHost: true, mySide: 0, opponentName: 'Đối thủ' };
 let lastSyncAt = 0;
+let pvpRetryTimer=null,pvpPollTimer=null;
+function stopPvpWait(){if(pvpRetryTimer)clearInterval(pvpRetryTimer);if(pvpPollTimer)clearInterval(pvpPollTimer);pvpRetryTimer=pvpPollTimer=null;}
 let tower = { active: false, stage: 1, maxUnlocked: 1 };
 try {
   const savedMax = parseInt(localStorage.getItem('ironfront_tower_max') || '1', 10);
@@ -980,9 +992,27 @@ async function createRoom() {
   q('#pvpMsg').textContent = 'Phòng ' + code + ' đã sẵn sàng!';
   q('#pvpMsg').className = 'form-msg ok';
   connectRoomChannel(code);
+  stopPvpWait();
+  pvpPollTimer=setInterval(async()=>{
+    if(!pvp.active||!pvp.isHost||pvp.started||!sb){stopPvpWait();return;}
+    try{const {data}=await sb.from('rooms').select('guest_name,status').eq('code',code).maybeSingle();
+      if(data&&(data.guest_name||data.status==='playing')) startAsHost(data.guest_name||'Bạn bè');
+    }catch(e){}
+  },2000);
   refreshRooms();
 }
 
+function startAsHost(guestName){
+  if(!pvp.isHost||pvp.started) return; pvp.started=true; stopPvpWait();
+  pvp.opponentName=guestName||'Bạn bè';
+  q('#waitingText').textContent=pvp.opponentName+' đã vào phòng! Đang bắt đầu...';
+  q('#pvpModal').hidden=true;
+  const hostName=getDisplayName();
+  startPvpMatch(hostName,pvp.opponentName);
+  const send=()=>roomChannel&&roomChannel.send({type:'broadcast',event:'match_start',payload:{hostName,guestName:pvp.opponentName}});
+  send(); [500,1200,2500].forEach(ms=>setTimeout(send,ms));
+  broadcastStateSnapshot();
+}
 async function joinRoom(code) {
   code = (code || '').trim().toUpperCase();
   if (code.length < 4) {
@@ -997,16 +1027,19 @@ async function joinRoom(code) {
     } catch (e) {}
   }
   pvp = { active: true, code, isHost: false, mySide: 1, opponentName: 'Chủ phòng' };
-  q('#pvpMsg').textContent = 'Đã vào phòng ' + code + '!';
+  q('#pvpMsg').textContent = 'Đã vào phòng ' + code + '! Đang đồng bộ...'; document.activeElement?.blur();
   q('#pvpMsg').className = 'form-msg ok';
   connectRoomChannel(code, () => {
     roomChannel.send({ type: 'broadcast', event: 'player_joined', payload: { guestName } });
   });
-  [600, 1500].forEach(ms => setTimeout(() => {
-    if (roomChannel && pvp.active && !pvp.isHost && (!state || !state.running)) {
-      roomChannel.send({ type: 'broadcast', event: 'player_joined', payload: { guestName } });
-    }
-  }, ms));
+  stopPvpWait(); let tries=0;
+  pvpRetryTimer=setInterval(async()=>{
+    if(!pvp.active||pvp.isHost||pvp.started){stopPvpWait();return;}
+    if(++tries>30){stopPvpWait();q('#pvpMsg').textContent='Chưa thấy chủ phòng phản hồi. Kiểm tra mã phòng / chủ phòng còn mở game không, rồi bấm VÀO PHÒNG lại.';q('#pvpMsg').className='form-msg err';return;}
+    roomChannel?.send({type:'broadcast',event:'player_joined',payload:{guestName}});
+    // ghi lại DB để host poll thấy (phòng khi broadcast bị mất)
+    try{await sb?.from('rooms').update({guest_name:guestName,status:'playing'}).eq('code',code);}catch(e){}
+  },1000);
 }
 
 function connectRoomChannel(code, onSubscribed) {
@@ -1015,18 +1048,10 @@ function connectRoomChannel(code, onSubscribed) {
   roomChannel = sb.channel('ironfront-room-' + code, { config: { broadcast: { self: false } } });
 
   roomChannel.on('broadcast', { event: 'player_joined' }, ({ payload }) => {
-    if (pvp.isHost) {
-      pvp.opponentName = payload.guestName || 'Bạn bè';
-      q('#waitingText').textContent = `${pvp.opponentName} (Phe Đỏ) đã vào phòng! Đang bắt đầu...`;
-      q('#pvpModal').hidden = true;
-      const hostName = getDisplayName();
-      if (!state || !state.running) startPvpMatch(hostName, pvp.opponentName);
-      roomChannel.send({ type: 'broadcast', event: 'match_start', payload: { hostName, guestName: pvp.opponentName } });
-      broadcastStateSnapshot();
-    }
+    if (pvp.isHost) startAsHost(payload.guestName || 'Bạn bè');
   });
 
-  roomChannel.on('broadcast', { event: 'match_start' }, ({ payload }) => {
+  roomChannel.on('broadcast', { event: 'match_start' }, ({ payload }) => { pvp.started=true; stopPvpWait();
     pvp.opponentName = payload.hostName || 'Chủ phòng';
     q('#pvpModal').hidden = true;
     if (!state || !state.running || state.done || payload.rematch) {
@@ -1040,7 +1065,7 @@ function connectRoomChannel(code, onSubscribed) {
   });
 
   roomChannel.on('broadcast', { event: 'state_sync' }, ({ payload }) => {
-    if (pvp.isHost) return;
+    if (pvp.isHost) return; pvp.started=true; stopPvpWait(); q('#pvpModal').hidden=true;
     if (!state || !state.running) {
       state.running = true;
       state.paused = false;

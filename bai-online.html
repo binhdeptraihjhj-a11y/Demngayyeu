@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Đánh Bài Online v20 — Tiến Lên • Sâm • Bầu Cua</title>
+  <title>Đánh Bài Online v21 — Tiến Lên • Sâm • Bầu Cua</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -46,6 +46,13 @@
       90% { transform: translate(5px, -2px) rotate(3deg); }
     }
     .animate-shake-bowl { animation: shakeBowl 0.65s ease-in-out; }
+    @keyframes floatCoin {
+      0% { transform: translate(-50%, 10px) scale(0.75); opacity: 0; }
+      20% { transform: translate(-50%, -14px) scale(1.08); opacity: 1; }
+      80% { transform: translate(-50%, -58px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -86px) scale(0.92); opacity: 0; }
+    }
+    .animate-float-coin { animation: floatCoin 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
   </style>
 </head>
 <body>
@@ -473,6 +480,8 @@
       const [bcShaking, setBcShaking] = useState(false);
       const [bcHistory, setBcHistory] = useState([]);
       const [bcSettledMap, setBcSettledMap] = useState({});
+      const [bcCoinPopups, setBcCoinPopups] = useState([]);
+      const bcLastRoundBetsRef = useRef({});
       const [mpMatchId, setMpMatchId] = useState(null);
       const mpMatchIdRef = useRef(null);
       const botTimerRef = useRef(null);
@@ -1147,6 +1156,16 @@
         }
       }
 
+      function spawnCoinPopup(amount, label = "BẦU CUA") {
+        const val = Number(amount) || 0;
+        if (val <= 0) return;
+        const id = `cp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        setBcCoinPopups((prev) => [...prev.slice(-4), { id, amount: val, label }]);
+        setTimeout(() => {
+          setBcCoinPopups((prev) => prev.filter((item) => item.id !== id));
+        }, 1750);
+      }
+
       async function syncBcRoom(code) {
         const clean = String(code || "").trim();
         if (!clean) return null;
@@ -1267,6 +1286,7 @@
         }
         const nextPlayerBets = { ...(bcBets || {}), [key]: (bcBets[key] || 0) + amount };
         setBcBets(nextPlayerBets);
+        bcLastRoundBetsRef.current = nextPlayerBets;
         adjustCoins(-amount, false);
         if (bcActiveRoom) {
           await updateBcMeta((m) => ({
@@ -1279,27 +1299,48 @@
       async function setBcRevealState(revealed) {
         setBcRevealed(revealed);
         setBcCoverOffset(revealed ? { x: 145, y: -90 } : { x: 0, y: 0 });
-        if (bcActiveRoom) {
-          await updateBcMeta((m) => ({ ...m, revealed }));
-        }
-        if (revealed && bcActiveRoom) {
-          const settleKey = `${bcActiveRoom.code}_${bcActiveRoom.round}`;
+
+        if (revealed) {
+          const activeDice = (bcActiveRoom?.diceKeys || []).map(
+            (k) => MASCOTS.find((m) => m.key === k) || MASCOTS[0]
+          );
+          const diceToCheck = activeDice.length === 3 ? activeDice : bcDice;
+          const settleKey = bcActiveRoom
+            ? `${bcActiveRoom.code}_${bcActiveRoom.round}`
+            : `solo_${bcHistory.length}_${diceToCheck.map((d) => d.key).join("_")}`;
+
           if (!bcSettledMap[settleKey]) {
-            const myBetMap = bcActiveRoom.lastRoundBetsByPlayer?.[me.id] || bcActiveRoom.betsByPlayer?.[me.id] || bcBets || {};
+            const myBetMap = bcActiveRoom
+              ? (bcActiveRoom.lastRoundBetsByPlayer?.[me.id] || bcActiveRoom.betsByPlayer?.[me.id] || bcLastRoundBetsRef.current || {})
+              : (bcLastRoundBetsRef.current || bcBets || {});
             let payout = 0;
             Object.entries(myBetMap).forEach(([key, bet]) => {
-              const matches = bcDice.filter((d) => d.key === key).length;
+              const matches = diceToCheck.filter((d) => d.key === key).length;
               if (matches > 0) payout += Number(bet || 0) * (matches + 1);
             });
             setBcSettledMap((prev) => ({ ...prev, [settleKey]: true }));
+            bcLastRoundBetsRef.current = {};
             if (payout > 0) {
-              adjustCoins(payout, true);
-              setStatusMsg(`🎲 Mở bát bàn #${bcActiveRoom.code}! Trúng +${payout.toLocaleString()} xu.`);
+              await adjustCoins(payout, true);
+              spawnCoinPopup(payout, bcActiveRoom ? `BÀN #${bcActiveRoom.code}` : "BẦU CUA");
+              setStatusMsg(
+                bcActiveRoom
+                  ? `🎲 Mở bát bàn #${bcActiveRoom.code}! Trúng +${payout.toLocaleString()} xu.`
+                  : `🎲 Mở bát! Trúng +${payout.toLocaleString()} xu.`
+              );
             } else {
-              setStatusMsg(`🎲 Mở bát bàn #${bcActiveRoom.code}! Ván này chưa trúng.`);
+              setStatusMsg(
+                bcActiveRoom
+                  ? `🎲 Mở bát bàn #${bcActiveRoom.code}! Ván này chưa trúng.`
+                  : "🎲 Mở bát! Ván này chưa trúng."
+              );
             }
-            setBcHistory((prev) => [{ id: Date.now(), dice: bcDice, payout }, ...prev.slice(0, 9)]);
+            setBcHistory((prev) => [{ id: Date.now(), dice: diceToCheck, payout }, ...prev.slice(0, 9)]);
           }
+        }
+
+        if (bcActiveRoom) {
+          await updateBcMeta((m) => ({ ...m, revealed }));
         }
       }
 
@@ -1341,19 +1382,8 @@
             return;
           }
 
-          let payout = 0;
-          Object.entries(bcBets).forEach(([key, bet]) => {
-            const matches = dice.filter((d) => d.key === key).length;
-            if (matches > 0) payout += bet * (matches + 1);
-          });
-
-          if (payout > 0) {
-            adjustCoins(payout, true);
-            setStatusMsg(`🎲 Xóc xong! Trúng Bầu Cua +${payout.toLocaleString()} xu (kéo bát tròn để nặn).`);
-          } else {
-            setStatusMsg("🎲 Xóc xong! Kéo hoặc bấm Nặn bát để mở.");
-          }
-          setBcHistory((prev) => [{ id: Date.now(), dice, payout }, ...prev.slice(0, 9)]);
+          bcLastRoundBetsRef.current = { ...(bcBets || {}) };
+          setStatusMsg("🎲 Xóc xong! Kéo bát tròn hoặc bấm Nặn bát để mở & cộng tiền.");
           setBcBets({});
         }, 680);
       }
@@ -1741,6 +1771,14 @@
                     <span className="text-[10px] opacity-90">Kéo để nặn</span>
                   </div>
                 </div>
+                {bcCoinPopups.map((cp) => (
+                  <div
+                    key={cp.id}
+                    className="animate-float-coin pointer-events-none absolute top-1/2 left-1/2 z-30 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base border-2 border-white shadow-2xl whitespace-nowrap"
+                  >
+                    +{cp.amount.toLocaleString()} xu • {cp.label}
+                  </div>
+                ))}
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-2">

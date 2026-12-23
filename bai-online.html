@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Đánh Bài Online — Tiến Lên • Sâm • Bầu Cua</title>
+  <title>Đánh Bài Online v20 — Tiến Lên • Sâm • Bầu Cua</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -529,7 +529,16 @@
 
           let nextProfiles = Array.isArray(pRes?.data) ? pRes.data : [];
           nextProfiles = await ensureMyProfile(me, nextProfiles);
-          setProfiles(nextProfiles);
+          setProfiles((prev) => {
+            const localMine = prev.find((p) => String(p.id) === String(me.id));
+            if (!localMine) return nextProfiles;
+            const localTs = Date.parse(localMine.updated_at || 0) || 0;
+            return nextProfiles.map((row) => {
+              if (String(row.id) !== String(me.id)) return row;
+              const remoteTs = Date.parse(row.updated_at || 0) || 0;
+              return localTs > remoteTs ? { ...row, ...localMine } : row;
+            });
+          });
           if (Array.isArray(rRes?.data)) {
             const activeRooms = await purgeExpiredRooms(rRes.data);
             setRooms(activeRooms);
@@ -631,10 +640,14 @@
       }, [rooms, activeRoomId, me.id, me.name, matchEnded]);
 
       async function adjustCoins(delta, won = false) {
-        let nextCoins = Math.max(0, (myProfile.coins || 0) + delta);
+        const currentCoins = Number(
+          profiles.find((p) => String(p.id) === String(me.id))?.coins ?? myProfile.coins ?? 0
+        );
+        const signedDelta = Number(delta) || 0;
+        let nextCoins = currentCoins + signedDelta;
         let refilled = false;
         if (nextCoins <= 0) {
-          nextCoins = 99999;
+          nextCoins = 9999;
           refilled = true;
         }
         const patch = {
@@ -643,10 +656,21 @@
           wins: (myProfile.wins || 0) + (won ? 1 : 0),
           updated_at: new Date().toISOString()
         };
-        setProfiles((prev) => prev.map((p) => (p.id === me.id ? { ...p, ...patch } : p)));
-        await dbClient.update("tienlen_profiles", me.id, patch).catch(() => {});
+        setProfiles((prev) => {
+          const exists = prev.some((p) => String(p.id) === String(me.id));
+          if (!exists) {
+            return [{ id: me.id, name: me.name, avatar: me.avatar, ...patch }, ...prev];
+          }
+          return prev.map((p) => (String(p.id) === String(me.id) ? { ...p, ...patch } : p));
+        });
+        const updatedRows = await dbClient.update("tienlen_profiles", me.id, patch).catch(() => null);
+        if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+          await dbClient
+            .insert("tienlen_profiles", { id: me.id, name: me.name, avatar: me.avatar, ...patch })
+            .catch(() => {});
+        }
         if (refilled) {
-          setStatusMsg("💰 Hết tiền! Hệ thống tự cấp +99.999 vàng.");
+          setStatusMsg("💰 Hết tiền! Nốt ván mới tự cộng +9.999 xu.");
         }
       }
 

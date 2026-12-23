@@ -540,6 +540,11 @@
             setMatchSummary(null);
             setTablePile([]);
             setLastCombo(null);
+            setSelectedIds([]);
+            if (mp.handsById && Array.isArray(mp.handsById[me.id])) {
+              setHand(mp.handsById[me.id]);
+            }
+            setStatusMsg("🃏 Chủ phòng đã chia bài! Tới lượt đánh.");
           }
           if (Array.isArray(mp.tablePile)) setTablePile(mp.tablePile);
           if (mp.lastCombo !== undefined) setLastCombo(mp.lastCombo);
@@ -605,7 +610,16 @@
         };
         await dbClient.insert("tienlen_rooms", room).catch(() => {});
         setActiveRoomId(id);
-        startCardMatch(room.players, mode, room.bet);
+        setMatchBet(room.bet);
+        setMatchEnded(false);
+        setMatchSummary(null);
+        setSeats(room.players);
+        setHand([]);
+        setSelectedIds([]);
+        setTablePile([]);
+        setLastCombo(null);
+        setTurnIndex(0);
+        setStatusMsg(`Phòng #${room.code} đã sẵn sàng! Chờ đủ người rồi bấm "▶ Bắt đầu (tự chia bài)".`);
         setTab("table");
       }
 
@@ -638,7 +652,16 @@
         const finalPlayers = updatedRoom?.players || nextPlayers;
         setActiveRoomId(target.id);
         setBetAmount(Number(target.bet) || 1000);
-        startCardMatch(finalPlayers, target.mode || "tienlen", Number(target.bet) || 1000);
+        setMatchBet(Number(target.bet) || 1000);
+        setMatchEnded(false);
+        setMatchSummary(null);
+        setSeats(finalPlayers.filter((p) => p && !p.bc_meta && !p.mp_state && p.id));
+        setHand([]);
+        setSelectedIds([]);
+        setTablePile([]);
+        setLastCombo(null);
+        setTurnIndex(0);
+        setStatusMsg(`Đã vào phòng #${target.code || target.id.slice(-4)}! Chờ chủ phòng chia bài.`);
         setRoomCodeInput("");
         setTab("table");
       }
@@ -816,13 +839,18 @@
           mpMatchIdRef.current = matchId;
           setMpMatchId(matchId);
           const countsById = {};
-          enriched.filter((p) => !p.isBot).forEach((p) => { countsById[p.id] = p.cardsCount; });
+          const handsById = {};
+          enriched.forEach((p, idx) => {
+            countsById[p.id] = p.cardsCount;
+            handsById[p.id] = playerHands[idx] || [];
+          });
           const mpState = {
             matchId,
             turnId: enriched[0]?.id || me.id,
             tablePile: [],
             lastCombo: null,
             countsById,
+            handsById,
             winnerId: null,
             winnerName: null,
             basePot: pot,
@@ -1417,10 +1445,16 @@
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-1">
-                {hand.map((c) => (
-                  <PlayingCard key={c.id} card={c} selected={selectedIds.includes(c.id)} onClick={() => toggleSelect(c.id)} />
-                ))}
+              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-1 min-h-[96px]">
+                {hand.length === 0 ? (
+                  <div className="rounded-2xl bg-black/20 border border-dashed border-white/25 px-5 py-4 text-xs text-emerald-100/90 text-center">
+                    Chưa có bài. Chủ phòng bấm <b>▶ Bắt đầu (tự chia bài)</b> để chia bài cho tất cả người chơi.
+                  </div>
+                ) : (
+                  hand.map((c) => (
+                    <PlayingCard key={c.id} card={c} selected={selectedIds.includes(c.id)} onClick={() => toggleSelect(c.id)} />
+                  ))
+                )}
               </div>
 
               <div className="flex justify-center gap-2.5">

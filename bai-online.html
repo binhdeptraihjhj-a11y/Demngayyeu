@@ -234,6 +234,19 @@
       return rows?.[0] || nextRoom;
     }
 
+    function getRoomHumans(room) {
+      if (!room || !Array.isArray(room.players)) return [];
+      return room.players.filter((p) => p && !p.bc_meta && !p.mp_state && p.id);
+    }
+
+    function getRoomBcMeta(room) {
+      return room?.players?.find((p) => p && p.bc_meta)?.bc_meta || null;
+    }
+
+    function getRoomMpState(room) {
+      return room?.players?.find((p) => p && p.mp_state)?.mp_state || null;
+    }
+
     // =========================================================
     // 2. CARD & GAME LOGIC (TIẾN LÊN, SÂM, BẦU CUA)
     // =========================================================
@@ -433,7 +446,9 @@
       const [bcRevealed, setBcRevealed] = useState(false);
       const [bcShaking, setBcShaking] = useState(false);
       const [bcHistory, setBcHistory] = useState([]);
-      const [bcSettledRound, setBcSettledRound] = useState(0);
+      const [bcSettledMap, setBcSettledMap] = useState({});
+      const [mpMatchId, setMpMatchId] = useState(null);
+      const mpMatchIdRef = useRef(null);
       const dragRef = useRef(null);
 
       // Voice recognition
@@ -482,21 +497,54 @@
       useEffect(() => {
         if (!activeRoomId || !rooms.length) return;
         const cur = rooms.find((r) => r.id === activeRoomId);
-        if (!cur || !Array.isArray(cur.players) || !cur.players.length) return;
+        if (!cur) return;
+        const humans = getRoomHumans(cur);
+        const mp = getRoomMpState(cur);
+
         setSeats((prev) => {
           const prevBots = prev.filter((p) => p.isBot);
-          const mergedHumans = cur.players.map((p) => {
+          const mergedHumans = humans.map((p) => {
             const old = prev.find((x) => String(x.id) === String(p.id));
+            const syncedCount = mp?.countsById?.[p.id];
             return {
               ...p,
-              cardsCount: old?.cardsCount ?? (cur.mode === "sam" ? 10 : 13),
+              cardsCount: syncedCount ?? old?.cardsCount ?? (cur.mode === "sam" ? 10 : 13),
               botHand: old?.botHand
             };
           });
-          const next = [...mergedHumans, ...prevBots].slice(0, 4);
-          return next;
+          return [...mergedHumans, ...prevBots].slice(0, 4);
         });
-      }, [rooms, activeRoomId]);
+
+        if (mp && mp.matchId) {
+          if (mp.matchId !== mpMatchIdRef.current) {
+            mpMatchIdRef.current = mp.matchId;
+            setMpMatchId(mp.matchId);
+            setMatchEnded(false);
+            setMatchSummary(null);
+            setTablePile([]);
+            setLastCombo(null);
+          }
+          if (Array.isArray(mp.tablePile)) setTablePile(mp.tablePile);
+          if (mp.lastCombo !== undefined) setLastCombo(mp.lastCombo);
+          if (mp.turnId) {
+            const idx = humans.findIndex((p) => String(p.id) === String(mp.turnId));
+            if (idx >= 0) setTurnIndex(idx);
+          }
+          if (mp.winnerId && !matchEnded) {
+            const isMeWin = String(mp.winnerId) === String(me.id);
+            setMatchEnded(true);
+            setMatchSummary({
+              winnerName: mp.winnerName || (isMeWin ? me.name : "Đối thủ"),
+              winnerIsBot: false,
+              basePot: mp.basePot || (Number(cur.bet || 1000) * Math.max(2, humans.length)),
+              totalPenaltyCollected: mp.totalPenaltyCollected || 0,
+              totalPayout: mp.totalPayout || (Number(cur.bet || 1000) * Math.max(2, humans.length)),
+              stake: Number(cur.bet || 1000),
+              loserPenalties: mp.loserPenalties || []
+            });
+          }
+        }
+      }, [rooms, activeRoomId, me.id, me.name, matchEnded]);
 
       async function adjustCoins(delta, won = false) {
         const nextCoins = Math.max(0, (myProfile.coins || 0) + delta);
@@ -736,6 +784,34 @@
             ? `Ván Sâm bắt đầu! Pot nhất ăn cả: ${pot.toLocaleString()} xu.`
             : `Ván Tiến Lên bắt đầu! Pot nhất ăn cả: ${pot.toLocaleString()} xu.`
         );
+
+        if (activeRoomId) {
+          const matchId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          mpMatchIdRef.current = matchId;
+          setMpMatchId(matchId);
+          const countsById = {};
+          enriched.filter((p) => !p.isBot).forEach((p) => { countsById[p.id] = p.cardsCount; });
+          const mpState = {
+            matchId,
+            turnId: enriched[0]?.id || me.id,
+            tablePile: [],
+            lastCombo: null,
+            countsById,
+            winnerId: null,
+            winnerName: null,
+            basePot: pot,
+            totalPenaltyCollected: 0,
+            totalPayout: pot,
+            loserPenalties: []
+          };
+          safeUpdateRoom(activeRoomId, (latest) => {
+            const humans = getRoomHumans(latest);
+            const bcEntry = latest.players?.find((p) => p && p.bc_meta);
+            const nextPlayers = [...(humans.length ? humans : list.filter((p) => !p.isBot)), { id: "mp_state", mp_state: mpState }];
+            if (bcEntry) nextPlayers.push(bcEntry);
+            return { players: nextPlayers, status: "playing" };
+          }).catch(() => {});
+        }
       }
 
       function addBotToRoom() {
@@ -778,6 +854,30 @@
 
         const nextSeats = seats.map((s, i) => (i === 0 ? { ...s, cardsCount: remaining.length } : s));
         setSeats(nextSeats);
+
+        if (activeRoomId) {
+          const countsById = {};
+          nextSeats.filter((p) => !p.isBot).forEach((p) => { countsById[p.id] = p.cardsCount; });
+          const nextSeat = nextSeats[(1) % nextSeats.length];
+          safeUpdateRoom(activeRoomId, (latest) => {
+            const humans = getRoomHumans(latest);
+            const bcEntry = latest.players?.find((p) => p && p.bc_meta);
+            const prevMp = getRoomMpState(latest) || {};
+            const nextMp = {
+              ...prevMp,
+              matchId: mpMatchIdRef.current || prevMp.matchId || `m_${Date.now()}`,
+              turnId: remaining.length === 0 ? null : (nextSeat?.id || me.id),
+              tablePile: chosen,
+              lastCombo: combo,
+              countsById,
+              winnerId: remaining.length === 0 ? me.id : null,
+              winnerName: remaining.length === 0 ? me.name : null
+            };
+            const nextPlayers = [...humans, { id: "mp_state", mp_state: nextMp }];
+            if (bcEntry) nextPlayers.push(bcEntry);
+            return { players: nextPlayers };
+          }).catch(() => {});
+        }
 
         if (remaining.length === 0) {
           settleMatchWinner(0, nextSeats, remaining, matchBet);
@@ -966,21 +1066,24 @@
         if (bcActiveRoom) {
           await updateBcMeta((m) => ({ ...m, revealed }));
         }
-        if (revealed && bcActiveRoom && bcSettledRound !== bcActiveRoom.round) {
-          const myBetMap = bcActiveRoom.betsByPlayer?.[me.id] || bcBets || {};
-          let payout = 0;
-          Object.entries(myBetMap).forEach(([key, bet]) => {
-            const matches = bcDice.filter((d) => d.key === key).length;
-            if (matches > 0) payout += bet * (matches + 1);
-          });
-          setBcSettledRound(bcActiveRoom.round);
-          if (payout > 0) {
-            adjustCoins(payout, true);
-            setStatusMsg(`🎲 Mở bát bàn #${bcActiveRoom.code}! Trúng +${payout.toLocaleString()} xu.`);
-          } else {
-            setStatusMsg(`🎲 Mở bát bàn #${bcActiveRoom.code}! Ván này chưa trúng.`);
+        if (revealed && bcActiveRoom) {
+          const settleKey = `${bcActiveRoom.code}_${bcActiveRoom.round}`;
+          if (!bcSettledMap[settleKey]) {
+            const myBetMap = bcActiveRoom.lastRoundBetsByPlayer?.[me.id] || bcActiveRoom.betsByPlayer?.[me.id] || bcBets || {};
+            let payout = 0;
+            Object.entries(myBetMap).forEach(([key, bet]) => {
+              const matches = bcDice.filter((d) => d.key === key).length;
+              if (matches > 0) payout += Number(bet || 0) * (matches + 1);
+            });
+            setBcSettledMap((prev) => ({ ...prev, [settleKey]: true }));
+            if (payout > 0) {
+              adjustCoins(payout, true);
+              setStatusMsg(`🎲 Mở bát bàn #${bcActiveRoom.code}! Trúng +${payout.toLocaleString()} xu.`);
+            } else {
+              setStatusMsg(`🎲 Mở bát bàn #${bcActiveRoom.code}! Ván này chưa trúng.`);
+            }
+            setBcHistory((prev) => [{ id: Date.now(), dice: bcDice, payout }, ...prev.slice(0, 9)]);
           }
-          setBcHistory((prev) => [{ id: Date.now(), dice: bcDice, payout }, ...prev.slice(0, 9)]);
         }
       }
 
@@ -1014,6 +1117,7 @@
               shaking: false,
               revealed: false,
               diceKeys: dice.map((d) => d.key),
+              lastRoundBetsByPlayer: m.betsByPlayer || {},
               betsByPlayer: {}
             }));
             setBcBets({});

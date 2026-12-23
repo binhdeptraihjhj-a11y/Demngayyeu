@@ -512,7 +512,12 @@
               botHand: old?.botHand
             };
           });
-          return [...mergedHumans, ...prevBots].slice(0, 4);
+          // Luôn xếp chính mình (me.id) ở vị trí đầu tiên (index 0) để không bao giờ bị khóa lượt
+          const meFirst = [
+            ...mergedHumans.filter((p) => String(p.id) === String(me.id)),
+            ...mergedHumans.filter((p) => String(p.id) !== String(me.id))
+          ];
+          return [...meFirst, ...prevBots].slice(0, 4);
         });
 
         if (mp && mp.matchId) {
@@ -526,7 +531,7 @@
           }
           if (Array.isArray(mp.tablePile)) setTablePile(mp.tablePile);
           if (mp.lastCombo !== undefined) setLastCombo(mp.lastCombo);
-          if (mp.turnId) {
+          if (mp.turnId && humans.length > 1) {
             const idx = humans.findIndex((p) => String(p.id) === String(mp.turnId));
             if (idx >= 0) setTurnIndex(idx);
           }
@@ -906,7 +911,7 @@
         const actor = currentSeats[nextIdx];
         if (actor && actor.isBot) {
           setTimeout(() => {
-            const botCards = actor.botHand || [];
+            const botCards = actor.botHand && actor.botHand.length ? actor.botHand : sortCards(createDeck().slice(0, mode === "sam" ? 10 : 13));
             const move = pickBotMove(botCards, activeCombo, mode);
             if (move && move.length) {
               const nextBotHand = botCards.filter((c) => !move.some((m) => m.id === c.id));
@@ -1326,12 +1331,15 @@
                   </button>
                   <span className="bg-black/25 px-3 py-1.5 rounded-full font-semibold">{statusMsg}</span>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button onClick={addBotToRoom} className="bg-amber-400 text-slate-900 font-bold px-3 py-1.5 rounded-xl">
                     + Thêm Bot
                   </button>
-                  <button onClick={() => startCardMatch(seats.length ? seats : [{ id: me.id, name: me.name, isBot: false }], mode)} className="bg-white/20 font-bold px-3 py-1.5 rounded-xl">
-                    Chia lại
+                  <button
+                    onClick={() => startCardMatch(seats.length ? seats : [{ id: me.id, name: me.name, isBot: false }], mode, matchBet)}
+                    className="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold px-3.5 py-1.5 rounded-xl shadow"
+                  >
+                    ▶ Bắt đầu (tự chia bài)
                   </button>
                 </div>
               </div>

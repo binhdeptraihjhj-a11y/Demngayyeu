@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Đánh Bài Online — Tiến Lên • Sâm • Bầu Cua</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg-cream: #fdf6f0;
+      --pink-soft: #ffd6e7;
+      --mint-soft: #c9f2e3;
+      --ink: #2b2330;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 20% 10%, #ffeaf2 0%, #fdf6f0 48%, #e6faf3 100%);
+      color: var(--ink);
+      font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    .card-shadow {
+      box-shadow: 0 8px 20px rgba(43, 35, 48, 0.14), inset 0 1px 0 rgba(255,255,255,0.9);
+    }
+    .felt-table {
+      background: radial-gradient(circle at 50% 35%, #2b8a6d 0%, #1d6b54 68%, #154f3e 100%);
+      box-shadow: inset 0 0 0 6px rgba(255, 224, 178, 0.35), 0 18px 40px rgba(21, 79, 62, 0.35);
+    }
+    @keyframes flyCard {
+      0% { transform: translateY(28px) scale(0.88); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .animate-card { animation: flyCard 0.22s ease-out; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // =========================================================
+    // 1. SUPABASE REST ADAPTER + FIXED window.fetch
+    // =========================================================
+    const SUPABASE_CONFIG = {
+      url: "https://thgmbvsglcndurkduqqp.supabase.co/rest/v1",
+      anonKey: "sb_publishable_R3kAqYQUlmaFwsspfT6USg_wStNbBf5"
+    };
+
+    const COLLECTIONS = [
+      "tienlen_profiles",
+      "tienlen_rooms",
+      "tienlen_friends",
+      "tienlen_invites",
+      "tienlen_voice"
+    ];
+
+    const memoryFallback = {
+      tienlen_profiles: [],
+      tienlen_rooms: [],
+      tienlen_friends: [],
+      tienlen_invites: [],
+      tienlen_voice: []
+    };
+
+    const originalFetch = window.fetch.bind(window);
+    let globalErrorSetter = null;
+
+    function showErrorBanner(msg) {
+      if (typeof globalErrorSetter === "function") {
+        globalErrorSetter(String(msg || "Lỗi đồng bộ dữ liệu"));
+      }
+    }
+
+    function hasValidSupabaseConfig() {
+      return (
+        SUPABASE_CONFIG.url.startsWith("https://") &&
+        SUPABASE_CONFIG.anonKey &&
+        !SUPABASE_CONFIG.anonKey.includes("REPLACE_WITH_YOUR_KEY")
+      );
+    }
+
+    async function sbRequest(collection, method = "GET", { id, query = "", body, prefer } = {}) {
+      if (!hasValidSupabaseConfig()) {
+        const list = memoryFallback[collection] || [];
+        if (method === "GET") return id ? list.filter((r) => r.id === id) : list;
+        if (method === "POST") {
+          const rows = Array.isArray(body) ? body : [body];
+          rows.forEach((row) => {
+            const idx = list.findIndex((r) => r.id === row.id);
+            if (idx >= 0) list[idx] = { ...list[idx], ...row };
+            else list.push(row);
+          });
+          return rows;
+        }
+        if (method === "PATCH") {
+          const idx = list.findIndex((r) => r.id === id);
+          if (idx >= 0) list[idx] = { ...list[idx], ...body };
+          return idx >= 0 ? [list[idx]] : [];
+        }
+        if (method === "DELETE") {
+          memoryFallback[collection] = list.filter((r) => r.id !== id);
+          return [];
+        }
+        return list;
+      }
+
+      const baseUrl = SUPABASE_CONFIG.url.replace(/\/rest\/v1\/?$/, "") + "/rest/v1";
+      const endpoint = `${baseUrl}/${collection}${id ? `?id=eq.${encodeURIComponent(id)}` : query ? `?${query}` : ""}`;
+      const res = await originalFetch(endpoint, {
+        method,
+        headers: {
+          apikey: SUPABASE_CONFIG.anonKey,
+          Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+          "Content-Type": "application/json",
+          Prefer: prefer || (method === "POST" ? "resolution=merge-duplicates,return=representation" : "return=representation")
+        },
+        body: body ? JSON.stringify(body) : undefined
+      });
+
+      if (!res.ok) {
+        const txt = await res.text().catch(() => "");
+        throw new Error(`Supabase ${collection} [${res.status}]: ${txt || res.statusText}`);
+      }
+      if (res.status === 204) return [];
+      return res.json();
+    }
+
+    const dbClient = {
+      list: (collection, query = "order=updated_at.desc.nullslast&limit=100") =>
+        sbRequest(collection, "GET", { query }),
+      getById: async (collection, id) => {
+        const rows = await sbRequest(collection, "GET", { id });
+        return Array.isArray(rows) && rows.length ? rows[0] : null;
+      },
+      insert: (collection, record) =>
+        sbRequest(collection, "POST", { body: record }),
+      update: (collection, id, patch) =>
+        sbRequest(collection, "PATCH", { id, body: patch }),
+      remove: (collection, id) =>
+        sbRequest(collection, "DELETE", { id })
+    };
+
+    // Ghi đè window.fetch cho /api/db — sửa lỗi scope biến `args` trong catch
+    window.fetch = async (input, init = {}) => {
+      const url = typeof input === "string" ? input : input?.url || "";
+      if (!url.includes("/api/db")) {
+        return originalFetch(input, init);
+      }
+
+      let args = null;
+      let collection = "";
+
+      try {
+        args = typeof init.body === "string" ? JSON.parse(init.body) : init.body || {};
+        collection = args?.collection || "";
+        if (!COLLECTIONS.includes(collection)) {
+          throw new Error(`Collection không hợp lệ: ${collection}`);
+        }
+
+        const action = args?.action || "list";
+        let data = null;
+
+        if (action === "list") data = await dbClient.list(collection, args?.query);
+        else if (action === "get") data = await dbClient.getById(collection, args?.id);
+        else if (action === "insert") data = await dbClient.insert(collection, args?.record);
+        else if (action === "update") data = await dbClient.update(collection, args?.id, args?.patch);
+        else if (action === "delete") data = await dbClient.remove(collection, args?.id);
+        else throw new Error(`Action không hỗ trợ: ${action}`);
+
+        return new Response(JSON.stringify({ ok: true, data }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        });
+      } catch (err) {
+        if (collection !== "tienlen_profiles") {
+          showErrorBanner(err?.message || "Lỗi kết nối Supabase");
+        }
+        return new Response(JSON.stringify({ ok: false, error: err?.message || "Lỗi DB" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+    };
+
+    // Fixed ensureMyProfile: bỏ return sớm ở đầu hàm
+    async function ensureMyProfile(me, records = []) {
+      const list = Array.isArray(records) ? [...records] : [];
+      const existing = list.find((r) => r.id === me.id);
+      if (existing) {
+        return list;
+      }
+      const profile = {
+        id: me.id,
+        name: me.name || "Người chơi",
+        avatar: me.avatar || "🎴",
+        coins: 20000,
+        wins: 0,
+        games: 0,
+        updated_at: new Date().toISOString()
+      };
+      await dbClient.insert("tienlen_profiles", profile);
+      list.unshift(profile);
+      return list;
+    }
+
+    // Giảm race condition khi cập nhật phòng bằng cách đọc bản mới nhất + merge
+    async function safeUpdateRoom(roomId, patchOrUpdater) {
+      const latest = await dbClient.getById("tienlen_rooms", roomId);
+      if (!latest) return null;
+      const patch = typeof patchOrUpdater === "function" ? patchOrUpdater(latest) : patchOrUpdater;
+      const nextRoom = {
+        ...latest,
+        ...patch,
+        version: (latest.version || 0) + 1,
+        updated_at: new Date().toISOString()
+      };
+      const rows = await dbClient.update("tienlen_rooms", roomId, nextRoom);
+      return rows?.[0] || nextRoom;
+    }
+
+    // =========================================================
+    // 2. CARD & GAME LOGIC (TIẾN LÊN, SÂM, BẦU CUA)
+    // =========================================================
+    const RANKS = ["3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A", "2"];
+    const SUITS = ["♠", "♣", "♦", "♥"];
+    const MASCOTS = [
+      { key: "bau", label: "Bầu", icon: "🍐" },
+      { key: "cua", label: "Cua", icon: "🦀" },
+      { key: "tom", label: "Tôm", icon: "🦐" },
+      { key: "ca", label: "Cá", icon: "🐟" },
+      { key: "ga", label: "Gà", icon: "🐓" },
+      { key: "nai", label: "Nai", icon: "🦌" }
+    ];
+
+    function createDeck() {
+      const deck = [];
+      for (let r = 0; r < RANKS.length; r++) {
+        for (let s = 0; s < SUITS.length; s++) {
+          deck.push({ id: `${RANKS[r]}${SUITS[s]}`, rank: r, suit: SUITS[s], label: RANKS[r] });
+        }
+      }
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function sortCards(cards) {
+      return [...cards].sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit)));
+    }
+
+    function isConsecutivePairSequence(cards) {
+      if (cards.length < 6 || cards.length % 2 !== 0) return false;
+      const pairs = cards.length / 2;
+      for (let i = 0; i < pairs; i++) {
+        const a = cards[i * 2];
+        const b = cards[i * 2 + 1];
+        if (a.rank !== b.rank || a.rank >= 12) return false;
+        if (i > 0 && a.rank !== cards[(i - 1) * 2].rank + 1) return false;
+      }
+      return true;
+    }
+
+    function isStraight(cards) {
+      if (cards.length < 3) return false;
+      const s = sortCards(cards);
+      if (s.some((c) => c.rank === 12)) return false; // không chứa 2
+      for (let i = 1; i < s.length; i++) {
+        if (s[i].rank !== s[i - 1].rank + 1) return false;
+      }
+      return true;
+    }
+
+    function classifyCombo(cards, mode = "tienlen") {
+      if (!cards || cards.length === 0) return null;
+      const s = sortCards(cards);
+      const n = s.length;
+      const sameRank = s.every((c) => c.rank === s[0].rank);
+
+      if (n === 1) return { type: "single", rank: s[0].rank, suit: SUITS.indexOf(s[0].suit), len: 1 };
+      if (n === 2 && sameRank) return { type: "pair", rank: s[0].rank, suit: SUITS.indexOf(s[0].suit), len: 2 };
+      if (n === 3 && sameRank) return { type: "triple", rank: s[0].rank, suit: 3, len: 3 };
+      if (n === 4 && sameRank) return { type: "four", rank: s[0].rank, suit: 3, len: 4 };
+      if (isStraight(s)) return { type: "straight", rank: s[n - 1].rank, suit: SUITS.indexOf(s[n - 1].suit), len: n };
+
+      if (mode === "tienlen" && isConsecutivePairSequence(s)) {
+        return { type: "seq_pair", rank: s[n - 1].rank, suit: SUITS.indexOf(s[n - 1].suit), len: n };
+      }
+      return null;
+    }
+
+    function canBeatCombo(nextCards, prevCombo, mode = "tienlen") {
+      const next = classifyCombo(nextCards, mode);
+      if (!next) return false;
+      if (!prevCombo) return true;
+
+      // Chặt heo / chặt hàng
+      if (prevCombo.type === "single" && prevCombo.rank === 12) {
+        if (next.type === "four") return true;
+        if (mode === "tienlen" && next.type === "seq_pair" && next.len >= 6) return true;
+      }
+      if (mode === "tienlen" && prevCombo.type === "seq_pair") {
+        if (next.type === "four") return true;
+        if (next.type === "seq_pair" && next.len > prevCombo.len) return true;
+      }
+      if (prevCombo.type === "four" && next.type === "four") {
+        return next.rank > prevCombo.rank;
+      }
+
+      if (next.type !== prevCombo.type || next.len !== prevCombo.len) return false;
+      if (next.rank !== prevCombo.rank) return next.rank > prevCombo.rank;
+      return mode === "tienlen" ? next.suit > prevCombo.suit : false;
+    }
+
+    function pickBotMove(hand, prevCombo, mode) {
+      const sorted = sortCards(hand);
+      if (!prevCombo) {
+        return [sorted[0]];
+      }
+      if (prevCombo.type === "single") {
+        const hit = sorted.find((c) => canBeatCombo([c], prevCombo, mode));
+        return hit ? [hit] : null;
+      }
+      if (prevCombo.type === "pair") {
+        for (let i = 0; i < sorted.length - 1; i++) {
+          const pair = [sorted[i], sorted[i + 1]];
+          if (canBeatCombo(pair, prevCombo, mode)) return pair;
+        }
+        return null;
+      }
+      if (prevCombo.type === "triple") {
+        for (let i = 0; i < sorted.length - 2; i++) {
+          const trip = [sorted[i], sorted[i + 1], sorted[i + 2]];
+          if (canBeatCombo(trip, prevCombo, mode)) return trip;
+        }
+        return null;
+      }
+      return null;
+    }
+
+    function rollBauCuaDice() {
+      return [0, 1, 2].map(() => MASCOTS[Math.floor(Math.random() * MASCOTS.length)]);
+    }
+
+    function PlayingCard({ card, selected, onClick, small = false }) {
+      const isRed = card.suit === "♦" || card.suit === "♥";
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          className={`relative select-none rounded-xl bg-white border border-rose-200 card-shadow animate-card transition-transform flex flex-col justify-between ${
+            small ? "w-10 h-14 p-1 text-xs" : "w-14 h-20 sm:w-16 sm:h-24 p-1.5 text-sm"
+          } ${selected ? "-translate-y-3 ring-2 ring-rose-500 bg-rose-50" : "hover:-translate-y-1"} ${
+            isRed ? "text-rose-600" : "text-slate-900"
+          }`}
+        >
+          <span className="font-bold leading-none self-start">{card.label}{card.suit}</span>
+          <span className={`self-center leading-none ${small ? "text-base" : "text-2xl"}`}>{card.suit}</span>
+          <span className="font-bold leading-none self-end rotate-180">{card.label}{card.suit}</span>
+        </button>
+      );
+    }
+
+    // =========================================================
+    // 3. MAIN APP
+    // =========================================================
+    function App() {
+      const [me, setMe] = useState(() => {
+        const savedId = localStorage.getItem("bai_online_uid") || `u_${Math.random().toString(36).slice(2, 8)}`;
+        localStorage.setItem("bai_online_uid", savedId);
+        return {
+          id: savedId,
+          name: localStorage.getItem("bai_online_name") || `Khách_${savedId.slice(-4)}`,
+          avatar: localStorage.getItem("bai_online_avatar") || "🌸"
+        };
+      });
+      const [nameInput, setNameInput] = useState(() => localStorage.getItem("bai_online_name") || "");
+      const [roomCodeInput, setRoomCodeInput] = useState("");
+      const [betAmount, setBetAmount] = useState(1000);
+
+      const [tab, setTab] = useState("lobby"); // lobby | table | baucua | social
+      const [mode, setMode] = useState("tienlen"); // tienlen | sam
+      const [profiles, setProfiles] = useState([]);
+      const [rooms, setRooms] = useState([]);
+      const [friends, setFriends] = useState([]);
+      const [invites, setInvites] = useState([]);
+      const [messages, setMessages] = useState([]);
+      const [chatInput, setChatInput] = useState("");
+      const [errorBanner, setErrorBanner] = useState("");
+
+      // Room & Card state
+      const [activeRoomId, setActiveRoomId] = useState(null);
+      const [hand, setHand] = useState([]);
+      const [selectedIds, setSelectedIds] = useState([]);
+      const [tablePile, setTablePile] = useState([]);
+      const [lastCombo, setLastCombo] = useState(null);
+      const [turnIndex, setTurnIndex] = useState(0);
+      const [seats, setSeats] = useState([]);
+      const [matchBet, setMatchBet] = useState(1000);
+      const [matchEnded, setMatchEnded] = useState(false);
+      const [matchSummary, setMatchSummary] = useState(null);
+      const [statusMsg, setStatusMsg] = useState("Sẵn sàng vào bàn.");
+
+      // Bau Cua state
+      const [bcBets, setBcBets] = useState({});
+      const [bcDice, setBcDice] = useState([MASCOTS[0], MASCOTS[1], MASCOTS[2]]);
+      const [bcCoverY, setBcCoverY] = useState(0);
+      const [bcHistory, setBcHistory] = useState([]);
+      const dragStartRef = useRef(null);
+
+      // Voice recognition
+      const [listening, setListening] = useState(false);
+
+      useEffect(() => {
+        globalErrorSetter = setErrorBanner;
+      }, []);
+
+      const myProfile = useMemo(
+        () => profiles.find((p) => p.id === me.id) || { id: me.id, name: me.name, avatar: me.avatar, coins: 20000, wins: 0, games: 0 },
+        [profiles, me]
+      );
+
+      async function syncAll() {
+        try {
+          const [pRes, rRes, fRes, iRes, vRes] = await Promise.all([
+            fetch("/api/db", { method: "POST", body: JSON.stringify({ collection: "tienlen_profiles", action: "list" }) }).then((r) => r.json()),
+            fetch("/api/db", { method: "POST", body: JSON.stringify({ collection: "tienlen_rooms", action: "list" }) }).then((r) => r.json()),
+            fetch("/api/db", { method: "POST", body: JSON.stringify({ collection: "tienlen_friends", action: "list" }) }).then((r) => r.json()),
+            fetch("/api/db", { method: "POST", body: JSON.stringify({ collection: "tienlen_invites", action: "list" }) }).then((r) => r.json()),
+            fetch("/api/db", { method: "POST", body: JSON.stringify({ collection: "tienlen_voice", action: "list" }) }).then((r) => r.json())
+          ]);
+
+          let nextProfiles = Array.isArray(pRes?.data) ? pRes.data : [];
+          nextProfiles = await ensureMyProfile(me, nextProfiles);
+          setProfiles(nextProfiles);
+          if (Array.isArray(rRes?.data)) setRooms(rRes.data);
+          if (Array.isArray(fRes?.data)) setFriends(fRes.data);
+          if (Array.isArray(iRes?.data)) setInvites(iRes.data);
+          if (Array.isArray(vRes?.data)) setMessages(vRes.data.slice(-20));
+        } catch (e) {
+          showErrorBanner(e?.message || "Không tải được dữ liệu Supabase");
+        }
+      }
+
+      useEffect(() => {
+        syncAll();
+        const t1 = setInterval(syncAll, 3500);
+        return () => clearInterval(t1);
+      }, []);
+
+      async function adjustCoins(delta, won = false) {
+        const nextCoins = Math.max(0, (myProfile.coins || 0) + delta);
+        const patch = {
+          coins: nextCoins,
+          games: (myProfile.games || 0) + 1,
+          wins: (myProfile.wins || 0) + (won ? 1 : 0),
+          updated_at: new Date().toISOString()
+        };
+        setProfiles((prev) => prev.map((p) => (p.id === me.id ? { ...p, ...patch } : p)));
+        await dbClient.update("tienlen_profiles", me.id, patch).catch(() => {});
+      }
+
+      async function saveDisplayName() {
+        const clean = nameInput.trim();
+        if (!clean) {
+          setStatusMsg("Vui lòng nhập tên hiển thị.");
+          return;
+        }
+        localStorage.setItem("bai_online_name", clean);
+        setMe((prev) => ({ ...prev, name: clean }));
+        setProfiles((prev) => prev.map((p) => (p.id === me.id ? { ...p, name: clean } : p)));
+        await dbClient.update("tienlen_profiles", me.id, {
+          name: clean,
+          updated_at: new Date().toISOString()
+        }).catch(() => {});
+        setStatusMsg(`✅ Đã đổi tên thành: ${clean}`);
+      }
+
+      async function createRoom() {
+        const id = `room_${Math.random().toString(36).slice(2, 7)}`;
+        const room = {
+          id,
+          code: String(Math.floor(1000 + Math.random() * 9000)),
+          host_id: me.id,
+          mode,
+          bet: Number(betAmount) || 1000,
+          status: "waiting",
+          players: [{ id: me.id, name: me.name, isBot: false }],
+          updated_at: new Date().toISOString()
+        };
+        await dbClient.insert("tienlen_rooms", room).catch(() => {});
+        setActiveRoomId(id);
+        startCardMatch(room.players, mode, room.bet);
+        setTab("table");
+      }
+
+      async function joinRoomByCode(codeToJoin) {
+        const code = String(codeToJoin || roomCodeInput).trim();
+        if (!code) {
+          setStatusMsg("Nhập mã phòng 4 số để vào chơi cùng bạn.");
+          return;
+        }
+        const target = rooms.find((r) => String(r.code) === code);
+        if (!target) {
+          setStatusMsg(`Không tìm thấy phòng #${code}.`);
+          return;
+        }
+        const existingPlayers = Array.isArray(target.players) ? target.players : [];
+        const alreadyIn = existingPlayers.some((p) => p.id === me.id);
+        const nextPlayers = alreadyIn
+          ? existingPlayers
+          : [...existingPlayers.slice(0, 3), { id: me.id, name: me.name, isBot: false }];
+        await safeUpdateRoom(target.id, { players: nextPlayers }).catch(() => {});
+        setActiveRoomId(target.id);
+        setBetAmount(Number(target.bet) || 1000);
+        startCardMatch(nextPlayers, target.mode || "tienlen", Number(target.bet) || 1000);
+        setRoomCodeInput("");
+        setTab("table");
+      }
+
+      async function inviteFriendToRoom(friendId, friendName) {
+        if (!activeRoomId) {
+          setStatusMsg("Hãy tạo hoặc vào 1 phòng trước khi mời bạn.");
+          return;
+        }
+        const curRoom = rooms.find((r) => r.id === activeRoomId);
+        const invite = {
+          id: `inv_${Date.now()}`,
+          from_id: me.id,
+          to_id: friendId,
+          room_id: activeRoomId,
+          status: "pending",
+          updated_at: new Date().toISOString()
+        };
+        setInvites((prev) => [invite, ...prev]);
+        await dbClient.insert("tienlen_invites", invite).catch(() => {});
+        setStatusMsg(`📨 Đã gửi lời mời tới ${friendName} (phòng #${curRoom?.code || activeRoomId.slice(-4)})`);
+      }
+
+      function calcThoiHeoPenalty(cards, stake) {
+        if (!Array.isArray(cards) || cards.length === 0) return { count: 0, penalty: 0, details: [] };
+        const pigs = cards.filter((c) => c.rank === 12);
+        let penalty = 0;
+        const details = [];
+        pigs.forEach((p) => {
+          const isRed = p.suit === "♦" || p.suit === "♥";
+          const mult = isRed ? 4 : 2;
+          const amt = stake * mult;
+          penalty += amt;
+          details.push(`${p.label}${p.suit} (-${amt.toLocaleString()})`);
+        });
+        return { count: pigs.length, penalty, details };
+      }
+
+      function settleMatchWinner(winnerIndex, finalSeats, finalHumanHand, stake) {
+        const playersCount = Math.max(2, finalSeats.length);
+        const basePot = stake * playersCount;
+        const loserPenalties = [];
+        let totalPenaltyCollected = 0;
+
+        finalSeats.forEach((s, idx) => {
+          if (idx === winnerIndex) return;
+          const remCards = idx === 0 ? finalHumanHand : (s.botHand || []);
+          const info = calcThoiHeoPenalty(remCards, stake);
+          if (info.count > 0) {
+            totalPenaltyCollected += info.penalty;
+            loserPenalties.push({
+              name: s.name,
+              cards: info.details.join(", "),
+              penalty: info.penalty
+            });
+          }
+        });
+
+        const winner = finalSeats[winnerIndex] || { name: "Người chơi", isBot: false };
+        const totalPayout = basePot + totalPenaltyCollected;
+
+        if (winnerIndex === 0) {
+          // Người chơi nhất ăn cả: nhận tổng pot + tiền thối heo của đối thủ
+          const netGain = totalPayout - stake;
+          adjustCoins(netGain, true);
+          setStatusMsg(`🎉 Nhất ăn cả! ${winner.name} nhận ${totalPayout.toLocaleString()} xu (lãi +${netGain.toLocaleString()}).`);
+        } else {
+          const myPenaltyInfo = calcThoiHeoPenalty(finalHumanHand, stake);
+          const myLoss = stake + myPenaltyInfo.penalty;
+          adjustCoins(-myLoss, false);
+          setStatusMsg(`💥 ${winner.name} nhất ăn cả! Bạn mất ${myLoss.toLocaleString()} xu${myPenaltyInfo.count ? ` (gồm thối heo ${myPenaltyInfo.details.join(", ")})` : ""}.`);
+        }
+
+        setMatchEnded(true);
+        setMatchSummary({
+          winnerName: winner.name,
+          winnerIsBot: !!winner.isBot,
+          basePot,
+          totalPenaltyCollected,
+          totalPayout,
+          stake,
+          loserPenalties
+        });
+      }
+
+      function startCardMatch(playersList, matchMode, roomBet) {
+        const stake = Number(roomBet ?? matchBet ?? betAmount) || 1000;
+        const list = playersList && playersList.length ? playersList : [{ id: me.id, name: me.name, isBot: false }];
+        const deck = createDeck();
+        const perHand = matchMode === "sam" ? 10 : 13;
+        const playerHands = list.map((_, idx) => sortCards(deck.slice(idx * perHand, (idx + 1) * perHand)));
+        const enriched = list.map((p, i) => ({
+          ...p,
+          cardsCount: playerHands[i].length,
+          botHand: p.isBot ? playerHands[i] : undefined
+        }));
+        setMatchBet(stake);
+        setMatchEnded(false);
+        setMatchSummary(null);
+        setSeats(enriched);
+        setHand(playerHands[0] || []);
+        setSelectedIds([]);
+        setTablePile([]);
+        setLastCombo(null);
+        setTurnIndex(0);
+        const pot = stake * Math.max(2, enriched.length);
+        setStatusMsg(
+          matchMode === "sam"
+            ? `Ván Sâm bắt đầu! Pot nhất ăn cả: ${pot.toLocaleString()} xu.`
+            : `Ván Tiến Lên bắt đầu! Pot nhất ăn cả: ${pot.toLocaleString()} xu.`
+        );
+      }
+
+      function addBotToRoom() {
+        if (seats.length >= 4) return;
+        const botNames = ["Bot Mèo", "Bot Cún", "Bot Thỏ", "Bot Gấu"];
+        const bot = {
+          id: `bot_${Date.now()}_${seats.length}`,
+          name: botNames[seats.length % botNames.length],
+          isBot: true,
+          cardsCount: mode === "sam" ? 10 : 13,
+          botHand: sortCards(createDeck().slice(0, mode === "sam" ? 10 : 13))
+        };
+        const nextSeats = [...seats, bot];
+        setSeats(nextSeats);
+        if (activeRoomId) {
+          safeUpdateRoom(activeRoomId, { players: nextSeats.map(({ id, name, isBot }) => ({ id, name, isBot })) }).catch(() => {});
+        }
+      }
+
+      function toggleSelect(id) {
+        setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+      }
+
+      function playSelectedCards() {
+        if (turnIndex !== 0) {
+          setStatusMsg("Chưa tới lượt của bạn!");
+          return;
+        }
+        const chosen = hand.filter((c) => selectedIds.includes(c.id));
+        if (!canBeatCombo(chosen, lastCombo, mode)) {
+          setStatusMsg("Bộ bài không hợp lệ hoặc không chặn được bài hiện tại.");
+          return;
+        }
+        const combo = classifyCombo(chosen, mode);
+        const remaining = hand.filter((c) => !selectedIds.includes(c.id));
+        setHand(remaining);
+        setSelectedIds([]);
+        setTablePile(chosen);
+        setLastCombo(combo);
+
+        const nextSeats = seats.map((s, i) => (i === 0 ? { ...s, cardsCount: remaining.length } : s));
+        setSeats(nextSeats);
+
+        if (remaining.length === 0) {
+          settleMatchWinner(0, nextSeats, remaining, matchBet);
+          return;
+        }
+        advanceTurn(nextSeats, 0, combo);
+      }
+
+      function passTurn() {
+        if (turnIndex !== 0) return;
+        setSelectedIds([]);
+        setStatusMsg("Bạn bỏ lượt.");
+        advanceTurn(seats, 0, lastCombo);
+      }
+
+      function advanceTurn(currentSeats, currentIdx, currentCombo) {
+        if (!currentSeats.length) return;
+        let nextIdx = (currentIdx + 1) % currentSeats.length;
+        let activeCombo = currentCombo;
+        if (nextIdx === 0) {
+          activeCombo = null;
+          setLastCombo(null);
+        }
+        setTurnIndex(nextIdx);
+
+        const actor = currentSeats[nextIdx];
+        if (actor && actor.isBot) {
+          setTimeout(() => {
+            const botCards = actor.botHand || [];
+            const move = pickBotMove(botCards, activeCombo, mode);
+            if (move && move.length) {
+              const nextBotHand = botCards.filter((c) => !move.some((m) => m.id === c.id));
+              const nextCombo = classifyCombo(move, mode);
+              setTablePile(move);
+              setLastCombo(nextCombo);
+              const updatedSeats = currentSeats.map((s, i) =>
+                i === nextIdx ? { ...s, botHand: nextBotHand, cardsCount: nextBotHand.length } : s
+              );
+              setSeats(updatedSeats);
+              setStatusMsg(`${actor.name} đánh ${move.map((c) => c.label + c.suit).join(" ")}`);
+              if (nextBotHand.length === 0) {
+                settleMatchWinner(nextIdx, updatedSeats, hand, matchBet);
+                return;
+              }
+              advanceTurn(updatedSeats, nextIdx, nextCombo);
+            } else {
+              setStatusMsg(`${actor.name} bỏ lượt.`);
+              advanceTurn(currentSeats, nextIdx, activeCombo);
+            }
+          }, 650);
+        }
+      }
+
+      function placeBcBet(key, amount) {
+        if ((myProfile.coins || 0) < amount) {
+          setStatusMsg("Không đủ xu để đặt Bầu Cua.");
+          return;
+        }
+        setBcBets((prev) => ({ ...prev, [key]: (prev[key] || 0) + amount }));
+        adjustCoins(-amount, false);
+      }
+
+      function rollBauCua() {
+        const dice = rollBauCuaDice();
+        setBcDice(dice);
+        setBcCoverY(-110);
+
+        let payout = 0;
+        Object.entries(bcBets).forEach(([key, bet]) => {
+          const matches = dice.filter((d) => d.key === key).length;
+          if (matches > 0) payout += bet * (matches + 1);
+        });
+
+        if (payout > 0) {
+          adjustCoins(payout, true);
+          setStatusMsg(`🎲 Trúng Bầu Cua! Nhận ${payout.toLocaleString()} xu.`);
+        } else {
+          setStatusMsg("🎲 Ván này chưa trúng, kéo bát lại để chơi tiếp.");
+        }
+        setBcHistory((prev) => [{ id: Date.now(), dice, payout }, ...prev.slice(0, 9)]);
+        setBcBets({});
+      }
+
+      async function sendChat(text) {
+        const content = (text || chatInput).trim();
+        if (!content) return;
+        const msg = {
+          id: `v_${Date.now()}`,
+          sender_id: me.id,
+          sender_name: me.name,
+          text: content,
+          updated_at: new Date().toISOString()
+        };
+        setMessages((prev) => [...prev.slice(-19), msg]);
+        setChatInput("");
+        await dbClient.insert("tienlen_voice", msg).catch(() => {});
+      }
+
+      function toggleVoice() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          setStatusMsg("Trình duyệt không hỗ trợ nhận diện giọng nói.");
+          return;
+        }
+        const rec = new SpeechRec();
+        rec.lang = "vi-VN";
+        rec.onstart = () => setListening(true);
+        rec.onend = () => setListening(false);
+        rec.onresult = (ev) => {
+          const transcript = ev.results?.[0]?.[0]?.transcript || "";
+          if (transcript) sendChat(transcript);
+        };
+        rec.start();
+      }
+
+      return (
+        <div className="min-h-screen max-w-4xl mx-auto p-3 sm:p-5 flex flex-col gap-3">
+          {/* Header */}
+          <header className="rounded-2xl bg-white/85 backdrop-blur border border-rose-100 p-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center text-xl">🃏</div>
+              <div>
+                <h1 className="font-extrabold text-base sm:text-lg leading-tight">Đánh Bài Online</h1>
+                <p className="text-xs text-slate-500">{myProfile.name} • {Number(myProfile.coins || 0).toLocaleString()} xu • {myProfile.wins || 0} thắng</p>
+              </div>
+            </div>
+            <nav className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+              {[
+                ["lobby", "Sảnh"],
+                ["table", "Bàn Bài"],
+                ["baucua", "Bầu Cua"],
+                ["social", "Bạn Bè"]
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => setTab(id)}
+                  className={`px-3 py-1.5 rounded-xl transition ${
+                    tab === id ? "bg-rose-500 text-white shadow" : "bg-rose-50 text-rose-800 hover:bg-rose-100"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </header>
+
+          {errorBanner && (
+            <div className="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-xs text-amber-900 flex items-center justify-between">
+              <span>{errorBanner}</span>
+              <button onClick={() => setErrorBanner("")} className="font-bold ml-3">✕</button>
+            </div>
+          )}
+
+          {/* Lobby */}
+          {tab === "lobby" && (
+            <section className="rounded-3xl bg-white/85 border border-rose-100 p-4 sm:p-6 flex flex-col gap-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold">Tạo phòng & chọn luật chơi</h2>
+                  <p className="text-xs text-slate-500">Backend Supabase REST (5 bảng tienlen_*) + fallback bộ nhớ tạm khi chưa điền key.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <select
+                    value={mode}
+                    onChange={(e) => setMode(e.target.value)}
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold"
+                  >
+                    <option value="tienlen">Tiến Lên (13 lá)</option>
+                    <option value="sam">Sâm Lốc (10 lá)</option>
+                  </select>
+                  <select
+                    value={betAmount}
+                    onChange={(e) => setBetAmount(Number(e.target.value))}
+                    className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold"
+                  >
+                    <option value={1000}>Cược 1.000 xu</option>
+                    <option value={5000}>Cược 5.000 xu</option>
+                    <option value={10000}>Cược 10.000 xu</option>
+                    <option value={50000}>Cược 50.000 xu</option>
+                  </select>
+                  <button
+                    onClick={createRoom}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 text-sm shadow"
+                  >
+                    + Tạo phòng
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="flex gap-2">
+                  <input
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="Đặt tên theo ý muốn..."
+                    className="flex-1 rounded-xl border border-rose-200 px-3 py-2 text-sm"
+                  />
+                  <button
+                    onClick={saveDisplayName}
+                    className="rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold px-4 py-2 text-sm"
+                  >
+                    Lưu tên
+                  </button>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={roomCodeInput}
+                    onChange={(e) => setRoomCodeInput(e.target.value)}
+                    placeholder="Nhập mã phòng bạn bè (4 số)..."
+                    className="flex-1 rounded-xl border border-emerald-200 px-3 py-2 text-sm"
+                  />
+                  <button
+                    onClick={() => joinRoomByCode()}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 text-sm"
+                  >
+                    Vào phòng
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {rooms.length === 0 ? (
+                  <div className="col-span-full rounded-2xl border border-dashed border-rose-200 p-6 text-center text-sm text-slate-500">
+                    Chưa có phòng nào trên Supabase. Bấm <b>+ Tạo phòng</b> để mở bàn ngay.
+                  </div>
+                ) : (
+                  rooms.map((r) => (
+                    <div key={r.id} className="rounded-2xl border border-rose-100 bg-rose-50/50 p-3.5 flex items-center justify-between">
+                      <div>
+                        <div className="font-bold text-sm">Phòng #{r.code || r.id.slice(-4)}</div>
+                        <div className="text-xs text-slate-500">Luật: {(r.mode || "tienlen").toUpperCase()} • {(r.players || []).length}/4 người</div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setActiveRoomId(r.id);
+                          startCardMatch(r.players?.length ? r.players : [{ id: me.id, name: me.name, isBot: false }], r.mode || "tienlen");
+                          setTab("table");
+                        }}
+                        className="rounded-xl bg-rose-500 text-white text-xs font-bold px-3 py-2"
+                      >
+                        Vào bàn
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* Card Table */}
+          {tab === "table" && (
+            <section className="felt-table rounded-3xl p-4 sm:p-6 text-white flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="bg-black/25 px-3 py-1.5 rounded-full font-semibold">{statusMsg}</span>
+                <div className="flex gap-2">
+                  <button onClick={addBotToRoom} className="bg-amber-400 text-slate-900 font-bold px-3 py-1.5 rounded-xl">
+                    + Thêm Bot
+                  </button>
+                  <button onClick={() => startCardMatch(seats.length ? seats : [{ id: me.id, name: me.name, isBot: false }], mode)} className="bg-white/20 font-bold px-3 py-1.5 rounded-xl">
+                    Chia lại
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {seats.map((s, idx) => (
+                  <div key={s.id} className={`rounded-2xl px-3 py-2 text-xs border ${idx === turnIndex ? "bg-amber-300/25 border-amber-300" : "bg-black/20 border-white/15"}`}>
+                    <div className="font-bold truncate">{s.name} {s.isBot ? "🤖" : ""}</div>
+                    <div className="opacity-80">{s.cardsCount ?? 0} lá</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="min-h-[112px] rounded-2xl bg-black/20 border border-white/15 p-3 flex flex-wrap items-center justify-center gap-2">
+                {tablePile.length === 0 ? (
+                  <span className="text-xs text-emerald-100/80">Chưa có bài trên chiếu</span>
+                ) : (
+                  tablePile.map((c) => <PlayingCard key={c.id} card={c} small />)
+                )}
+              </div>
+
+              {matchEnded && matchSummary && (
+                <div className="rounded-2xl bg-amber-50 text-slate-900 border-2 border-amber-300 p-4 flex flex-col gap-2 shadow-lg">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-extrabold">🏆 Kết thúc ván — {matchSummary.winnerName} nhất ăn cả!</div>
+                      <div className="text-xs text-slate-600">
+                        Pot gốc: {matchSummary.basePot.toLocaleString()} xu • Thối heo thu được: +{matchSummary.totalPenaltyCollected.toLocaleString()} xu • Tổng ăn: {matchSummary.totalPayout.toLocaleString()} xu
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => startCardMatch(seats.length ? seats : [{ id: me.id, name: me.name, isBot: false }], mode, matchBet)}
+                      className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 text-sm shadow"
+                    >
+                      Bắt đầu lại
+                    </button>
+                  </div>
+                  {matchSummary.loserPenalties.length > 0 && (
+                    <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                      <b>Bắt lỗi thối heo:</b>{" "}
+                      {matchSummary.loserPenalties.map((lp) => `${lp.name} (${lp.cards})`).join(" • ")}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-1">
+                {hand.map((c) => (
+                  <PlayingCard key={c.id} card={c} selected={selectedIds.includes(c.id)} onClick={() => toggleSelect(c.id)} />
+                ))}
+              </div>
+
+              <div className="flex justify-center gap-2.5">
+                <button onClick={passTurn} className="rounded-xl bg-white/20 hover:bg-white/30 px-4 py-2 text-sm font-bold">
+                  Bỏ lượt
+                </button>
+                <button onClick={playSelectedCards} className="rounded-xl bg-rose-500 hover:bg-rose-600 px-5 py-2 text-sm font-extrabold shadow">
+                  Đánh bài ({selectedIds.length})
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* Bau Cua */}
+          {tab === "baucua" && (
+            <section className="rounded-3xl bg-white/90 border border-rose-100 p-4 sm:p-6 flex flex-col gap-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold">Bầu Cua Tôm Cá</h2>
+                  <p className="text-xs text-slate-500">Kéo/kéo lên bát hoặc bấm Xóc & Mở bát để tính thưởng.</p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      setBcCoverY(0);
+                      rollBauCua();
+                    }}
+                    className="rounded-xl bg-emerald-600 text-white font-bold px-4 py-2 text-sm"
+                  >
+                    🎲 Xóc & Mở bát
+                  </button>
+                  <button
+                    onClick={() => setBcCoverY((y) => (y === 0 ? -110 : 0))}
+                    className="rounded-xl bg-amber-100 text-amber-900 font-bold px-3 py-2 text-sm"
+                  >
+                    {bcCoverY === 0 ? "Nặn bát" : "Đậy bát"}
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className="relative h-28 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center gap-4 overflow-hidden select-none"
+                onPointerDown={(e) => { dragStartRef.current = e.clientY; }}
+                onPointerMove={(e) => {
+                  if (dragStartRef.current == null) return;
+                  const delta = Math.min(0, Math.max(-110, e.clientY - dragStartRef.current));
+                  setBcCoverY(delta);
+                }}
+                onPointerUp={() => { dragStartRef.current = null; }}
+              >
+                {bcDice.map((d, i) => (
+                  <div key={i} className="w-16 h-16 rounded-2xl bg-white shadow flex flex-col items-center justify-center border border-rose-100">
+                    <span className="text-2xl">{d.icon}</span>
+                    <span className="text-[11px] font-bold">{d.label}</span>
+                  </div>
+                ))}
+                <div
+                  style={{ transform: `translateY(${bcCoverY}px)` }}
+                  className="absolute inset-0 bg-gradient-to-br from-rose-400 to-amber-300 flex items-center justify-center text-white font-extrabold transition-transform duration-150"
+                >
+                  BÁT BẦU CUA (Kéo lên để nặn)
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                {MASCOTS.map((m) => (
+                  <button
+                    key={m.key}
+                    onClick={() => placeBcBet(m.key, 1000)}
+                    className="rounded-2xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 p-3 flex flex-col items-center gap-1"
+                  >
+                    <span className="text-3xl">{m.icon}</span>
+                    <span className="text-xs font-bold">{m.label}</span>
+                    <span className="text-[11px] text-rose-700 font-semibold">Cược: {(bcBets[m.key] || 0).toLocaleString()}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                <span className="font-bold text-slate-600">Lịch sử 10 ván:</span>
+                {bcHistory.map((h) => (
+                  <span key={h.id} className="px-2 py-1 rounded-lg bg-slate-100">
+                    {h.dice.map((d) => d.icon).join("")} ({h.payout > 0 ? `+${h.payout}` : "0"})
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Social & Voice Chat */}
+          {tab === "social" && (
+            <section className="rounded-3xl bg-white/90 border border-rose-100 p-4 sm:p-6 flex flex-col gap-4 shadow-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <h3 className="font-bold text-sm mb-2">Bảng xếp hạng xu</h3>
+                  <div className="space-y-1.5">
+                    {[...profiles]
+                      .sort((a, b) => (b.coins || 0) - (a.coins || 0))
+                      .slice(0, 8)
+                      .map((p, i) => (
+                        <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl bg-rose-50/70 px-3 py-2 text-xs">
+                          <span className="font-bold truncate">#{i + 1} {p.name}</span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-rose-700 font-semibold">{Number(p.coins || 0).toLocaleString()} xu</span>
+                            {p.id !== me.id && (
+                              <button
+                                onClick={() => inviteFriendToRoom(p.id, p.name)}
+                                className="rounded-lg bg-emerald-600 text-white px-2 py-1 font-bold"
+                              >
+                                Mời
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  <h3 className="font-bold text-sm mb-2">Chat & Mic tiếng Việt</h3>
+                  <div className="flex-1 min-h-[160px] max-h-[240px] overflow-y-auto rounded-2xl border border-rose-100 p-3 space-y-1.5 bg-rose-50/30 text-xs">
+                    {messages.map((m) => (
+                      <div key={m.id}>
+                        <span className="font-bold text-rose-700">{m.sender_name}: </span>
+                        <span>{m.text}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-1.5 mt-2">
+                    <input
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && sendChat()}
+                      placeholder="Nhập tin nhắn..."
+                      className="flex-1 rounded-xl border border-rose-200 px-3 py-2 text-xs"
+                    />
+                    <button onClick={toggleVoice} className={`rounded-xl px-3 py-2 text-xs font-bold ${listening ? "bg-rose-600 text-white" : "bg-amber-100 text-amber-900"}`}>
+                      {listening ? "Đang nghe" : "🎤"}
+                    </button>
+                    <button onClick={() => sendChat()} className="rounded-xl bg-rose-500 text-white px-3 py-2 text-xs font-bold">
+                      Gửi
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

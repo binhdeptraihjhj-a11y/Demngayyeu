@@ -449,6 +449,8 @@
       const [bcSettledMap, setBcSettledMap] = useState({});
       const [mpMatchId, setMpMatchId] = useState(null);
       const mpMatchIdRef = useRef(null);
+      const botTimerRef = useRef(null);
+      const handRef = useRef([]);
       const dragRef = useRef(null);
 
       // Voice recognition
@@ -456,6 +458,16 @@
 
       useEffect(() => {
         globalErrorSetter = setErrorBanner;
+      }, []);
+
+      useEffect(() => {
+        handRef.current = hand;
+      }, [hand]);
+
+      useEffect(() => {
+        return () => {
+          if (botTimerRef.current) clearTimeout(botTimerRef.current);
+        };
       }, []);
 
       const myProfile = useMemo(
@@ -501,9 +513,14 @@
         const humans = getRoomHumans(cur);
         const mp = getRoomMpState(cur);
 
+        const meFirstHumans = [
+          ...humans.filter((p) => String(p.id) === String(me.id)),
+          ...humans.filter((p) => String(p.id) !== String(me.id))
+        ];
+
         setSeats((prev) => {
           const prevBots = prev.filter((p) => p.isBot);
-          const mergedHumans = humans.map((p) => {
+          const mergedHumans = meFirstHumans.map((p) => {
             const old = prev.find((x) => String(x.id) === String(p.id));
             const syncedCount = mp?.countsById?.[p.id];
             return {
@@ -512,12 +529,7 @@
               botHand: old?.botHand
             };
           });
-          // Luôn xếp chính mình (me.id) ở vị trí đầu tiên (index 0) để không bao giờ bị khóa lượt
-          const meFirst = [
-            ...mergedHumans.filter((p) => String(p.id) === String(me.id)),
-            ...mergedHumans.filter((p) => String(p.id) !== String(me.id))
-          ];
-          return [...meFirst, ...prevBots].slice(0, 4);
+          return [...mergedHumans, ...prevBots].slice(0, 4);
         });
 
         if (mp && mp.matchId) {
@@ -531,8 +543,8 @@
           }
           if (Array.isArray(mp.tablePile)) setTablePile(mp.tablePile);
           if (mp.lastCombo !== undefined) setLastCombo(mp.lastCombo);
-          if (mp.turnId && humans.length > 1) {
-            const idx = humans.findIndex((p) => String(p.id) === String(mp.turnId));
+          if (mp.turnId && meFirstHumans.length > 1) {
+            const idx = meFirstHumans.findIndex((p) => String(p.id) === String(mp.turnId));
             if (idx >= 0) setTurnIndex(idx);
           }
           if (mp.winnerId && !matchEnded) {
@@ -764,8 +776,17 @@
       }
 
       function startCardMatch(playersList, matchMode, roomBet) {
+        if (botTimerRef.current) {
+          clearTimeout(botTimerRef.current);
+          botTimerRef.current = null;
+        }
         const stake = Number(roomBet ?? matchBet ?? betAmount) || 1000;
-        const list = playersList && playersList.length ? playersList : [{ id: me.id, name: me.name, isBot: false }];
+        const rawList = playersList && playersList.length ? playersList : [{ id: me.id, name: me.name, isBot: false }];
+        const cleanList = rawList.filter((p) => p && !p.bc_meta && !p.mp_state && p.id);
+        const list = [
+          ...cleanList.filter((p) => String(p.id) === String(me.id)),
+          ...cleanList.filter((p) => String(p.id) !== String(me.id))
+        ];
         const deck = createDeck();
         const perHand = matchMode === "sam" ? 10 : 13;
         const playerHands = list.map((_, idx) => sortCards(deck.slice(idx * perHand, (idx + 1) * perHand)));
@@ -822,17 +843,26 @@
       function addBotToRoom() {
         if (seats.length >= 4) return;
         const botNames = ["Bot Mèo", "Bot Cún", "Bot Thỏ", "Bot Gấu"];
+        const perHand = mode === "sam" ? 10 : 13;
         const bot = {
           id: `bot_${Date.now()}_${seats.length}`,
           name: botNames[seats.length % botNames.length],
           isBot: true,
-          cardsCount: mode === "sam" ? 10 : 13,
-          botHand: sortCards(createDeck().slice(0, mode === "sam" ? 10 : 13))
+          cardsCount: perHand,
+          botHand: sortCards(createDeck().slice(0, perHand))
         };
         const nextSeats = [...seats, bot];
         setSeats(nextSeats);
+        setStatusMsg(`Đã thêm ${bot.name} (${nextSeats.length}/4 người). Bấm "Bắt đầu" để chia lại bài.`);
         if (activeRoomId) {
-          safeUpdateRoom(activeRoomId, { players: nextSeats.map(({ id, name, isBot }) => ({ id, name, isBot })) }).catch(() => {});
+          safeUpdateRoom(activeRoomId, (latest) => {
+            const mpEntry = latest.players?.find((p) => p && p.mp_state);
+            const bcEntry = latest.players?.find((p) => p && p.bc_meta);
+            const nextPlayers = nextSeats.map(({ id, name, isBot }) => ({ id, name, isBot }));
+            if (mpEntry) nextPlayers.push(mpEntry);
+            if (bcEntry) nextPlayers.push(bcEntry);
+            return { players: nextPlayers };
+          }).catch(() => {});
         }
       }
 
@@ -910,7 +940,8 @@
 
         const actor = currentSeats[nextIdx];
         if (actor && actor.isBot) {
-          setTimeout(() => {
+          if (botTimerRef.current) clearTimeout(botTimerRef.current);
+          botTimerRef.current = setTimeout(() => {
             const botCards = actor.botHand && actor.botHand.length ? actor.botHand : sortCards(createDeck().slice(0, mode === "sam" ? 10 : 13));
             const move = pickBotMove(botCards, activeCombo, mode);
             if (move && move.length) {
@@ -924,7 +955,7 @@
               setSeats(updatedSeats);
               setStatusMsg(`${actor.name} đánh ${move.map((c) => c.label + c.suit).join(" ")}`);
               if (nextBotHand.length === 0) {
-                settleMatchWinner(nextIdx, updatedSeats, hand, matchBet);
+                settleMatchWinner(nextIdx, updatedSeats, handRef.current, matchBet);
                 return;
               }
               advanceTurn(updatedSeats, nextIdx, nextCombo);

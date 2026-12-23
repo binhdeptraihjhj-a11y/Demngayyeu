@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Đánh Bài Online v22 — Tiến Lên • Sâm • Bầu Cua</title>
+  <title>Đánh Bài Online v23 — Tiến Lên • Sâm • Bầu Cua</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -617,6 +617,24 @@
         });
 
         if (mp && mp.matchId && mp.dealt === true) {
+          const syncedBots = Array.isArray(mp.bots) ? mp.bots : [];
+          if (syncedBots.length) {
+            setSeats((prev) => {
+              const prevHumans = prev.filter((p) => !p.isBot);
+              const mergedBots = syncedBots.map((b, i) => {
+                const old = prev.find((x) => String(x.id) === String(b.id));
+                const cnt = mp?.countsById?.[b.id];
+                return {
+                  ...b,
+                  isBot: true,
+                  name: b.name || ["Bot Mèo", "Bot Cún", "Bot Thỏ", "Bot Gấu"][i % 4],
+                  cardsCount: cnt ?? old?.cardsCount ?? (cur.mode === "sam" ? 10 : 13),
+                  botHand: botHandsRef.current[b.id] || old?.botHand || sortCards(createDeck().slice(0, cur.mode === "sam" ? 10 : 13))
+                };
+              });
+              return [...prevHumans, ...mergedBots].slice(0, 4);
+            });
+          }
           if (mp.matchId !== mpMatchIdRef.current) {
             mpMatchIdRef.current = mp.matchId;
             setMpMatchId(mp.matchId);
@@ -630,12 +648,24 @@
             }
             setStatusMsg("🃏 Chủ phòng đã chia bài! Tới lượt đánh.");
           }
-          if (Array.isArray(mp.tablePile)) setTablePile(mp.tablePile);
+          if (Array.isArray(mp.tablePile)) {
+            setTablePile(mp.tablePile);
+            if (mp.tablePile.length === 0) setLastCombo(null);
+          }
           if (mp.lastCombo !== undefined) setLastCombo(mp.lastCombo);
+          if (mp.lastAction) setStatusMsg(mp.lastAction);
           if (mp.turnId) {
-            const curAllSeats = [...meFirstHumans, ...(seatsRef.current || []).filter((p) => p.isBot)].slice(0, 4);
+            const curAllSeats = [
+              ...meFirstHumans,
+              ...(syncedBots.length ? syncedBots : (seatsRef.current || []).filter((p) => p.isBot))
+            ].slice(0, 4);
             const idx = curAllSeats.findIndex((p) => String(p.id) === String(mp.turnId));
             if (idx >= 0) setTurnIndex(idx);
+            const turnActor = curAllSeats[idx];
+            if (turnActor && turnActor.isBot && String(cur.host_id) === String(me.id) && !botTimerRef.current) {
+              const prevIdx = (idx - 1 + curAllSeats.length) % curAllSeats.length;
+              advanceTurn(curAllSeats, prevIdx, mp.lastCombo || null);
+            }
           }
           if (mp.winnerId && !matchEnded) {
             const isMeWin = String(mp.winnerId) === String(me.id);
@@ -1081,8 +1111,9 @@
 
         if (activeRoomId) {
           const countsById = {};
-          nextSeats.filter((p) => !p.isBot).forEach((p) => { countsById[p.id] = p.cardsCount; });
-          const nextSeat = nextSeats[(1) % nextSeats.length];
+          nextSeats.forEach((p) => { countsById[p.id] = p.cardsCount; });
+          const nextSeat = nextSeats.length > 1 ? nextSeats[1] : nextSeats[0];
+          const botsForRoom = nextSeats.filter((p) => p.isBot).map(({ id, name, isBot }) => ({ id, name, isBot }));
           safeUpdateRoom(activeRoomId, (latest) => {
             const humans = getRoomHumans(latest);
             const bcEntry = latest.players?.find((p) => p && p.bc_meta);
@@ -1094,10 +1125,12 @@
               tablePile: chosen,
               lastCombo: combo,
               countsById,
+              bots: botsForRoom,
+              lastAction: `${me.name} đánh ${chosen.map((c) => c.label + c.suit).join(" ")}`,
               winnerId: remaining.length === 0 ? me.id : null,
               winnerName: remaining.length === 0 ? me.name : null
             };
-            const nextPlayers = [...humans, { id: "mp_state", mp_state: nextMp }];
+            const nextPlayers = [...humans, ...botsForRoom, { id: "mp_state", mp_state: nextMp }];
             if (bcEntry) nextPlayers.push(bcEntry);
             const isDone = remaining.length === 0;
             return {
@@ -1119,7 +1152,29 @@
         if (turnIndex !== 0) return;
         setSelectedIds([]);
         setStatusMsg("Bạn bỏ lượt.");
-        advanceTurn(seats, 0, lastCombo);
+        const curSeats = seatsRef.current.length ? seatsRef.current : seats;
+        const nextIdx = curSeats.length ? (1 % curSeats.length) : 0;
+        const nextSeat = curSeats[nextIdx];
+        if (activeRoomId && nextSeat) {
+          const resetCombo = nextSeat.id === me.id;
+          safeUpdateRoom(activeRoomId, (latest) => {
+            const humans = getRoomHumans(latest);
+            const bcEntry = latest.players?.find((p) => p && p.bc_meta);
+            const prevMp = getRoomMpState(latest) || {};
+            const nextMp = {
+              ...prevMp,
+              matchId: mpMatchIdRef.current || prevMp.matchId || `m_${Date.now()}`,
+              turnId: nextSeat.id,
+              lastCombo: resetCombo ? null : prevMp.lastCombo,
+              tablePile: resetCombo ? [] : prevMp.tablePile,
+              lastAction: `${me.name} bỏ lượt`
+            };
+            const nextPlayers = [...humans, { id: "mp_state", mp_state: nextMp }];
+            if (bcEntry) nextPlayers.push(bcEntry);
+            return { players: nextPlayers };
+          }).catch(() => {});
+        }
+        advanceTurn(curSeats, 0, lastCombo);
       }
 
       function advanceTurn(currentSeats, currentIdx, currentCombo) {
@@ -1156,6 +1211,36 @@
               seatsRef.current = updatedSeats;
               setSeats(updatedSeats);
               setStatusMsg(`${actor.name} đánh ${move.map((c) => c.label + c.suit).join(" ")}`);
+              if (activeRoomId) {
+                const countsById = {};
+                updatedSeats.forEach((p) => { countsById[p.id] = p.cardsCount; });
+                const afterBotSeat = updatedSeats[(nextIdx + 1) % updatedSeats.length];
+                const botsForRoom = updatedSeats.filter((p) => p.isBot).map(({ id, name, isBot }) => ({ id, name, isBot }));
+                safeUpdateRoom(activeRoomId, (latest) => {
+                  const humans = getRoomHumans(latest);
+                  const bcEntry = latest.players?.find((p) => p && p.bc_meta);
+                  const prevMp = getRoomMpState(latest) || {};
+                  const isDone = nextBotHand.length === 0;
+                  const nextMp = {
+                    ...prevMp,
+                    turnId: isDone ? null : (afterBotSeat?.id || me.id),
+                    tablePile: move,
+                    lastCombo: nextCombo,
+                    countsById,
+                    bots: botsForRoom,
+                    lastAction: `${actor.name} đánh ${move.map((c) => c.label + c.suit).join(" ")}`,
+                    winnerId: isDone ? actor.id : null,
+                    winnerName: isDone ? actor.name : null
+                  };
+                  const nextPlayers = [...humans, ...botsForRoom, { id: "mp_state", mp_state: nextMp }];
+                  if (bcEntry) nextPlayers.push(bcEntry);
+                  return {
+                    players: nextPlayers,
+                    status: isDone ? "finished" : "playing",
+                    finished_at: isDone ? new Date().toISOString() : null
+                  };
+                }).catch(() => {});
+              }
               if (nextBotHand.length === 0) {
                 settleMatchWinner(nextIdx, updatedSeats, handRef.current, matchBet);
                 return;

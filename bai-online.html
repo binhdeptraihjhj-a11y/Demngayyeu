@@ -441,6 +441,7 @@
       const [bcRoomCode, setBcRoomCode] = useState("");
       const [bcActiveRoom, setBcActiveRoom] = useState(null); // { code, host_id, round, status, shaking, revealed, dice_keys, bets, updated_at }
       const [bcBets, setBcBets] = useState({});
+      const [bcChip, setBcChip] = useState(10000);
       const [bcDice, setBcDice] = useState([MASCOTS[0], MASCOTS[1], MASCOTS[2]]);
       const [bcCoverOffset, setBcCoverOffset] = useState({ x: 0, y: 0 });
       const [bcRevealed, setBcRevealed] = useState(false);
@@ -451,6 +452,7 @@
       const mpMatchIdRef = useRef(null);
       const botTimerRef = useRef(null);
       const handRef = useRef([]);
+      const seatsRef = useRef([]);
       const dragRef = useRef(null);
 
       // Voice recognition
@@ -463,6 +465,10 @@
       useEffect(() => {
         handRef.current = hand;
       }, [hand]);
+
+      useEffect(() => {
+        seatsRef.current = seats;
+      }, [seats]);
 
       useEffect(() => {
         return () => {
@@ -532,7 +538,7 @@
           return [...mergedHumans, ...prevBots].slice(0, 4);
         });
 
-        if (mp && mp.matchId) {
+        if (mp && mp.matchId && mp.dealt === true) {
           if (mp.matchId !== mpMatchIdRef.current) {
             mpMatchIdRef.current = mp.matchId;
             setMpMatchId(mp.matchId);
@@ -548,8 +554,9 @@
           }
           if (Array.isArray(mp.tablePile)) setTablePile(mp.tablePile);
           if (mp.lastCombo !== undefined) setLastCombo(mp.lastCombo);
-          if (mp.turnId && meFirstHumans.length > 1) {
-            const idx = meFirstHumans.findIndex((p) => String(p.id) === String(mp.turnId));
+          if (mp.turnId) {
+            const curAllSeats = [...meFirstHumans, ...(seatsRef.current || []).filter((p) => p.isBot)].slice(0, 4);
+            const idx = curAllSeats.findIndex((p) => String(p.id) === String(mp.turnId));
             if (idx >= 0) setTurnIndex(idx);
           }
           if (mp.winnerId && !matchEnded) {
@@ -569,7 +576,12 @@
       }, [rooms, activeRoomId, me.id, me.name, matchEnded]);
 
       async function adjustCoins(delta, won = false) {
-        const nextCoins = Math.max(0, (myProfile.coins || 0) + delta);
+        let nextCoins = Math.max(0, (myProfile.coins || 0) + delta);
+        let refilled = false;
+        if (nextCoins <= 0) {
+          nextCoins = 99999;
+          refilled = true;
+        }
         const patch = {
           coins: nextCoins,
           games: (myProfile.games || 0) + 1,
@@ -578,6 +590,9 @@
         };
         setProfiles((prev) => prev.map((p) => (p.id === me.id ? { ...p, ...patch } : p)));
         await dbClient.update("tienlen_profiles", me.id, patch).catch(() => {});
+        if (refilled) {
+          setStatusMsg("💰 Hết tiền! Hệ thống tự cấp +99.999 vàng.");
+        }
       }
 
       async function saveDisplayName() {
@@ -609,6 +624,8 @@
           updated_at: new Date().toISOString()
         };
         await dbClient.insert("tienlen_rooms", room).catch(() => {});
+        mpMatchIdRef.current = null;
+        setMpMatchId(null);
         setActiveRoomId(id);
         setMatchBet(room.bet);
         setMatchEnded(false);
@@ -650,6 +667,8 @@
           : [...existingPlayers.slice(0, 3), { id: me.id, name: me.name, isBot: false }];
         const updatedRoom = await safeUpdateRoom(target.id, { players: nextPlayers, status: "playing" }).catch(() => null);
         const finalPlayers = updatedRoom?.players || nextPlayers;
+        mpMatchIdRef.current = null;
+        setMpMatchId(null);
         setActiveRoomId(target.id);
         setBetAmount(Number(target.bet) || 1000);
         setMatchBet(Number(target.bet) || 1000);
@@ -846,6 +865,7 @@
           });
           const mpState = {
             matchId,
+            dealt: true,
             turnId: enriched[0]?.id || me.id,
             tablePile: [],
             lastCombo: null,
@@ -1578,11 +1598,33 @@
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span className="text-xs font-bold text-slate-600">Mức cược:</span>
+                {[
+                  [10000, "10k"],
+                  [50000, "50k"],
+                  [100000, "100k"],
+                  [1000000, "1000k"]
+                ].map(([val, label]) => (
+                  <button
+                    key={val}
+                    onClick={() => setBcChip(val)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                      bcChip === val
+                        ? "bg-rose-500 text-white border-rose-500 shadow"
+                        : "bg-white text-rose-700 border-rose-200 hover:bg-rose-50"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {MASCOTS.map((m) => (
                   <button
                     key={m.key}
-                    onClick={() => placeBcBet(m.key, 1000)}
+                    onClick={() => placeBcBet(m.key, bcChip)}
                     className="rounded-2xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 p-3 flex flex-col items-center gap-1"
                   >
                     <span className="text-3xl">{m.icon}</span>

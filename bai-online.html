@@ -36,6 +36,16 @@
       100% { transform: translateY(0) scale(1); opacity: 1; }
     }
     .animate-card { animation: flyCard 0.22s ease-out; }
+    @keyframes shakeBowl {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-10px, -7px) rotate(-6deg); }
+      30% { transform: translate(11px, 5px) rotate(6deg); }
+      45% { transform: translate(-9px, 6px) rotate(-5deg); }
+      60% { transform: translate(9px, -5px) rotate(5deg); }
+      75% { transform: translate(-6px, 3px) rotate(-3deg); }
+      90% { transform: translate(5px, -2px) rotate(3deg); }
+    }
+    .animate-shake-bowl { animation: shakeBowl 0.65s ease-in-out; }
   </style>
 </head>
 <body>
@@ -408,12 +418,17 @@
       const [matchSummary, setMatchSummary] = useState(null);
       const [statusMsg, setStatusMsg] = useState("Sẵn sàng vào bàn.");
 
+      // Friend state
+      const [friendIdInput, setFriendIdInput] = useState("");
+
       // Bau Cua state
       const [bcBets, setBcBets] = useState({});
       const [bcDice, setBcDice] = useState([MASCOTS[0], MASCOTS[1], MASCOTS[2]]);
-      const [bcCoverY, setBcCoverY] = useState(0);
+      const [bcCoverOffset, setBcCoverOffset] = useState({ x: 0, y: 0 });
+      const [bcRevealed, setBcRevealed] = useState(false);
+      const [bcShaking, setBcShaking] = useState(false);
       const [bcHistory, setBcHistory] = useState([]);
-      const dragStartRef = useRef(null);
+      const dragRef = useRef(null);
 
       // Voice recognition
       const [listening, setListening] = useState(false);
@@ -542,6 +557,45 @@
         setInvites((prev) => [invite, ...prev]);
         await dbClient.insert("tienlen_invites", invite).catch(() => {});
         setStatusMsg(`📨 Đã gửi lời mời tới ${friendName} (phòng #${curRoom?.code || activeRoomId.slice(-4)})`);
+      }
+
+      async function sendFriendRequest(targetId) {
+        const cleanId = String(targetId || friendIdInput).trim();
+        if (!cleanId) {
+          setStatusMsg("Nhập ID người chơi để kết bạn.");
+          return;
+        }
+        if (cleanId === me.id) {
+          setStatusMsg("Không thể tự kết bạn với chính mình.");
+          return;
+        }
+        const existing = friends.find(
+          (f) =>
+            (f.user_id === me.id && f.friend_id === cleanId) ||
+            (f.user_id === cleanId && f.friend_id === me.id)
+        );
+        if (existing) {
+          setStatusMsg("Đã có quan hệ bạn bè hoặc lời mời với ID này.");
+          return;
+        }
+        const rec = {
+          id: `fr_${Date.now()}`,
+          user_id: me.id,
+          friend_id: cleanId,
+          status: "pending",
+          updated_at: new Date().toISOString()
+        };
+        setFriends((prev) => [rec, ...prev]);
+        setFriendIdInput("");
+        await dbClient.insert("tienlen_friends", rec).catch(() => {});
+        setStatusMsg(`🤝 Đã gửi lời mời kết bạn tới ${cleanId}.`);
+      }
+
+      async function acceptFriendRequest(record) {
+        const patch = { status: "accepted", updated_at: new Date().toISOString() };
+        setFriends((prev) => prev.map((f) => (f.id === record.id ? { ...f, ...patch } : f)));
+        await dbClient.update("tienlen_friends", record.id, patch).catch(() => {});
+        setStatusMsg("✅ Đã chấp nhận kết bạn!");
       }
 
       function calcThoiHeoPenalty(cards, stake) {
@@ -737,24 +791,32 @@
       }
 
       function rollBauCua() {
+        if (bcShaking) return;
+        setBcShaking(true);
+        setBcRevealed(false);
+        setBcCoverOffset({ x: 0, y: 0 });
+        setStatusMsg("🎲 Đang xóc bát Bầu Cua...");
+
         const dice = rollBauCuaDice();
-        setBcDice(dice);
-        setBcCoverY(-110);
+        setTimeout(() => {
+          setBcDice(dice);
+          setBcShaking(false);
 
-        let payout = 0;
-        Object.entries(bcBets).forEach(([key, bet]) => {
-          const matches = dice.filter((d) => d.key === key).length;
-          if (matches > 0) payout += bet * (matches + 1);
-        });
+          let payout = 0;
+          Object.entries(bcBets).forEach(([key, bet]) => {
+            const matches = dice.filter((d) => d.key === key).length;
+            if (matches > 0) payout += bet * (matches + 1);
+          });
 
-        if (payout > 0) {
-          adjustCoins(payout, true);
-          setStatusMsg(`🎲 Trúng Bầu Cua! Nhận ${payout.toLocaleString()} xu.`);
-        } else {
-          setStatusMsg("🎲 Ván này chưa trúng, kéo bát lại để chơi tiếp.");
-        }
-        setBcHistory((prev) => [{ id: Date.now(), dice, payout }, ...prev.slice(0, 9)]);
-        setBcBets({});
+          if (payout > 0) {
+            adjustCoins(payout, true);
+            setStatusMsg(`🎲 Xóc xong! Trúng Bầu Cua +${payout.toLocaleString()} xu (kéo bát tròn để nặn).`);
+          } else {
+            setStatusMsg("🎲 Xóc xong! Kéo hoặc bấm Nặn bát để mở.");
+          }
+          setBcHistory((prev) => [{ id: Date.now(), dice, payout }, ...prev.slice(0, 9)]);
+          setBcBets({});
+        }, 680);
       }
 
       async function sendChat(text) {
@@ -927,7 +989,24 @@
           {tab === "table" && (
             <section className="felt-table rounded-3xl p-4 sm:p-6 text-white flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="bg-black/25 px-3 py-1.5 rounded-full font-semibold">{statusMsg}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="bg-black/35 px-3 py-1.5 rounded-full font-bold border border-amber-300/50">
+                    ID Phòng: {activeRoomId || "Chế độ nhanh"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeRoomId && navigator.clipboard?.writeText) {
+                        navigator.clipboard.writeText(activeRoomId).catch(() => {});
+                      }
+                      setStatusMsg(`📋 ID phòng: ${activeRoomId || "Chưa tạo phòng"}`);
+                    }}
+                    className="bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-full font-semibold"
+                  >
+                    Copy ID
+                  </button>
+                  <span className="bg-black/25 px-3 py-1.5 rounded-full font-semibold">{statusMsg}</span>
+                </div>
                 <div className="flex gap-2">
                   <button onClick={addBotToRoom} className="bg-amber-400 text-slate-900 font-bold px-3 py-1.5 rounded-xl">
                     + Thêm Bot
@@ -1003,48 +1082,80 @@
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-bold">Bầu Cua Tôm Cá</h2>
-                  <p className="text-xs text-slate-500">Kéo/kéo lên bát hoặc bấm Xóc & Mở bát để tính thưởng.</p>
+                  <p className="text-xs text-slate-500">Bấm Xóc bát, sau đó kéo bát tròn hoặc bấm Nặn bát để mở.</p>
                 </div>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => {
-                      setBcCoverY(0);
-                      rollBauCua();
-                    }}
-                    className="rounded-xl bg-emerald-600 text-white font-bold px-4 py-2 text-sm"
+                    onClick={rollBauCua}
+                    disabled={bcShaking}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold px-4 py-2 text-sm"
                   >
-                    🎲 Xóc & Mở bát
+                    {bcShaking ? "Đang xóc..." : "🎲 Xóc bát"}
                   </button>
                   <button
-                    onClick={() => setBcCoverY((y) => (y === 0 ? -110 : 0))}
+                    onClick={() => {
+                      const next = !bcRevealed;
+                      setBcRevealed(next);
+                      setBcCoverOffset(next ? { x: 145, y: -90 } : { x: 0, y: 0 });
+                    }}
                     className="rounded-xl bg-amber-100 text-amber-900 font-bold px-3 py-2 text-sm"
                   >
-                    {bcCoverY === 0 ? "Nặn bát" : "Đậy bát"}
+                    {bcRevealed ? "Đậy bát" : "Nặn bát"}
                   </button>
                 </div>
               </div>
 
-              <div
-                className="relative h-28 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center gap-4 overflow-hidden select-none"
-                onPointerDown={(e) => { dragStartRef.current = e.clientY; }}
-                onPointerMove={(e) => {
-                  if (dragStartRef.current == null) return;
-                  const delta = Math.min(0, Math.max(-110, e.clientY - dragStartRef.current));
-                  setBcCoverY(delta);
-                }}
-                onPointerUp={() => { dragStartRef.current = null; }}
-              >
-                {bcDice.map((d, i) => (
-                  <div key={i} className="w-16 h-16 rounded-2xl bg-white shadow flex flex-col items-center justify-center border border-rose-100">
-                    <span className="text-2xl">{d.icon}</span>
-                    <span className="text-[11px] font-bold">{d.label}</span>
-                  </div>
-                ))}
+              <div className="relative h-52 rounded-2xl bg-emerald-900/95 border-4 border-amber-300/60 flex items-center justify-center overflow-hidden select-none">
                 <div
-                  style={{ transform: `translateY(${bcCoverY}px)` }}
-                  className="absolute inset-0 bg-gradient-to-br from-rose-400 to-amber-300 flex items-center justify-center text-white font-extrabold transition-transform duration-150"
+                  className={`relative w-44 h-44 rounded-full bg-white/95 border-4 border-amber-200 shadow-inner flex items-center justify-center gap-2 p-3 ${
+                    bcShaking ? "animate-shake-bowl" : ""
+                  }`}
                 >
-                  BÁT BẦU CUA (Kéo lên để nặn)
+                  {bcDice.map((d, i) => (
+                    <div key={i} className="w-12 h-14 rounded-xl bg-rose-50 shadow flex flex-col items-center justify-center border border-rose-200">
+                      <span className="text-xl">{d.icon}</span>
+                      <span className="text-[10px] font-bold">{d.label}</span>
+                    </div>
+                  ))}
+                  <div
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture?.(e.pointerId);
+                      dragRef.current = {
+                        startX: e.clientX,
+                        startY: e.clientY,
+                        baseX: bcCoverOffset.x,
+                        baseY: bcCoverOffset.y
+                      };
+                    }}
+                    onPointerMove={(e) => {
+                      if (!dragRef.current) return;
+                      const nx = dragRef.current.baseX + (e.clientX - dragRef.current.startX);
+                      const ny = dragRef.current.baseY + (e.clientY - dragRef.current.startY);
+                      setBcCoverOffset({ x: nx, y: ny });
+                    }}
+                    onPointerUp={(e) => {
+                      if (!dragRef.current) return;
+                      const dist = Math.hypot(bcCoverOffset.x, bcCoverOffset.y);
+                      if (dist > 65) {
+                        setBcRevealed(true);
+                        setBcCoverOffset({ x: 145, y: -90 });
+                      } else {
+                        setBcRevealed(false);
+                        setBcCoverOffset({ x: 0, y: 0 });
+                      }
+                      dragRef.current = null;
+                    }}
+                    onPointerCancel={() => { dragRef.current = null; }}
+                    style={{
+                      transform: `translate(${bcCoverOffset.x}px, ${bcCoverOffset.y}px)`,
+                      touchAction: "none"
+                    }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-br from-rose-500 via-rose-400 to-amber-300 border-4 border-white/80 shadow-xl flex flex-col items-center justify-center text-white font-extrabold cursor-grab active:cursor-grabbing transition-transform duration-75"
+                  >
+                    <span className="text-2xl">🥣</span>
+                    <span className="text-xs">BÁT TRÒN</span>
+                    <span className="text-[10px] opacity-90">Kéo để nặn</span>
+                  </div>
                 </div>
               </div>
 
@@ -1076,6 +1187,41 @@
           {/* Social & Voice Chat */}
           {tab === "social" && (
             <section className="rounded-3xl bg-white/90 border border-rose-100 p-4 sm:p-6 flex flex-col gap-4 shadow-sm">
+              <div className="rounded-2xl bg-rose-50/70 border border-rose-100 p-3 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold">ID của bạn: <code className="bg-white px-2 py-0.5 rounded border">{me.id}</code></span>
+                  <span className="text-slate-500">Bạn bè: {friends.filter((f) => f.status === "accepted").length}</span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={friendIdInput}
+                    onChange={(e) => setFriendIdInput(e.target.value)}
+                    placeholder="Nhập ID người chơi để kết bạn..."
+                    className="flex-1 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs"
+                  />
+                  <button
+                    onClick={() => sendFriendRequest()}
+                    className="rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold px-4 py-2 text-xs"
+                  >
+                    Kết bạn
+                  </button>
+                </div>
+                {friends.some((f) => f.friend_id === me.id && f.status === "pending") && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {friends
+                      .filter((f) => f.friend_id === me.id && f.status === "pending")
+                      .map((req) => (
+                        <button
+                          key={req.id}
+                          onClick={() => acceptFriendRequest(req)}
+                          className="rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-xs font-bold"
+                        >
+                          Đồng ý kết bạn ({req.user_id})
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <h3 className="font-bold text-sm mb-2">Bảng xếp hạng xu</h3>
@@ -1089,6 +1235,12 @@
                           <div className="flex items-center gap-2 shrink-0">
                             <span className="text-rose-700 font-semibold">{Number(p.coins || 0).toLocaleString()} xu</span>
                             {p.id !== me.id && (
+                              <button
+                                onClick={() => sendFriendRequest(p.id)}
+                                className="rounded-lg bg-rose-500 text-white px-2 py-1 font-bold"
+                              >
+                                Kết bạn
+                              </button>
                               <button
                                 onClick={() => inviteFriendToRoom(p.id, p.name)}
                                 className="rounded-lg bg-emerald-600 text-white px-2 py-1 font-bold"

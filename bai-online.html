@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Đánh Bài Online v21 — Tiến Lên • Sâm • Bầu Cua</title>
+  <title>Đánh Bài Online v22 — Tiến Lên • Sâm • Bầu Cua</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -243,27 +243,32 @@
       return rows?.[0] || nextRoom;
     }
 
-    const ROOM_IDLE_TTL_MS = 10000;
+    const FINISHED_ROOM_TTL_MS = 10000;
 
-    function getRoomUpdatedMs(room) {
-      const raw = room?.last_active_at || room?.updated_at;
+    function getRoomFinishedMs(room) {
+      const raw = room?.finished_at || room?.updated_at;
       const t = raw ? Date.parse(raw) : NaN;
       return Number.isFinite(t) ? t : 0;
     }
 
-    function isRoomExpired(room, nowMs = Date.now()) {
-      const updatedMs = getRoomUpdatedMs(room);
-      if (!updatedMs) return true;
-      return nowMs - updatedMs >= ROOM_IDLE_TTL_MS;
+    function isFinishedRoomExpired(room, nowMs = Date.now()) {
+      const status = String(room?.status || "").toLowerCase();
+      const mp = getRoomMpState(room);
+      const isFinished = status === "finished" || status === "ended" || Boolean(mp?.winnerId);
+      if (!isFinished) return false;
+      const finishedMs = getRoomFinishedMs(room);
+      if (!finishedMs) return false;
+      return nowMs - finishedMs >= FINISHED_ROOM_TTL_MS;
     }
 
     async function purgeExpiredRooms(roomList = []) {
       const nowMs = Date.now();
-      const expired = (Array.isArray(roomList) ? roomList : []).filter((r) => r && r.id && isRoomExpired(r, nowMs));
-      if (!expired.length) return roomList.filter((r) => r && r.id);
+      const list = Array.isArray(roomList) ? roomList.filter((r) => r && r.id) : [];
+      const expired = list.filter((r) => isFinishedRoomExpired(r, nowMs));
+      if (!expired.length) return list;
       await Promise.all(expired.map((r) => dbClient.remove("tienlen_rooms", r.id).catch(() => {})));
       const expiredIds = new Set(expired.map((r) => r.id));
-      return (Array.isArray(roomList) ? roomList : []).filter((r) => r && r.id && !expiredIds.has(r.id));
+      return list.filter((r) => !expiredIds.has(r.id));
     }
 
     function getRoomHumans(room) {
@@ -787,9 +792,12 @@
         }
         const existingPlayers = Array.isArray(target.players) ? target.players : [];
         const alreadyIn = existingPlayers.some((p) => String(p.id) === String(me.id));
-        const nextPlayers = alreadyIn
-          ? existingPlayers.map((p) => (String(p.id) === String(me.id) ? { ...p, name: me.name } : p))
-          : [...existingPlayers.slice(0, 3), { id: me.id, name: me.name, isBot: false }];
+        const humansOnly = existingPlayers.filter((p) => p && !p.bc_meta && !p.mp_state && p.id);
+        const specialEntries = existingPlayers.filter((p) => p && (p.bc_meta || p.mp_state));
+        const nextHumans = alreadyIn
+          ? humansOnly.map((p) => (String(p.id) === String(me.id) ? { ...p, name: me.name } : p))
+          : [...humansOnly.slice(0, 3), { id: me.id, name: me.name, isBot: false }];
+        const nextPlayers = [...nextHumans, ...specialEntries];
         const updatedRoom = await safeUpdateRoom(target.id, { players: nextPlayers, status: "playing" }).catch(() => null);
         const finalPlayers = updatedRoom?.players || nextPlayers;
         mpMatchIdRef.current = null;
@@ -1008,7 +1016,7 @@
             const bcEntry = latest.players?.find((p) => p && p.bc_meta);
             const nextPlayers = [...(humans.length ? humans : list.filter((p) => !p.isBot)), { id: "mp_state", mp_state: mpState }];
             if (bcEntry) nextPlayers.push(bcEntry);
-            return { players: nextPlayers, status: "playing" };
+            return { players: nextPlayers, status: "playing", finished_at: null };
           }).catch(() => {});
         }
       }
@@ -1091,7 +1099,12 @@
             };
             const nextPlayers = [...humans, { id: "mp_state", mp_state: nextMp }];
             if (bcEntry) nextPlayers.push(bcEntry);
-            return { players: nextPlayers };
+            const isDone = remaining.length === 0;
+            return {
+              players: nextPlayers,
+              status: isDone ? "finished" : "playing",
+              finished_at: isDone ? new Date().toISOString() : null
+            };
           }).catch(() => {});
         }
 
@@ -1150,6 +1163,7 @@
               advanceTurn(updatedSeats, nextIdx, nextCombo);
             } else {
               setStatusMsg(`${actor.name} bỏ lượt.`);
+              seatsRef.current = currentSeats;
               advanceTurn(currentSeats, nextIdx, activeCombo);
             }
           }, 650);
@@ -1226,6 +1240,7 @@
           bet: 1000,
           status: "waiting",
           players: [{ id: me.id, name: me.name, isBot: false }, { id: "bc_meta", bc_meta: meta }],
+          last_active_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
         await dbClient.insert("tienlen_rooms", room).catch(() => {});

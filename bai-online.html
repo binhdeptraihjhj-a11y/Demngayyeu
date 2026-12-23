@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Đánh Bài Online v23 — Tiến Lên • Sâm • Bầu Cua</title>
+  <title>Đánh Bài Online v24 — Tiến Lên • Sâm • Bầu Cua</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -470,6 +470,9 @@
       const [matchEnded, setMatchEnded] = useState(false);
       const [matchSummary, setMatchSummary] = useState(null);
       const [statusMsg, setStatusMsg] = useState("Sẵn sàng vào bàn.");
+      const [samDeclaredBy, setSamDeclaredBy] = useState(null); // { id, name }
+      const [samAlert, setSamAlert] = useState("");
+      const lastMpSyncKeyRef = useRef("");
 
       // Friend state
       const [friendIdInput, setFriendIdInput] = useState("");
@@ -635,25 +638,34 @@
               return [...prevHumans, ...mergedBots].slice(0, 4);
             });
           }
+          const mpSeq = Number(mp.seq || 0);
+          const syncKey = `${mp.matchId}_${mpSeq}_${mp.turnId || ""}_${(mp.tablePile || []).map((c) => c.id).join(",")}_${mp.samDeclaredBy?.id || ""}`;
           if (mp.matchId !== mpMatchIdRef.current) {
             mpMatchIdRef.current = mp.matchId;
             setMpMatchId(mp.matchId);
             setMatchEnded(false);
             setMatchSummary(null);
-            setTablePile([]);
-            setLastCombo(null);
+            setTablePile(Array.isArray(mp.tablePile) ? mp.tablePile : []);
+            setLastCombo(mp.lastCombo || null);
             setSelectedIds([]);
+            setSamDeclaredBy(mp.samDeclaredBy || null);
+            setSamAlert(mp.samDeclaredBy ? `🔥 ${mp.samDeclaredBy.name} đã BÁO SÂM!` : "");
             if (mp.handsById && Array.isArray(mp.handsById[me.id])) {
               setHand(mp.handsById[me.id]);
             }
-            setStatusMsg("🃏 Chủ phòng đã chia bài! Tới lượt đánh.");
+            setStatusMsg(mp.lastAction || "🃏 Chủ phòng đã chia bài! Tới lượt đánh.");
+            lastMpSyncKeyRef.current = syncKey;
+          } else if (syncKey !== lastMpSyncKeyRef.current) {
+            lastMpSyncKeyRef.current = syncKey;
+            if (Array.isArray(mp.tablePile)) {
+              setTablePile(mp.tablePile);
+              if (mp.tablePile.length === 0) setLastCombo(null);
+            }
+            if (mp.lastCombo !== undefined) setLastCombo(mp.lastCombo);
+            if (mp.lastAction) setStatusMsg(mp.lastAction);
+            setSamDeclaredBy(mp.samDeclaredBy || null);
+            setSamAlert(mp.samDeclaredBy ? `🔥 ${mp.samDeclaredBy.name} đã BÁO SÂM!` : "");
           }
-          if (Array.isArray(mp.tablePile)) {
-            setTablePile(mp.tablePile);
-            if (mp.tablePile.length === 0) setLastCombo(null);
-          }
-          if (mp.lastCombo !== undefined) setLastCombo(mp.lastCombo);
-          if (mp.lastAction) setStatusMsg(mp.lastAction);
           if (mp.turnId) {
             const curAllSeats = [
               ...meFirstHumans,
@@ -1026,14 +1038,23 @@
             countsById[p.id] = p.cardsCount;
             handsById[p.id] = playerHands[idx] || [];
           });
+          setSamDeclaredBy(null);
+          setSamAlert("");
+          const botsForRoom = enriched.filter((p) => p.isBot).map(({ id, name, isBot }) => ({ id, name, isBot }));
           const mpState = {
             matchId,
+            seq: 1,
             dealt: true,
             turnId: enriched[0]?.id || me.id,
             tablePile: [],
             lastCombo: null,
+            lastAction: matchMode === "sam"
+              ? `Ván Sâm bắt đầu! ${enriched[0]?.name || "Chủ phòng"} đi trước.`
+              : `Ván Tiến Lên bắt đầu! ${enriched[0]?.name || "Chủ phòng"} đi trước.`,
             countsById,
             handsById,
+            bots: botsForRoom,
+            samDeclaredBy: null,
             winnerId: null,
             winnerName: null,
             basePot: pot,
@@ -1121,6 +1142,7 @@
             const nextMp = {
               ...prevMp,
               matchId: mpMatchIdRef.current || prevMp.matchId || `m_${Date.now()}`,
+              seq: Number(prevMp.seq || 0) + 1,
               turnId: remaining.length === 0 ? null : (nextSeat?.id || me.id),
               tablePile: chosen,
               lastCombo: combo,
@@ -1164,6 +1186,7 @@
             const nextMp = {
               ...prevMp,
               matchId: mpMatchIdRef.current || prevMp.matchId || `m_${Date.now()}`,
+              seq: Number(prevMp.seq || 0) + 1,
               turnId: nextSeat.id,
               lastCombo: resetCombo ? null : prevMp.lastCombo,
               tablePile: resetCombo ? [] : prevMp.tablePile,
@@ -1175,6 +1198,45 @@
           }).catch(() => {});
         }
         advanceTurn(curSeats, 0, lastCombo);
+      }
+
+      function declareSam() {
+        if (mode !== "sam") {
+          setStatusMsg("Chỉ dùng được khi đang ở luật Sâm Lốc.");
+          return;
+        }
+        if (matchEnded || hand.length === 0) {
+          setStatusMsg("Chưa thể Báo Sâm lúc này.");
+          return;
+        }
+        if (samDeclaredBy) {
+          setStatusMsg(`${samDeclaredBy.name} đã Báo Sâm rồi!`);
+          return;
+        }
+        const decl = { id: me.id, name: me.name };
+        setSamDeclaredBy(decl);
+        setSamAlert(`🔥 ${me.name} đã BÁO SÂM! Cả bàn chú ý chặn.`);
+        setStatusMsg(`🔥 ${me.name} đã BÁO SÂM!`);
+        setTurnIndex(0);
+        if (activeRoomId) {
+          safeUpdateRoom(activeRoomId, (latest) => {
+            const humans = getRoomHumans(latest);
+            const bcEntry = latest.players?.find((p) => p && p.bc_meta);
+            const prevMp = getRoomMpState(latest) || {};
+            const botsForRoom = (seatsRef.current || []).filter((p) => p.isBot).map(({ id, name, isBot }) => ({ id, name, isBot }));
+            const nextMp = {
+              ...prevMp,
+              matchId: mpMatchIdRef.current || prevMp.matchId || `m_${Date.now()}`,
+              seq: Number(prevMp.seq || 0) + 1,
+              turnId: me.id,
+              samDeclaredBy: decl,
+              lastAction: `🔥 ${me.name} đã BÁO SÂM!`
+            };
+            const nextPlayers = [...humans, ...botsForRoom, { id: "mp_state", mp_state: nextMp }];
+            if (bcEntry) nextPlayers.push(bcEntry);
+            return { players: nextPlayers };
+          }).catch(() => {});
+        }
       }
 
       function advanceTurn(currentSeats, currentIdx, currentCombo) {
@@ -1223,6 +1285,7 @@
                   const isDone = nextBotHand.length === 0;
                   const nextMp = {
                     ...prevMp,
+                    seq: Number(prevMp.seq || 0) + 1,
                     turnId: isDone ? null : (afterBotSeat?.id || me.id),
                     tablePile: move,
                     lastCombo: nextCombo,
@@ -1249,6 +1312,25 @@
             } else {
               setStatusMsg(`${actor.name} bỏ lượt.`);
               seatsRef.current = currentSeats;
+              if (activeRoomId) {
+                const afterBotSeat = currentSeats[(nextIdx + 1) % currentSeats.length];
+                const botsForRoom = currentSeats.filter((p) => p.isBot).map(({ id, name, isBot }) => ({ id, name, isBot }));
+                safeUpdateRoom(activeRoomId, (latest) => {
+                  const humans = getRoomHumans(latest);
+                  const bcEntry = latest.players?.find((p) => p && p.bc_meta);
+                  const prevMp = getRoomMpState(latest) || {};
+                  const nextMp = {
+                    ...prevMp,
+                    seq: Number(prevMp.seq || 0) + 1,
+                    turnId: afterBotSeat?.id || me.id,
+                    bots: botsForRoom,
+                    lastAction: `${actor.name} bỏ lượt`
+                  };
+                  const nextPlayers = [...humans, ...botsForRoom, { id: "mp_state", mp_state: nextMp }];
+                  if (bcEntry) nextPlayers.push(bcEntry);
+                  return { players: nextPlayers };
+                }).catch(() => {});
+              }
               advanceTurn(currentSeats, nextIdx, activeCombo);
             }
           }, 650);
@@ -1707,6 +1789,12 @@
                 ))}
               </div>
 
+              {samAlert && (
+                <div className="rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-2 text-center shadow-lg border border-white/70">
+                  {samAlert}
+                </div>
+              )}
+
               <div className="min-h-[112px] rounded-2xl bg-black/20 border border-white/15 p-3 flex flex-wrap items-center justify-center gap-2">
                 {tablePile.length === 0 ? (
                   <span className="text-xs text-emerald-100/80">Chưa có bài trên chiếu</span>
@@ -1752,7 +1840,16 @@
                 )}
               </div>
 
-              <div className="flex justify-center gap-2.5">
+              <div className="flex flex-wrap justify-center gap-2.5">
+                {mode === "sam" && (
+                  <button
+                    onClick={declareSam}
+                    disabled={!!samDeclaredBy || matchEnded || hand.length === 0}
+                    className="rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 px-4 py-2 text-sm font-extrabold shadow"
+                  >
+                    🔥 Báo Sâm
+                  </button>
+                )}
                 <button onClick={passTurn} className="rounded-xl bg-white/20 hover:bg-white/30 px-4 py-2 text-sm font-bold">
                   Bỏ lượt
                 </button>

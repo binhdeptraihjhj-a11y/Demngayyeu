@@ -224,14 +224,39 @@
       const latest = await dbClient.getById("tienlen_rooms", roomId);
       if (!latest) return null;
       const patch = typeof patchOrUpdater === "function" ? patchOrUpdater(latest) : patchOrUpdater;
+      const nowIso = new Date().toISOString();
       const nextRoom = {
         ...latest,
         ...patch,
         version: (latest.version || 0) + 1,
-        updated_at: new Date().toISOString()
+        last_active_at: nowIso,
+        updated_at: nowIso
       };
       const rows = await dbClient.update("tienlen_rooms", roomId, nextRoom);
       return rows?.[0] || nextRoom;
+    }
+
+    const ROOM_IDLE_TTL_MS = 10000;
+
+    function getRoomUpdatedMs(room) {
+      const raw = room?.last_active_at || room?.updated_at;
+      const t = raw ? Date.parse(raw) : NaN;
+      return Number.isFinite(t) ? t : 0;
+    }
+
+    function isRoomExpired(room, nowMs = Date.now()) {
+      const updatedMs = getRoomUpdatedMs(room);
+      if (!updatedMs) return true;
+      return nowMs - updatedMs >= ROOM_IDLE_TTL_MS;
+    }
+
+    async function purgeExpiredRooms(roomList = []) {
+      const nowMs = Date.now();
+      const expired = (Array.isArray(roomList) ? roomList : []).filter((r) => r && r.id && isRoomExpired(r, nowMs));
+      if (!expired.length) return roomList.filter((r) => r && r.id);
+      await Promise.all(expired.map((r) => dbClient.remove("tienlen_rooms", r.id).catch(() => {})));
+      const expiredIds = new Set(expired.map((r) => r.id));
+      return (Array.isArray(roomList) ? roomList : []).filter((r) => r && r.id && !expiredIds.has(r.id));
     }
 
     function getRoomHumans(room) {
@@ -451,8 +476,10 @@
       const [mpMatchId, setMpMatchId] = useState(null);
       const mpMatchIdRef = useRef(null);
       const botTimerRef = useRef(null);
+      const botHandsRef = useRef({});
       const handRef = useRef([]);
       const seatsRef = useRef([]);
+      const turnIndexRef = useRef(0);
       const dragRef = useRef(null);
 
       // Voice recognition
@@ -468,7 +495,16 @@
 
       useEffect(() => {
         seatsRef.current = seats;
+        seats.forEach((s) => {
+          if (s.isBot && Array.isArray(s.botHand)) {
+            botHandsRef.current[s.id] = s.botHand;
+          }
+        });
       }, [seats]);
+
+      useEffect(() => {
+        turnIndexRef.current = turnIndex;
+      }, [turnIndex]);
 
       useEffect(() => {
         return () => {
@@ -494,7 +530,10 @@
           let nextProfiles = Array.isArray(pRes?.data) ? pRes.data : [];
           nextProfiles = await ensureMyProfile(me, nextProfiles);
           setProfiles(nextProfiles);
-          if (Array.isArray(rRes?.data)) setRooms(rRes.data);
+          if (Array.isArray(rRes?.data)) {
+            const activeRooms = await purgeExpiredRooms(rRes.data);
+            setRooms(activeRooms);
+          }
           if (Array.isArray(fRes?.data)) setFriends(fRes.data);
           if (Array.isArray(iRes?.data)) setInvites(iRes.data);
           if (Array.isArray(vRes?.data)) setMessages(vRes.data.slice(-20));
@@ -509,7 +548,18 @@
           syncAll();
           if (bcActiveRoom?.code) syncBcRoom(bcActiveRoom.code);
         }, 2500);
-        return () => clearInterval(t1);
+        const t2 = setInterval(() => {
+          if (activeRoomId) {
+            safeUpdateRoom(activeRoomId, {}).catch(() => {});
+          }
+          if (bcActiveRoom?.id) {
+            safeUpdateRoom(bcActiveRoom.id, {}).catch(() => {});
+          }
+        }, 3500);
+        return () => {
+          clearInterval(t1);
+          clearInterval(t2);
+        };
       }, [bcActiveRoom?.code]);
 
       useEffect(() => {
@@ -535,7 +585,12 @@
               botHand: old?.botHand
             };
           });
-          return [...mergedHumans, ...prevBots].slice(0, 4);
+          const mergedBots = prevBots.map((b, i) => ({
+            ...b,
+            name: b.name || ["Bot Mèo", "Bot Cún", "Bot Thỏ", "Bot Gấu"][i % 4],
+            botHand: botHandsRef.current[b.id] || b.botHand
+          }));
+          return [...mergedHumans, ...mergedBots].slice(0, 4);
         });
 
         if (mp && mp.matchId && mp.dealt === true) {
@@ -595,6 +650,27 @@
         }
       }
 
+      function logoutAndResetName() {
+        if (botTimerRef.current) {
+          clearTimeout(botTimerRef.current);
+          botTimerRef.current = null;
+        }
+        localStorage.removeItem("bai_online_name");
+        localStorage.removeItem("bai_online_uid");
+        const freshId = String(Math.floor(1000 + Math.random() * 9000));
+        localStorage.setItem("bai_online_uid", freshId);
+        setMe({ id: freshId, name: `Khách_${freshId}`, avatar: "🌸" });
+        setNameInput("");
+        setActiveRoomId(null);
+        setHand([]);
+        setSeats([]);
+        setTablePile([]);
+        setMatchEnded(false);
+        setMatchSummary(null);
+        setTab("lobby");
+        setStatusMsg("Đã đăng xuất. Hãy nhập tên mới để bắt đầu.");
+      }
+
       async function saveDisplayName() {
         const clean = nameInput.trim();
         if (!clean) {
@@ -611,6 +687,21 @@
         setStatusMsg(`✅ Đã đổi tên thành: ${clean}`);
       }
 
+      async function deleteAllRooms() {
+        const list = Array.isArray(rooms) ? rooms : [];
+        if (list.length) {
+          await Promise.all(list.map((r) => dbClient.remove("tienlen_rooms", r.id).catch(() => {})));
+        }
+        setRooms([]);
+        setActiveRoomId(null);
+        mpMatchIdRef.current = null;
+        setMpMatchId(null);
+        setHand([]);
+        setSeats([]);
+        setTablePile([]);
+        setStatusMsg("🗑️ Đã xóa tất cả phòng cũ.");
+      }
+
       async function createRoom() {
         const id = `room_${Math.random().toString(36).slice(2, 7)}`;
         const room = {
@@ -621,6 +712,7 @@
           bet: Number(betAmount) || 1000,
           status: "waiting",
           players: [{ id: me.id, name: me.name, isBot: false }],
+          last_active_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
         await dbClient.insert("tienlen_rooms", room).catch(() => {});
@@ -889,17 +981,25 @@
       }
 
       function addBotToRoom() {
-        if (seats.length >= 4) return;
+        const curSeats = seatsRef.current.length ? seatsRef.current : seats;
+        if (curSeats.length >= 4) return;
         const botNames = ["Bot Mèo", "Bot Cún", "Bot Thỏ", "Bot Gấu"];
+        const usedNames = new Set(curSeats.filter((s) => s.isBot).map((s) => s.name));
+        const chosenName =
+          botNames.find((n) => !usedNames.has(n)) || `Bot #${curSeats.filter((s) => s.isBot).length + 1}`;
         const perHand = mode === "sam" ? 10 : 13;
+        const botHand = sortCards(createDeck().slice(0, perHand));
+        const botId = `bot_${Date.now()}_${curSeats.length}_${Math.random().toString(36).slice(2, 5)}`;
+        botHandsRef.current[botId] = botHand;
         const bot = {
-          id: `bot_${Date.now()}_${seats.length}`,
-          name: botNames[seats.length % botNames.length],
+          id: botId,
+          name: chosenName,
           isBot: true,
           cardsCount: perHand,
-          botHand: sortCards(createDeck().slice(0, perHand))
+          botHand
         };
-        const nextSeats = [...seats, bot];
+        const nextSeats = [...curSeats, bot];
+        seatsRef.current = nextSeats;
         setSeats(nextSeats);
         setStatusMsg(`Đã thêm ${bot.name} (${nextSeats.length}/4 người). Bấm "Bắt đầu" để chia lại bài.`);
         if (activeRoomId) {
@@ -990,16 +1090,24 @@
         if (actor && actor.isBot) {
           if (botTimerRef.current) clearTimeout(botTimerRef.current);
           botTimerRef.current = setTimeout(() => {
-            const botCards = actor.botHand && actor.botHand.length ? actor.botHand : sortCards(createDeck().slice(0, mode === "sam" ? 10 : 13));
+            const storedHand = botHandsRef.current[actor.id];
+            const botCards =
+              storedHand && storedHand.length
+                ? storedHand
+                : actor.botHand && actor.botHand.length
+                ? actor.botHand
+                : sortCards(createDeck().slice(0, mode === "sam" ? 10 : 13));
             const move = pickBotMove(botCards, activeCombo, mode);
             if (move && move.length) {
               const nextBotHand = botCards.filter((c) => !move.some((m) => m.id === c.id));
+              botHandsRef.current[actor.id] = nextBotHand;
               const nextCombo = classifyCombo(move, mode);
               setTablePile(move);
               setLastCombo(nextCombo);
               const updatedSeats = currentSeats.map((s, i) =>
                 i === nextIdx ? { ...s, botHand: nextBotHand, cardsCount: nextBotHand.length } : s
               );
+              seatsRef.current = updatedSeats;
               setSeats(updatedSeats);
               setStatusMsg(`${actor.name} đánh ${move.map((c) => c.label + c.suit).join(" ")}`);
               if (nextBotHand.length === 0) {
@@ -1286,6 +1394,13 @@
                   {label}
                 </button>
               ))}
+              <button
+                onClick={logoutAndResetName}
+                className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 transition"
+                title="Đăng xuất để nhập tên mới"
+              >
+                Đăng xuất
+              </button>
             </nav>
           </header>
 
@@ -1323,6 +1438,12 @@
                     <option value={10000}>Cược 10.000 xu</option>
                     <option value={50000}>Cược 50.000 xu</option>
                   </select>
+                  <button
+                    onClick={deleteAllRooms}
+                    className="rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-3.5 py-2 text-sm border border-rose-200"
+                  >
+                    🗑 Xóa tất cả phòng
+                  </button>
                   <button
                     onClick={createRoom}
                     className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 text-sm shadow"
